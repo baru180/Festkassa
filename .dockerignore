@@ -1,0 +1,5 @@
+data
+deploy
+*.zip
+*.md
+start-*

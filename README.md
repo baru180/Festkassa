@@ -1,0 +1,115 @@
+# Festkassa – cashier desk for your church festival
+
+Festkassa is a small cash register app that runs in the browser. One computer runs the server. Any tablet, phone or laptop on the same Wi-Fi can be a cash desk. You don't need internet at the festival, and the app has no dependencies or extra packages.
+
+> **Two ways to run it:** on a laptop or Mac at the festival with your own Wi-Fi (this guide), or **on the internet so every device can use mobile data**: see **[DEPLOY.md](DEPLOY.md)**.
+
+## 1. Install & start (5 minutes)
+
+1. Install **Node.js** (version 18 or newer, "LTS") from https://nodejs.org on the computer that will be the server. That can be a laptop, a mini PC or a Raspberry Pi.
+2. Unzip this folder.
+3. Start it:
+   - **Windows:** double-click `start-windows.bat`
+   - **macOS:** double-click `start-mac.command` (the first time: right-click → Open)
+   - **Linux / Raspberry Pi:** `node server.js`
+4. The window shows the addresses, for example:
+   ```
+   Open on this computer:  http://localhost:8080
+   Open on tablets/phones in the same network:  http://192.168.1.20:8080
+   ```
+   Open that second address on every cash desk device. Tip: "Add to home screen" makes it look like an app.
+5. Log in as **Admin** with PIN **1234**, then change the PIN right away (click your name at the top right).
+
+The app comes with typical Austrian festival products: Schnitzelsemmel, Käsekrainer, Krügerl, Spritzer, Kaiserschmarrn, Becherpfand and more. Edit or delete them under **Verwaltung → Produkte**.
+
+## 2. Printers
+
+Under **Verwaltung → Drucker → + Neu**, add each printer. Then use **Testdruck** to check it. The app supports any ESC/POS receipt printer, such as Epson TM-T20/T88, Star, Bixolon, or cheap 58/80 mm Chinese models.
+
+| Connection | Setting | Notes |
+|---|---|---|
+| **Ethernet (LAN)** | *Netzwerk*, IP address, port 9100 | Give the printer a fixed IP. Hold the feed button while switching it on to print its current IP. |
+| **Wi-Fi** | *Netzwerk*, same as LAN | The printer must be on the same Wi-Fi as the server. |
+| **USB on Linux / Raspberry Pi** | *USB – Gerätepfad*, e.g. `/dev/usb/lp0` | If you get a permission error: `sudo usermod -aG lp $USER`, then log in again. |
+| **USB on Windows** | *USB – Gerätepfad*, e.g. `\\localhost\POS80` | Install the printer driver, share the printer as `POS80` and use that share path. |
+| **USB on macOS / Linux with CUPS** | *Systemdrucker roh (CUPS)*, printer name | Run `lpstat -p` to see the printer names. |
+| **Any printer on the cash desk device** | *Browser-Druck* | Prints through the tablet's or laptop's normal print dialog. Use this for AirPrint or for a USB printer that's attached to the cash desk laptop instead of the server. |
+
+- **Zeichensatz:** keep *CP858* (prints € and umlauts on Epson). If umlauts come out wrong, try CP850 or CP437, or ASCII as a last resort.
+- **Each cash desk picks its own printer:** tap the 🖨️ button above the cart on that device. The choice is saved on that device only.
+- **Item vouchers / kitchen tickets:** under *Einstellungen → Was wird gedruckt?* choose *Einzelbons* (one slip per item, handed over at the food counter) or *Kassenbon und Einzelbons*. Under *Kategorien* you can send a category to its own printer, for example *Essen* to the kitchen and *Bier & Wein* to the bar.
+- **Cash drawer:** tick *Kassenlade öffnen* on the printer and in the settings (the drawer must be plugged into the printer).
+
+## 3. Selling
+
+Tap products to add them to the cart, then tap **Bezahlen**. Enter the amount given, or use the quick buttons. The change is shown in large type. Then tap **Abschließen & drucken** (or press Enter).
+
+- **Pfand-Rückgabe** has a negative price, so returned cups are subtracted.
+- **Other currencies:** if more than one currency is active, choose it at the top of the payment window. Change is always calculated in the base currency.
+- **Storno (void):** cashiers can void their own sales for 15 minutes. Admins can void any sale from *Berichte*. Voided sales stay visible but are not counted.
+
+## 4. Kitchen monitors (iPads)
+
+Every order shows up on the kitchen iPads straight away, with the order number, items, waiting time and the cashier's note. When the food has been handed out, tap **Fertig ✓**.
+
+1. Under **Verwaltung → Benutzer**, add a user with the role **Küche (nur Monitor)**, for example "Küche" with its own PIN. That user only sees the monitor.
+2. On the iPad, open the register address (see section 1), log in as that user, and add it to the Home screen.
+3. Tap the categories this iPad should show. For example, iPad 1 gets *Essen* and iPad 2 gets *Getränke* and *Bier & Wein*. The choice is saved on that iPad.
+4. Tap **🔔 Ton** for a sound on new orders, and **⛶ Vollbild** for full screen.
+
+- **Fertig ✓ only counts for this monitor's categories.** If an order has food and drinks, the drinks stay open at the bar until the bar taps Fertig too.
+- **Colour of the bar:** green means new, orange means waiting 5 minutes or more, red means 10 minutes or more.
+- **Mistakes:** if Fertig was tapped by accident, open **Erledigte** and tap **Zurückholen**. Voided orders disappear from the monitor automatically.
+- **Order notes:** the cashier can type a note in the payment window (for example "ohne Zwiebel, Tisch 4"). It shows on the monitor and on the receipt.
+- **Order number:** the receipt now prints the order number in large type, so customers can be called by number.
+- **Which categories appear:** under *Kategorien*, untick **Auf Küchenmonitor** for categories that never need preparing, like Pfand.
+- **Screen staying on:** the monitor tries to keep the screen on. To be safe, set **Einstellungen → Anzeige & Helligkeit → Automatische Sperre → Nie** on the iPad, and keep it plugged in.
+- Admins and cashiers can also open the monitor through the **Küche** tab.
+
+## 5. Guests order with their phones (QR codes)
+
+Guests scan a QR code on the table or on a menu card or poster, choose from the menu on their phone, and send the order. Their phone then shows a live status: waiting for payment → being prepared → ready.
+
+**Important:** the guests' phones must be on the **same Wi-Fi** as the computer running Festkassa. That's why every printed card has a second QR code that connects the phone to the festival Wi-Fi.
+
+**Setup** (*Verwaltung → Einstellungen → Bestellen per Handy*):
+- **Gäste-Bestellung**, choose one:
+  - *Ein – Gäste bezahlen zuerst an der Kassa:* the guest gets a 4-digit code. At the register, tap **📱 Gäste** and then **In Kassa übernehmen**, take the money as usual (you can still add a cup deposit), and only then does the order go to the kitchen. This is the safest option.
+  - *Ein – direkt in die Küche:* the order goes to the kitchen straight away and is paid in cash on hand-over. It shows as **offen** (unpaid) on the kitchen monitor and in **📱 Gäste** at the register. Tap **Kassieren** when the money is taken. Unpaid orders don't count as revenue until they're collected.
+  - *Aus:* the QR codes still work, but only show the menu.
+- **Übergabe:** guests pick up at the counter, or you bring it to the table. This only changes the text guests see when the order is ready.
+- **WLAN-Name / -Passwort:** used for the Wi-Fi QR code on the cards.
+- **Kategorien → Für Gäste bestellbar:** untick categories guests shouldn't order themselves (Pfand is off by default).
+
+**Printing the cards:** under *Verwaltung → Gäste-QR*, choose the table numbers and click **Karten drucken**. That gives six cards per A4 page, plus one optional card without a table number for menus and posters.
+
+⚠️ **Give the Festkassa computer a fixed IP address in your router before printing the cards.** The QR codes contain that address, and if it changes later, the printed cards stop working. In your router this is usually called something like "DHCP reservation" or "always assign the same IP address".
+
+Guests can withdraw their order as long as it hasn't been paid. The register can **Ablehnen** (decline) guest orders, for example joke orders. Each phone can send at most 8 orders in 10 minutes.
+
+## 6. Reports
+
+**Berichte** shows revenue, number of sales, and totals by cashier, category, product, payment currency and hour. You can choose *Heute*, *Gestern*, *Letzte 24 Std.*, *Gesamt* or a custom date range, and filter by cashier.
+
+- **CSV (Excel):** every item sold, ready for Excel (semicolon-separated, German number format).
+- **Auf Bondrucker:** prints a short daily summary (Z-report) on a receipt printer.
+- **Seite drucken:** prints the full report on a normal printer or saves it as a PDF.
+- Cashiers only see their own sales. Admins see everyone's.
+
+## 7. Users, products, currencies
+
+- **Benutzer:** add cashiers with a 4–8-digit PIN. Admins can manage everything. Kitchen users only see the kitchen monitor. Deleting a user keeps their past sales in the reports.
+- **Produkte / Kategorien:** set the name, price, colour and order. *Aktiv* hides a product without deleting it.
+- **Währungen:** the base currency is the one prices are entered in (EUR). For extra currencies, enter the rate as "1 EUR = x".
+
+## 8. Data & backups
+
+Everything is stored in `data/db.json` next to `server.js`. A backup is written to `data/backup-YYYY-MM-DD.json` every 30 minutes. Under *Verwaltung → Daten* you can download or restore a backup, and delete all sales after the festival. The app makes a backup automatically before deleting.
+
+Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
+
+## Tips for the festival day
+
+- Use a small Wi-Fi router just for the cash desks and printers, so the festival Wi-Fi doesn't get in the way.
+- Keep the server computer plugged in and turn off sleep mode.
+- Do a test sale and a test print on every device before the doors open, then delete the test sales under *Daten*. Alternatively, void them.

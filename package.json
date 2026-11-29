@@ -1,0 +1,9 @@
+{
+  "name": "festkassa",
+  "version": "1.0.0",
+  "description": "Cashier desk for community festivals with ESC/POS printing",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "MIT"
+}

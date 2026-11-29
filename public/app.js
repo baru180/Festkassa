@@ -1,0 +1,991 @@
+'use strict';
+/* Festkassa – browser client. Vanilla JS, no build step. */
+
+// ------------------------------------------------------------------ i18n
+const I18N = {
+  de: {
+    login: 'Anmelden', who: 'Wer kassiert?', pin: 'PIN eingeben', wrongPin: 'PIN falsch', logout: 'Abmelden',
+    pos: 'Kassa', reports: 'Berichte', admin: 'Verwaltung', all: 'Alle', cart: 'Bestellung', clear: 'Leeren',
+    emptyCart: 'Produkte antippen, um sie hinzuzufügen.', pay: 'Bezahlen', total: 'Summe', given: 'Gegeben', change: 'Retour',
+    missing: 'Fehlt', exact: 'Passend', complete: 'Abschließen & drucken', completeNoPrint: 'Ohne Druck', cancel: 'Abbrechen',
+    lastSale: 'Letzter Bon', reprint: 'Nachdruck', voidSale: 'Storno', unvoid: 'Storno aufheben', voided: 'storniert',
+    confirmVoid: 'Diesen Verkauf stornieren?', saleDone: 'Verkauf gespeichert', printFailed: 'Druck fehlgeschlagen',
+    station: 'Drucker dieser Kassa', stationHint: 'Gilt nur für dieses Gerät. Kategorie-Drucker (z. B. Küche) werden zusätzlich verwendet.',
+    useDefault: 'Standard aus Einstellungen', noPrinter: 'Kein Drucker', save: 'Speichern', saved: 'Gespeichert', delete: 'Löschen',
+    edit: 'Bearbeiten', add: 'Neu', confirmDelete: 'Wirklich löschen?', name: 'Name', category: 'Kategorie', price: 'Preis',
+    active: 'Aktiv', sort: 'Reihenfolge', color: 'Farbe', ticketPrinter: 'Bon-Drucker (Einzelbons)', receiptPrinterOpt: 'Drucker der Kassa',
+    products: 'Produkte', categories: 'Kategorien', users: 'Benutzer', printers: 'Drucker', currencies: 'Währungen',
+    settings: 'Einstellungen', data: 'Daten', role: 'Rolle', cashier: 'Kassier/in', administrator: 'Admin', newPin: 'PIN (4–8 Ziffern)',
+    pinKeep: 'leer lassen = unverändert', type: 'Anschluss', host: 'IP-Adresse', port: 'Port', devPath: 'Gerätepfad', queue: 'Druckername (CUPS)',
+    width: 'Papierbreite', codepage: 'Zeichensatz', cut: 'Papier abschneiden', drawer: 'Kassenlade öffnen', test: 'Testdruck', testSent: 'Testdruck gesendet',
+    tNetwork: 'Netzwerk – LAN / WLAN (ESC/POS, Port 9100)', tDevice: 'USB – Gerätepfad (Linux/Raspberry Pi, Windows-Freigabe)',
+    tCups: 'USB/Netz – Systemdrucker roh (macOS/Linux CUPS)', tBrowser: 'Browser-Druck (jeder installierte Drucker am Kassagerät)',
+    code: 'Code', symbol: 'Symbol', rate: 'Kurs (pro 1 Basiswährung)', decimals: 'Nachkommastellen', base: 'Basis',
+    festivalName: 'Name des Festes', receiptHeader: 'Bon-Kopf', receiptFooter: 'Bon-Fußzeile', baseCurrency: 'Basiswährung (Preise)',
+    ticketMode: 'Was wird gedruckt?', modeReceipt: 'Ein Kassenbon pro Verkauf', modeTickets: 'Einzelbons (ein Zettel pro Artikel, z. B. für Ausgabe)',
+    modeBoth: 'Kassenbon und Einzelbons', defaultPrinter: 'Standard-Kassendrucker', openDrawer: 'Kassenlade bei jedem Verkauf öffnen',
+    language: 'Sprache', today: 'Heute', yesterday: 'Gestern', last24: 'Letzte 24 Std.', allTime: 'Gesamt', custom: 'Zeitraum',
+    from: 'Von', to: 'Bis', allUsers: 'Alle Kassier/innen', refresh: 'Aktualisieren', exportCsv: 'CSV (Excel)', printReport: 'Auf Bondrucker',
+    printPage: 'Seite drucken', revenue: 'Umsatz', salesCount: 'Verkäufe', itemsCount: 'Artikel', voidedCount: 'Storniert',
+    avg: 'Ø pro Verkauf', byUser: 'Nach Kassier/in', byCategory: 'Nach Kategorie', byProduct: 'Nach Produkt', byCurrency: 'Nach Währung',
+    byHour: 'Nach Stunde', qty: 'Menge', amount: 'Betrag', salesList: 'Einzelne Verkäufe', time: 'Zeit', no: 'Nr.', noData: 'Keine Verkäufe im Zeitraum.',
+    backup: 'Sicherung herunterladen', restore: 'Sicherung einspielen', clearSales: 'Alle Verkäufe löschen', clearConfirm: 'Zum Bestätigen LÖSCHEN eingeben. Vorher wird automatisch eine Sicherung angelegt.',
+    dataHint: 'Alle Daten liegen im Ordner „data“ neben server.js. Automatische Sicherungen alle 30 Minuten.',
+    changePin: 'Meine PIN ändern', oldPin: 'Alte PIN', inactive: 'inaktiv', printerHint: 'Netzwerk- und WLAN-Bondrucker brauchen eine feste IP-Adresse (meist per Selbsttest-Ausdruck ersichtlich). USB-Drucker: am Computer anschließen, auf dem der Server läuft – oder Browser-Druck verwenden.',
+    paidIn: 'Bezahlt in', receiptPrinter: 'Drucker', print: 'Drucken', sessionExpired: 'Bitte neu anmelden', restored: 'Sicherung eingespielt – bitte neu anmelden',
+    yes: 'Ja', no_: 'Nein', items: 'Artikel', sale: 'Verkauf', actions: '',
+    kitchen: 'Küche', ready: 'Fertig ✓', noOrders: 'Keine offenen Bestellungen', showDone: 'Erledigte', hideDone: 'Offene', undoReady: 'Zurückholen',
+    soundOn: '🔔 Ton an', soundOff: '🔕 Ton aus', note: 'Notiz für die Küche (optional)', notePh: 'z. B. ohne Zwiebel, Tisch 4',
+    kitchenRole: 'Küche (nur Monitor)', onKitchen: 'Auf Küchenmonitor', kdsCats: 'Was zeigt dieser Monitor?', min: 'Min.', open: 'offen',
+    offline: 'Verbindung unterbrochen – versuche neu …', fullscreen: 'Vollbild', doneAt: 'fertig',
+    guests: 'Gäste', guestOrders: 'Gastbestellungen', waitingPay: 'Warten auf Bezahlung an der Kassa', openUnpaid: 'In der Küche – noch zu kassieren',
+    take: 'In Kassa übernehmen', collect: 'Kassieren', reject: 'Ablehnen', confirmReject: 'Diese Gastbestellung ablehnen?', noGuestOrders: 'Keine offenen Gastbestellungen.',
+    newGuestOrder: 'Neue Gastbestellung', guestBanner: 'Gastbestellung', tableShort: 'Tisch', unpaidLbl: 'offen', unpaidKpi: 'Noch nicht kassiert',
+    readyLbl: 'fertig', preparingLbl: 'in Zubereitung', onGuest: 'Für Gäste bestellbar', guestqr: 'Gäste-QR', guestSection: 'Bestellen per Handy (QR-Code)',
+    guestMode: 'Gäste-Bestellung', gmOff: 'Aus (Gäste sehen nur die Speisekarte)', gmCounter: 'Ein – Gäste bezahlen zuerst an der Kassa (mit Code)', gmDirect: 'Ein – direkt in die Küche, bezahlt wird bei Übergabe',
+    guestServe: 'Übergabe', servePickup: 'Gäste holen an der Ausgabe ab', serveTable: 'Wir bringen es an den Tisch', guestWelcome: 'Begrüßungstext',
+    wifiSsid: 'WLAN-Name für Gäste', wifiPassword: 'WLAN-Passwort für Gäste', publicUrl: 'Adresse für QR-Codes (leer = automatisch)',
+    qrHint: 'Die Handys der Gäste müssen im selben WLAN sein wie dieser Computer. Darum hat jede Karte zusätzlich einen WLAN-QR-Code – den zuerst scannen.',
+    qrUrl: 'Adresse in den QR-Codes', tablesFrom: 'Tisch von', tablesTo: 'bis', generalCard: 'Zusätzlich eine Karte ohne Tischnummer (Speisekarte / Plakat)',
+    printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
+    guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
+    via: 'Wer druckt?', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
+    bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
+    bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
+    confirmNewKey: 'Neuen Schlüssel erzeugen? Die laufende Druck-Brücke muss dann mit dem neuen Schlüssel neu gestartet werden.', bridgeCmd: 'Oder im Terminal', waiting: 'wartend', copy: 'Kopieren', copied: 'Kopiert',
+    defaultPinWarn: 'Sicherheit: Du verwendest noch die Standard-PIN 1234. Bitte jetzt ändern – vor allem, wenn Festkassa im Internet läuft.', changeNow: 'Jetzt ändern', viaBridgeShort: 'über Brücke',
+  },
+  en: {
+    login: 'Log in', who: 'Who is cashing?', pin: 'Enter PIN', wrongPin: 'Wrong PIN', logout: 'Log out',
+    pos: 'Register', reports: 'Reports', admin: 'Admin', all: 'All', cart: 'Order', clear: 'Clear',
+    emptyCart: 'Tap products to add them.', pay: 'Pay', total: 'Total', given: 'Given', change: 'Change',
+    missing: 'Missing', exact: 'Exact', complete: 'Complete & print', completeNoPrint: 'No print', cancel: 'Cancel',
+    lastSale: 'Last sale', reprint: 'Reprint', voidSale: 'Void', unvoid: 'Undo void', voided: 'voided',
+    confirmVoid: 'Void this sale?', saleDone: 'Sale saved', printFailed: 'Printing failed',
+    station: 'Printer for this register', stationHint: 'Applies to this device only. Category printers (e.g. kitchen) are used in addition.',
+    useDefault: 'Default from settings', noPrinter: 'No printer', save: 'Save', saved: 'Saved', delete: 'Delete',
+    edit: 'Edit', add: 'New', confirmDelete: 'Really delete?', name: 'Name', category: 'Category', price: 'Price',
+    active: 'Active', sort: 'Order', color: 'Colour', ticketPrinter: 'Ticket printer (item vouchers)', receiptPrinterOpt: 'Register printer',
+    products: 'Products', categories: 'Categories', users: 'Users', printers: 'Printers', currencies: 'Currencies',
+    settings: 'Settings', data: 'Data', role: 'Role', cashier: 'Cashier', administrator: 'Admin', newPin: 'PIN (4–8 digits)',
+    pinKeep: 'leave empty = unchanged', type: 'Connection', host: 'IP address', port: 'Port', devPath: 'Device path', queue: 'Printer name (CUPS)',
+    width: 'Paper width', codepage: 'Code page', cut: 'Cut paper', drawer: 'Open cash drawer', test: 'Test print', testSent: 'Test print sent',
+    tNetwork: 'Network – LAN / Wi-Fi (ESC/POS, port 9100)', tDevice: 'USB – device path (Linux/Raspberry Pi, Windows share)',
+    tCups: 'USB/Net – raw system printer (macOS/Linux CUPS)', tBrowser: 'Browser print (any printer installed on the register device)',
+    code: 'Code', symbol: 'Symbol', rate: 'Rate (per 1 base currency)', decimals: 'Decimals', base: 'Base',
+    festivalName: 'Festival name', receiptHeader: 'Receipt header', receiptFooter: 'Receipt footer', baseCurrency: 'Base currency (prices)',
+    ticketMode: 'What gets printed?', modeReceipt: 'One receipt per sale', modeTickets: 'Item vouchers (one slip per item, e.g. for food counter)',
+    modeBoth: 'Receipt and item vouchers', defaultPrinter: 'Default register printer', openDrawer: 'Open cash drawer on every sale',
+    language: 'Language', today: 'Today', yesterday: 'Yesterday', last24: 'Last 24 h', allTime: 'All time', custom: 'Range',
+    from: 'From', to: 'To', allUsers: 'All cashiers', refresh: 'Refresh', exportCsv: 'CSV (Excel)', printReport: 'On receipt printer',
+    printPage: 'Print page', revenue: 'Revenue', salesCount: 'Sales', itemsCount: 'Items', voidedCount: 'Voided',
+    avg: 'Avg. per sale', byUser: 'By cashier', byCategory: 'By category', byProduct: 'By product', byCurrency: 'By currency',
+    byHour: 'By hour', qty: 'Qty', amount: 'Amount', salesList: 'Individual sales', time: 'Time', no: 'No.', noData: 'No sales in this period.',
+    backup: 'Download backup', restore: 'Restore backup', clearSales: 'Delete all sales', clearConfirm: 'Type DELETE to confirm. A backup is created automatically first.',
+    dataHint: 'All data lives in the "data" folder next to server.js. Automatic backups every 30 minutes.',
+    changePin: 'Change my PIN', oldPin: 'Old PIN', inactive: 'inactive', printerHint: 'Network and Wi-Fi receipt printers need a fixed IP address (usually shown on the self-test printout). USB printers: plug into the computer running the server – or use browser print.',
+    paidIn: 'Paid in', receiptPrinter: 'Printer', print: 'Print', sessionExpired: 'Please log in again', restored: 'Backup restored – please log in again',
+    yes: 'Yes', no_: 'No', items: 'items', sale: 'Sale', actions: '',
+    kitchen: 'Kitchen', ready: 'Ready ✓', noOrders: 'No open orders', showDone: 'Completed', hideDone: 'Open', undoReady: 'Bring back',
+    soundOn: '🔔 Sound on', soundOff: '🔕 Sound off', note: 'Note for the kitchen (optional)', notePh: 'e.g. no onions, table 4',
+    kitchenRole: 'Kitchen (monitor only)', onKitchen: 'On kitchen monitor', kdsCats: 'What does this monitor show?', min: 'min', open: 'open',
+    offline: 'Connection lost – reconnecting …', fullscreen: 'Full screen', doneAt: 'ready',
+    guests: 'Guests', guestOrders: 'Guest orders', waitingPay: 'Waiting for payment at the register', openUnpaid: 'In the kitchen – still to collect',
+    take: 'Take to register', collect: 'Collect', reject: 'Decline', confirmReject: 'Decline this guest order?', noGuestOrders: 'No open guest orders.',
+    newGuestOrder: 'New guest order', guestBanner: 'Guest order', tableShort: 'Table', unpaidLbl: 'unpaid', unpaidKpi: 'Not yet collected',
+    readyLbl: 'ready', preparingLbl: 'in preparation', onGuest: 'Guests can order', guestqr: 'Guest QR', guestSection: 'Ordering by phone (QR code)',
+    guestMode: 'Guest ordering', gmOff: 'Off (guests only see the menu)', gmCounter: 'On – guests pay at the register first (with code)', gmDirect: 'On – straight to the kitchen, paid on hand-over',
+    guestServe: 'Hand-over', servePickup: 'Guests pick up at the counter', serveTable: 'We bring it to the table', guestWelcome: 'Welcome text',
+    wifiSsid: 'Guest Wi-Fi name', wifiPassword: 'Guest Wi-Fi password', publicUrl: 'Address for QR codes (empty = automatic)',
+    qrHint: 'Guests\' phones must be on the same Wi-Fi as this computer. That is why every card also has a Wi-Fi QR code – scan that first.',
+    qrUrl: 'Address in the QR codes', tablesFrom: 'Tables from', tablesTo: 'to', generalCard: 'Also one card without a table number (menu / poster)',
+    printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
+    guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
+    via: 'Who prints?', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
+    bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
+    bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
+    confirmNewKey: 'Generate a new key? The running print bridge must then be restarted with the new key.', bridgeCmd: 'Or in a terminal', waiting: 'waiting', copy: 'Copy', copied: 'Copied',
+    defaultPinWarn: 'Security: you are still using the default PIN 1234. Please change it now – especially if Festkassa runs on the internet.', changeNow: 'Change now', viaBridgeShort: 'via bridge',
+  },
+};
+let LANG = localStorage.getItem('lang') || 'de';
+const t = (k) => (I18N[LANG] && I18N[LANG][k]) ?? I18N.de[k] ?? k;
+
+// ------------------------------------------------------------------ state
+const S = {
+  token: localStorage.getItem('token') || '',
+  me: null, settings: {}, currencies: [], categories: [], products: [], printers: [], users: [],
+  view: 'pos', cat: '', cart: [], lastSale: null, modal: null, adminTab: 'products',
+  login: { users: [], sel: '', pin: '' },
+  kds: { sales: [], showDone: false, seen: null, online: true },
+  bridge: null,
+  guest: { pending: [], unpaid: [] }, guestOrder: null, qr: { urls: [], url: '', from: 1, to: 20, general: true },
+  rep: { range: 'today', from: '', to: '', userId: '', data: null, sales: [] },
+};
+const $app = document.getElementById('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const stationPrinter = () => localStorage.getItem('stationPrinter') ?? '';
+
+// ------------------------------------------------------------------ money
+const curBy = (code) => S.currencies.find((c) => c.code === code);
+const baseCur = () => curBy(S.settings.baseCurrency) || S.currencies[0] || { code: 'EUR', symbol: '€', rate: 1, decimals: 2 };
+const baseDec = () => baseCur().decimals ?? 2;
+function money(cents, code) {
+  const b = baseCur(); const c = (code && curBy(code)) || b;
+  let v = cents / 10 ** baseDec();
+  if (c.code !== b.code) v *= c.rate;
+  const s = v.toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB', { minimumFractionDigits: c.decimals ?? 2, maximumFractionDigits: c.decimals ?? 2 });
+  return `${c.symbol || c.code} ${s}`;
+}
+const inCur = (cents, code) => { const c = curBy(code) || baseCur(); return +(cents / 10 ** baseDec() * c.rate).toFixed(c.decimals ?? 2); };
+function parseMoney(str) { // "4,50" or "4.50" → number in units
+  const s = String(str).trim().replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+  if (!s) return NaN;
+  const norm = s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s;
+  return Number(norm);
+}
+const unitsToCents = (u) => Math.round(u * 10 ** baseDec());
+const centsToInput = (c) => (c / 10 ** baseDec()).toFixed(baseDec()).replace('.', LANG === 'de' ? ',' : '.');
+
+// ------------------------------------------------------------------ api
+async function api(method, url, body) {
+  const r = await fetch('/api/' + url, {
+    method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 && url !== 'login') { S.me = null; S.token = ''; localStorage.removeItem('token'); toast(t('sessionExpired'), true); showLogin(); throw new Error('401'); }
+  const ct = r.headers.get('content-type') || '';
+  const data = ct.includes('json') ? await r.json() : await r.blob();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function toast(msg, err) {
+  const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err';
+  document.getElementById('toast').appendChild(d);
+  setTimeout(() => d.remove(), err ? 6000 : 2500);
+}
+const fail = (e) => { if (e.message !== '401') toast(e.message, true); };
+
+// ------------------------------------------------------------------ printing in the browser
+function padLR(l, r, w) {
+  l = String(l); r = String(r);
+  if (l.length + r.length + 1 > w) {
+    const lines = []; let rest = l;
+    while (rest.length + r.length + 1 > w) { let c = rest.lastIndexOf(' ', w); if (c <= 0) c = w; lines.push(rest.slice(0, c)); rest = rest.slice(c).trimStart(); }
+    return lines.join('\n') + '\n' + rest + ' '.repeat(Math.max(1, w - rest.length - r.length)) + r;
+  }
+  return l + ' '.repeat(w - l.length - r.length) + r;
+}
+function docToHtml(doc, width) {
+  let out = '';
+  for (const op of doc) {
+    const st = `text-align:${op.align || 'left'};font-weight:${op.bold ? 700 : 400};${op.big ? 'font-size:2em;' : ''}`;
+    if (op.t === 'text') out += `<div style="${st}">${esc(op.s) || '&nbsp;'}</div>`;
+    else if (op.t === 'lr') out += `<div style="${st}">${esc(padLR(op.l, op.r, op.big ? Math.floor(width / 2) : width))}</div>`;
+    else if (op.t === 'line') out += `<div>${'-'.repeat(width)}</div>`;
+    else if (op.t === 'feed') out += '<div>&nbsp;</div>'.repeat(op.n || 1);
+  }
+  return `<section>${out}</section>`;
+}
+function browserPrint(docs, width = 48) {
+  if (!docs || !docs.length) return;
+  const paper = width >= 42 ? 80 : 58, content = paper - 8;
+  const fs = (content / (width * 0.6)).toFixed(3);
+  const f = document.getElementById('printframe');
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+    @page { size: ${paper}mm auto; margin: 0; }
+    body { margin: 0; padding: 2mm 4mm; font-family: "Courier New", monospace; font-size: ${fs}mm; line-height: 1.25; color: #000; }
+    section { width: ${content}mm; white-space: pre-wrap; page-break-after: always; break-after: page; }
+    section:last-child { page-break-after: auto; break-after: auto; }
+  </style></head><body>${docs.map((d) => docToHtml(d, width)).join('')}</body></html>`;
+  f.srcdoc = html;
+  f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast(e.message, true); } };
+}
+function handlePrint(print) {
+  if (!print) return;
+  if (print.browserDocs && print.browserDocs.length) browserPrint(print.browserDocs, print.width);
+  for (const e of print.errors || []) toast(`${t('printFailed')}: ${e}`, true);
+}
+
+// ------------------------------------------------------------------ login
+async function showLogin() {
+  S.view = 'login';
+  try {
+    const d = await fetch('/api/login-users').then((r) => r.json());
+    S.login.users = d.users; S.settings.festivalName = d.festivalName;
+    if (!localStorage.getItem('lang') && d.language) LANG = d.language;
+  } catch (e) { toast(e.message, true); }
+  S.login.pin = '';
+  if (!S.login.users.find((u) => u.id === S.login.sel)) S.login.sel = S.login.users.length === 1 ? S.login.users[0].id : '';
+  render();
+}
+function renderLogin() {
+  const L = S.login;
+  return `<div class="login"><div class="box">
+    <div class="row" style="justify-content:space-between"><h1>${esc(S.settings.festivalName || 'Festkassa')}</h1>${langBtn()}</div>
+    <div class="muted">${t('who')}</div>
+    <div class="userpick">${L.users.map((u) => `<button data-act="pickUser" data-id="${u.id}" class="${u.id === L.sel ? 'sel' : ''}">${esc(u.name)}</button>`).join('')}</div>
+    ${L.sel ? `<div class="muted" style="text-align:center">${t('pin')}</div>
+      <div class="pindots">${Array.from({ length: Math.max(4, L.pin.length) }, (_, i) => `<span class="${i < L.pin.length ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button data-act="pin" data-k="${n}">${n}</button>`).join('')}
+        <button data-act="pin" data-k="C">⌫</button><button data-act="pin" data-k="0">0</button><button class="primary" data-act="pin" data-k="OK">OK</button></div>` : ''}
+  </div></div>`;
+}
+const langBtn = () => `<button class="small ghost" data-act="lang" title="Language">${LANG === 'de' ? '🇬🇧 EN' : '🇦🇹 DE'}</button>`;
+async function doLogin() {
+  try {
+    const d = await api('POST', 'login', { userId: S.login.sel, pin: S.login.pin });
+    S.token = d.token; localStorage.setItem('token', d.token);
+    await boot();
+  } catch (e) { S.login.pin = ''; render(); toast(t('wrongPin'), true); }
+}
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  try {
+    const d = await api('GET', 'bootstrap');
+    Object.assign(S, { me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
+    if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
+    if (S.me.role === 'kitchen') S.view = 'kitchen';
+    else if (S.view === 'login' || (S.view === 'admin' && S.me.role !== 'admin')) S.view = 'pos';
+    connectLive();
+    if (S.me.role !== 'kitchen') loadGuests();
+    if (S.view === 'kitchen') await loadKitchen(); else render();
+  } catch (e) { if (e.message !== '401') { toast(e.message, true); showLogin(); } }
+}
+
+// ------------------------------------------------------------------ shell
+function render() {
+  if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
+  const nav = S.me.role === 'kitchen' ? [['kitchen', t('kitchen')]] : [['pos', t('pos')], ['kitchen', t('kitchen')], ['reports', t('reports')]];
+  if (S.me.role === 'admin') nav.push(['admin', t('admin')]);
+  let body = '';
+  if (S.view === 'pos') body = renderPos();
+  else if (S.view === 'reports') body = renderReports();
+  else if (S.view === 'admin') body = renderAdmin();
+  else if (S.view === 'kitchen') body = renderKitchen();
+  $app.innerHTML = `<div class="app">
+    <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
+      <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
+      <div class="who">${langBtn()}<button class="small" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout">${t('logout')}</button></div>
+    </div>
+    ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
+    <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`;
+  const f = document.querySelector('[autofocus]'); if (f) { f.focus(); if (f.select) f.select(); }
+}
+
+// ------------------------------------------------------------------ POS
+const cats = () => [...S.categories].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name));
+const catById = (id) => S.categories.find((c) => c.id === id);
+const prodById = (id) => S.products.find((p) => p.id === id);
+const cartTotal = () => S.cart.reduce((a, l) => a + (prodById(l.productId)?.price || 0) * l.qty, 0);
+
+function renderPos() {
+  const active = S.products.filter((p) => p.active);
+  const usedCats = cats().filter((c) => active.some((p) => p.categoryId === c.id));
+  if (S.cat && !usedCats.find((c) => c.id === S.cat)) S.cat = '';
+  const shown = active.filter((p) => !S.cat || p.categoryId === S.cat)
+    .sort((a, b) => (cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId))) || a.sort - b.sort || a.name.localeCompare(b.name));
+  const qtyOf = (id) => S.cart.find((l) => l.productId === id)?.qty || 0;
+  const total = cartTotal();
+  const ls = S.lastSale;
+  const otherCur = S.currencies.filter((c) => c.active && c.code !== baseCur().code);
+  return `<div class="pos">
+    <div class="left">
+      <div class="cats">
+        <button data-act="cat" data-id="" class="${!S.cat ? 'active' : ''}">${t('all')}</button>
+        ${usedCats.map((c) => `<button data-act="cat" data-id="${c.id}" style="--c:${esc(c.color)}" class="${S.cat === c.id ? 'active' : ''}">${esc(c.name)}</button>`).join('')}
+      </div>
+      <div class="grid">${shown.map((p) => {
+        const q = qtyOf(p.id);
+        return `<button class="prod ${p.price < 0 ? 'neg' : ''}" style="--c:${esc(catById(p.categoryId)?.color || '#475569')}" data-act="addProd" data-id="${p.id}">
+          <span>${esc(p.name)}</span><span class="price">${money(p.price)}</span>${q ? `<span class="badge">${q}</span>` : ''}</button>`;
+      }).join('')}</div>
+    </div>
+    <div class="cart">
+      <div class="head"><b>${t('cart')}</b><span class="row">
+        ${S.settings.guestMode && S.settings.guestMode !== 'off' ? `<button class="small ${guestCount() ? 'primary' : ''}" data-act="guestInbox">📱 ${t('guests')}${guestCount() ? ` (${guestCount()})` : ''}</button>` : ''}
+        <button class="small ghost" data-act="station" title="${t('station')}">🖨️ ${esc(printerName(stationPrinter() || S.settings.defaultPrinterId))}</button>
+        <button class="small" data-act="clearCart" ${S.cart.length ? '' : 'disabled'}>${t('clear')}</button></span></div>
+      ${S.guestOrder ? `<div class="gbanner">📱 ${t('guestBanner')} <b>${esc(S.guestOrder.code)}</b>${S.guestOrder.table ? ` · ${t('tableShort')} ${esc(S.guestOrder.table)}` : ''}${S.guestOrder.name ? ` · ${esc(S.guestOrder.name)}` : ''}<button class="small ghost" data-act="dropGuest">✕</button></div>` : ''}
+      <div class="lines">${S.cart.length ? S.cart.map((l) => {
+        const p = prodById(l.productId); if (!p) return '';
+        return `<div class="cline"><div><div class="n">${esc(p.name)}</div><div class="muted">${money(p.price)}</div></div>
+          <div class="qty"><button data-act="qty" data-id="${p.id}" data-d="-1">−</button><b>${l.qty}</b><button data-act="qty" data-id="${p.id}" data-d="1">+</button>
+          <span class="num" style="min-width:5.5em">${money(p.price * l.qty)}</span></div></div>`;
+      }).join('') : `<div class="empty">${t('emptyCart')}</div>`}</div>
+      <div class="foot">
+        <div class="total"><span>${t('total')}</span><span class="num">${money(total)}</span></div>
+        ${otherCur.length && S.cart.length ? `<div class="muted num">${otherCur.map((c) => money(total, c.code)).join(' · ')}</div>` : ''}
+        <button class="primary paybtn" data-act="openPay" ${S.cart.length ? '' : 'disabled'}>${t('pay')}</button>
+        ${ls ? `<div class="lastsale ${ls.voided ? 'void' : ''}"><span class="grow">${t('lastSale')} #${ls.no} · <b>${money(ls.total)}</b>${ls.change > 0 ? ` · ${t('change')} ${money(ls.change)}` : ''}</span>
+          <button class="small" data-act="reprint" data-id="${ls.id}">${t('reprint')}</button>
+          <button class="small danger" data-act="void" data-id="${ls.id}">${ls.voided ? t('unvoid') : t('voidSale')}</button></div>` : ''}
+      </div>
+    </div></div>`;
+}
+function printerName(id) {
+  if (!id) return t('noPrinter');
+  return S.printers.find((p) => p.id === id)?.name || t('noPrinter');
+}
+function addToCart(id, d = 1) {
+  const l = S.cart.find((x) => x.productId === id);
+  if (l) { l.qty += d; if (l.qty <= 0) S.cart = S.cart.filter((x) => x !== l); }
+  else if (d > 0) S.cart.push({ productId: id, qty: d });
+  render();
+}
+
+// pay modal
+function openPay() {
+  S.modal = { kind: 'pay', currency: baseCur().code, given: '', note: S.guestOrder?.note || '' };
+  render();
+}
+const payTotal = (m) => (m && m.saleId ? m.fixedTotal : cartTotal());
+function renderPay(m) {
+  const total = payTotal(m);
+  const c = curBy(m.currency) || baseCur();
+  const totalC = inCur(total, c.code);
+  const given = parseMoney(m.given);
+  const change = Number.isFinite(given) ? Math.round(given / c.rate * 10 ** baseDec()) - total : null;
+  const notes = [...new Set([Math.ceil(totalC), Math.ceil(totalC / 5) * 5, Math.ceil(totalC / 10) * 10, 20, 50, 100, 200])].filter((n) => n > totalC).sort((a, b) => a - b).slice(0, 3);
+  const active = S.currencies.filter((x) => x.active);
+  return `<div class="modal">
+    ${active.length > 1 ? `<div class="curpick">${active.map((x) => `<button class="small ${x.code === c.code ? 'sel' : ''}" data-act="payCur" data-code="${esc(x.code)}">${esc(x.code)}</button>`).join('')}</div>` : ''}
+    <div class="pay-total">${money(total, c.code)}</div>
+    <label>${t('given')} (${esc(c.symbol || c.code)})</label>
+    <input class="bigin" id="givenIn" inputmode="decimal" value="${esc(m.given)}" data-bind="given" autofocus placeholder="${totalC.toFixed(c.decimals ?? 2).replace('.', LANG === 'de' ? ',' : '.')}">
+    <div class="quick"><button data-act="given" data-v="${totalC}">${t('exact')}</button>${notes.map((n) => `<button data-act="given" data-v="${n}">${n}</button>`).join('')}</div>
+    <div id="changeBox">${changeHtml(change)}</div>
+    ${m.saleId ? `<div class="muted" style="text-align:center;margin-top:.5em">#${m.no}${m.table ? ` · ${t('tableShort')} ${esc(m.table)}` : ''}</div>` : ''}
+    ${!m.saleId && S.categories.some((x) => x.kitchen !== false) ? `<label style="margin-top:.7em">${t('note')}</label><input data-bind="note" maxlength="200" value="${esc(m.note)}" placeholder="${t('notePh')}">` : ''}
+    <div class="actions">
+      <button data-act="closeModal">${t('cancel')}</button>
+      <button data-act="completeSale" data-print="0">${t('completeNoPrint')}</button>
+      <button class="ok" data-act="completeSale" data-print="1">${t('complete')}</button>
+    </div></div>`;
+}
+function changeHtml(change) {
+  if (change === null) return `<div class="change">${t('change')}: –</div>`;
+  if (change < 0) return `<div class="change short">${t('missing')}: ${money(-change)}</div>`;
+  return `<div class="change">${t('change')}: ${money(change)}</div>`;
+}
+async function completeSale(doPrint) {
+  const m = S.modal; if (!m || m.busy) return;
+  const g = parseMoney(m.given);
+  const c = curBy(m.currency) || baseCur();
+  if (Number.isFinite(g) && Math.round(g / c.rate * 10 ** baseDec()) < payTotal(m)) { toast(t('missing'), true); return; }
+  m.busy = true;
+  try {
+    const body = { currency: m.currency, paid: Number.isFinite(g) ? g : null, printerId: stationPrinter() || undefined, print: doPrint };
+    const d = m.saleId ? await api('POST', `sales/${m.saleId}/pay`, body)
+      : await api('POST', 'sales', { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
+    S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; } S.modal = null; render(); loadGuests();
+    toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
+    handlePrint(d.print);
+  } catch (e) { m.busy = false; fail(e); }
+}
+
+// ------------------------------------------------------------------ reports
+function rangeTimes() {
+  const r = S.rep; const now = new Date();
+  const sod = new Date(now); sod.setHours(0, 0, 0, 0);
+  if (r.range === 'today') return { from: sod.getTime(), to: Date.now() };
+  if (r.range === 'yesterday') return { from: sod.getTime() - 864e5, to: sod.getTime() - 1 };
+  if (r.range === 'last24') return { from: Date.now() - 864e5, to: Date.now() };
+  if (r.range === 'custom') return { from: r.from ? new Date(r.from).getTime() : 0, to: r.to ? new Date(r.to).getTime() : Date.now() };
+  return { from: 0, to: Date.now() };
+}
+async function loadReport() {
+  const { from, to } = rangeTimes();
+  const qs = `from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`;
+  try {
+    const [rep, sales] = await Promise.all([api('GET', 'report?' + qs), api('GET', 'sales?' + qs)]);
+    S.rep.data = rep; S.rep.sales = sales.sales; render();
+  } catch (e) { fail(e); }
+}
+function renderReports() {
+  const r = S.rep, d = r.data;
+  if (!d) { setTimeout(loadReport); return `<div class="page muted">…</div>`; }
+  const isAdmin = S.me.role === 'admin';
+  const maxP = Math.max(1, ...d.byProduct.map((p) => Math.abs(p.total)));
+  const maxH = Math.max(1, ...d.byHour.map((h) => h.total));
+  const tbl = (head, rows) => `<table><tr>${head.map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">${t('noData')}</td></tr>`}</table>`;
+  return `<div class="page">
+    <div class="card noprint"><div class="row">
+      <select data-bind="repRange" style="width:auto">${['today', 'yesterday', 'last24', 'allTime', 'custom'].map((k) => `<option value="${k}" ${r.range === k ? 'selected' : ''}>${t(k)}</option>`).join('')}</select>
+      ${r.range === 'custom' ? `<input type="datetime-local" style="width:auto" data-bind="repFrom" value="${esc(r.from)}" title="${t('from')}"><input type="datetime-local" style="width:auto" data-bind="repTo" value="${esc(r.to)}" title="${t('to')}">` : ''}
+      ${isAdmin ? `<select data-bind="repUser" style="width:auto"><option value="">${t('allUsers')}</option>${S.users.map((u) => `<option value="${u.id}" ${r.userId === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>` : ''}
+      <button data-act="loadReport">↻ ${t('refresh')}</button>
+      <span style="flex:1"></span>
+      <button data-act="csv">⬇ ${t('exportCsv')}</button>
+      <button data-act="printReport">🖨️ ${t('printReport')}</button>
+      <button data-act="printPage">${t('printPage')}</button>
+    </div></div>
+    <h2 class="only-print">${esc(S.settings.festivalName)} – ${t('reports')} · ${new Date(d.from).toLocaleString()} – ${new Date(d.to).toLocaleString()}</h2>
+    <div class="kpis">
+      <div class="kpi"><div class="v">${money(d.total)}</div><div class="l">${t('revenue')}</div></div>
+      <div class="kpi"><div class="v">${d.count}</div><div class="l">${t('salesCount')}</div></div>
+      <div class="kpi"><div class="v">${d.items}</div><div class="l">${t('itemsCount')}</div></div>
+      <div class="kpi"><div class="v">${d.count ? money(Math.round(d.total / d.count)) : '–'}</div><div class="l">${t('avg')}</div></div>
+      <div class="kpi"><div class="v">${d.voidCount}</div><div class="l">${t('voidedCount')} (${money(d.voidTotal)})</div></div>
+      ${d.unpaidCount ? `<div class="kpi"><div class="v">${money(d.unpaidTotal)}</div><div class="l">${t('unpaidKpi')} (${d.unpaidCount})</div></div>` : ''}
+    </div>
+    <div class="cols">
+      <div class="card"><h3>${t('byUser')}</h3>${tbl([t('name'), t('salesCount'), t('amount')], d.byUser.map((u) => `<tr><td>${esc(u.name)}</td><td class="num">${u.count}</td><td class="num"><b>${money(u.total)}</b></td></tr>`))}</div>
+      <div class="card"><h3>${t('byCategory')}</h3>${tbl([t('category'), t('qty'), t('amount')], d.byCategory.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${c.qty}</td><td class="num">${money(c.total)}</td></tr>`))}
+        <h3>${t('byCurrency')}</h3>${tbl([t('paidIn'), t('salesCount'), t('amount')], d.byCurrency.map((c) => `<tr><td>${esc(c.code)}</td><td class="num">${c.count}</td><td class="num">${money(c.total, c.code)}${c.code !== baseCur().code ? `<div class="muted">${money(c.total)}</div>` : ''}</td></tr>`))}</div>
+    </div>
+    <div class="card"><h3>${t('byProduct')}</h3>${tbl([t('products'), t('qty'), t('amount'), ''], d.byProduct.map((p) => `<tr><td>${esc(p.name)} <span class="muted">· ${esc(p.category)}</span></td><td class="num"><b>${p.qty}</b></td><td class="num">${money(p.total)}</td><td style="width:25%"><div class="bar" style="width:${Math.abs(p.total) / maxP * 100}%"></div></td></tr>`))}</div>
+    ${d.byHour.length ? `<div class="card"><h3>${t('byHour')}</h3>${tbl([t('time'), t('salesCount'), t('amount'), ''], d.byHour.map((h) => `<tr><td>${new Date(h.hour).toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</td><td class="num">${h.count}</td><td class="num">${money(h.total)}</td><td style="width:35%"><div class="bar" style="width:${h.total / maxH * 100}%"></div></td></tr>`))}</div>` : ''}
+    <div class="card"><h3>${t('salesList')}</h3>${tbl([t('no'), t('time'), t('cashier'), t('items'), t('amount'), ''], r.sales.slice(0, 300).map((s) => `<tr class="${s.voided ? 'void' : ''}">
+      <td>#${s.no}</td><td class="num">${new Date(s.ts).toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td class="num">${esc(s.userName)}</td>
+      <td class="num muted" style="white-space:normal;text-align:left">${s.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
+      <td class="num"><b>${money(s.total)}</b>${s.unpaid ? ` <span class="pill" style="color:#b91c1c">${t('unpaidLbl')}</span>` : ''}${s.table ? `<div class="muted">${t('tableShort')} ${esc(s.table)}</div>` : ''}${s.currency !== baseCur().code ? `<div class="muted">${esc(s.currency)}</div>` : ''}</td>
+      <td class="num noprint"><button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> <button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button></td></tr>`))}</div>
+  </div>`;
+}
+async function downloadCsv() {
+  const { from, to } = rangeTimes();
+  try {
+    const blob = await api('GET', `report/csv?from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = `verkaeufe-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { fail(e); }
+}
+
+// ------------------------------------------------------------------ admin (generic CRUD)
+const SCHEMAS = {
+  products: {
+    key: 'id',
+    fields: () => [
+      { k: 'name', l: t('name'), type: 'text', full: true },
+      { k: 'categoryId', l: t('category'), type: 'select', opts: cats().map((c) => [c.id, c.name]) },
+      { k: 'price', l: `${t('price')} (${baseCur().symbol})`, type: 'money' },
+      { k: 'sort', l: t('sort'), type: 'number' },
+      { k: 'active', l: t('active'), type: 'check' },
+    ],
+    cols: [[t('name'), (p) => esc(p.name)], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
+      [t('price'), (p) => `<span class="num">${money(p.price)}</span>`], [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
+    sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort,
+    blank: () => ({ name: '', categoryId: S.cat || cats()[0]?.id || '', price: 0, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
+  },
+  categories: {
+    key: 'id',
+    fields: () => [
+      { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' }, { k: 'sort', l: t('sort'), type: 'number' },
+      { k: 'printerId', l: t('ticketPrinter'), type: 'select', opts: [['', t('receiptPrinterOpt')], ...S.printers.map((p) => [p.id, p.name])] },
+      { k: 'kitchen', l: t('onKitchen'), type: 'check' },
+      { k: 'guest', l: t('onGuest'), type: 'check' },
+    ],
+    cols: [[t('name'), (c) => `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}`], [t('products'), (c) => S.products.filter((p) => p.categoryId === c.id).length],
+      [t('ticketPrinter'), (c) => esc(c.printerId ? printerName(c.printerId) : t('receiptPrinterOpt'))], [t('kitchen'), (c) => (c.kitchen !== false ? '✓' : '–')], [t('guests'), (c) => (c.guest !== false ? '✓' : '–')]],
+    sort: (a, b) => a.sort - b.sort,
+    blank: () => ({ name: '', color: '#2563eb', sort: S.categories.length + 1, printerId: '', kitchen: true, guest: true }),
+  },
+  users: {
+    key: 'id',
+    fields: (it, isNew) => [
+      { k: 'name', l: t('name'), type: 'text' },
+      { k: 'role', l: t('role'), type: 'select', opts: [['cashier', t('cashier')], ['kitchen', t('kitchenRole')], ['admin', t('administrator')]] },
+      { k: 'pin', l: t('newPin'), type: 'pin', ph: isNew ? '' : t('pinKeep') },
+      { k: 'active', l: t('active'), type: 'check' },
+    ],
+    cols: [[t('name'), (u) => esc(u.name)], [t('role'), (u) => `<span class="pill ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? t('administrator') : u.role === 'kitchen' ? t('kitchenRole') : t('cashier')}</span>`],
+      [t('active'), (u) => (u.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
+    sort: (a, b) => a.name.localeCompare(b.name),
+    blank: () => ({ name: '', role: 'cashier', pin: '', active: true }),
+  },
+  printers: {
+    key: 'id',
+    fields: (it) => {
+      const f = [{ k: 'name', l: t('name'), type: 'text' },
+        { k: 'type', l: t('type'), type: 'select', rerender: true, full: true, opts: [['network', t('tNetwork')], ['device', t('tDevice')], ['cups', t('tCups')], ['browser', t('tBrowser')]] }];
+      if (it.type === 'network') f.push({ k: 'host', l: t('host'), type: 'text', ph: '192.168.1.87' }, { k: 'port', l: t('port'), type: 'number' });
+      if (it.type === 'device') f.push({ k: 'path', l: t('devPath'), type: 'text', full: true, ph: '/dev/usb/lp0   ·   \\\\localhost\\POS80' });
+      if (it.type === 'cups') f.push({ k: 'queue', l: t('queue'), type: 'text', ph: 'EPSON_TM_T20' });
+      if (it.type !== 'browser') f.push({ k: 'via', l: t('via'), type: 'select', full: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
+      f.push({ k: 'width', l: t('width'), type: 'select', opts: [['48', '80 mm (48)'], ['42', '80 mm (42)'], ['32', '58 mm (32)']] });
+      if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'CP858 (€, Umlaute) – Epson'], ['cp850', 'CP850 (Umlaute)'], ['cp437', 'CP437 (Umlaute)'], ['ascii', 'ASCII (ae, oe, ue)']] },
+        { k: 'cut', l: t('cut'), type: 'check' }, { k: 'drawer', l: t('drawer'), type: 'check' });
+      return f;
+    },
+    cols: [[t('name'), (p) => esc(p.name)], [t('type'), (p) => esc({ network: `LAN/WLAN ${p.host}:${p.port}`, device: `USB ${p.path}`, cups: `CUPS ${p.queue}`, browser: 'Browser' }[p.type]) + (p.via === 'bridge' ? ` <span class="pill admin">${t('viaBridgeShort')}</span>` : '')],
+      [t('width'), (p) => (p.width >= 42 ? '80 mm' : '58 mm')]],
+    extraActions: (p) => `<button class="small" data-act="testPrinter" data-id="${p.id}">${t('test')}</button>`,
+    sort: (a, b) => a.name.localeCompare(b.name),
+    blank: () => ({ name: '', type: 'network', via: S.printers.some((p) => p.via === 'bridge') ? 'bridge' : 'direct', host: '', port: 9100, path: '', queue: '', width: 48, codepage: 'cp858', cut: true, drawer: false }),
+    hint: () => t('printerHint'),
+  },
+  currencies: {
+    key: 'code',
+    fields: (it, isNew) => [
+      { k: 'code', l: t('code'), type: 'text', ro: !isNew, ph: 'CHF' }, { k: 'symbol', l: t('symbol'), type: 'text' },
+      { k: 'rate', l: `${t('rate')} ${baseCur().code}`, type: 'decimal', ro: it.code === S.settings.baseCurrency }, { k: 'decimals', l: t('decimals'), type: 'number' },
+      { k: 'active', l: t('active'), type: 'check' },
+    ],
+    cols: [[t('code'), (c) => `${esc(c.code)} ${c.code === S.settings.baseCurrency ? `<span class="pill admin">${t('base')}</span>` : ''}`], [t('symbol'), (c) => esc(c.symbol)],
+      [t('rate'), (c) => `1 ${esc(baseCur().code)} = ${c.rate} ${esc(c.code)}`], [t('active'), (c) => (c.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
+    sort: () => 0,
+    blank: () => ({ code: '', symbol: '', rate: 1, decimals: 2, active: true }),
+  },
+};
+
+function renderAdmin() {
+  const tabs = ['products', 'categories', 'users', 'printers', 'currencies', 'settings', 'guestqr', 'data'];
+  const tab = S.adminTab;
+  let body;
+  if (tab === 'settings') body = renderSettings();
+  else if (tab === 'data') body = renderData();
+  else if (tab === 'guestqr') body = renderGuestQr();
+  else {
+    const sc = SCHEMAS[tab];
+    const list = [...S[tab]].sort(sc.sort);
+    body = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t(tab)}</h2><button class="primary" data-act="editNew">+ ${t('add')}</button></div>
+      ${sc.hint ? `<div class="hint">${esc(sc.hint())}</div>` : ''}${tab === 'printers' ? renderBridgePanel() : ''}
+      <table><tr>${sc.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr>
+      ${list.map((it) => `<tr>${sc.cols.map((c) => `<td>${c[1](it)}</td>`).join('')}<td class="num">${sc.extraActions ? sc.extraActions(it) : ''}
+        <button class="small" data-act="edit" data-id="${esc(it[sc.key])}">${t('edit')}</button>
+        <button class="small danger" data-act="del" data-id="${esc(it[sc.key])}">${t('delete')}</button></td></tr>`).join('')}</table></div>`;
+  }
+  return `<div class="page"><div class="tabs">${tabs.map((k) => `<button data-act="adminTab" data-v="${k}" class="${tab === k ? 'active' : ''}">${t(k)}</button>`).join('')}</div>${body}</div>`;
+}
+function renderSettings() {
+  const s = S.settings;
+  const popts = [['', t('noPrinter')], ...S.printers.map((p) => [p.id, p.name])];
+  const sel = (k, opts) => `<select id="set_${k}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${String(s[k]) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  return `<div class="card"><h2>${t('settings')}</h2><div class="form">
+    <div><label>${t('festivalName')}</label><input id="set_festivalName" value="${esc(s.festivalName)}"></div>
+    <div><label>${t('language')}</label>${sel('language', [['de', 'Deutsch'], ['en', 'English']])}</div>
+    <div><label>${t('baseCurrency')}</label>${sel('baseCurrency', S.currencies.map((c) => [c.code, c.code]))}</div>
+    <div><label>${t('defaultPrinter')}</label>${sel('defaultPrinterId', popts)}</div>
+    <div class="full"><label>${t('ticketMode')}</label>${sel('ticketMode', [['receipt', t('modeReceipt')], ['tickets', t('modeTickets')], ['both', t('modeBoth')]])}</div>
+    <div class="full"><label><input type="checkbox" id="set_openDrawer" ${s.openDrawer ? 'checked' : ''}>${t('openDrawer')}</label></div>
+    <div><label>${t('receiptHeader')}</label><textarea id="set_receiptHeader" rows="3">${esc(s.receiptHeader)}</textarea></div>
+    <div><label>${t('receiptFooter')}</label><textarea id="set_receiptFooter" rows="3">${esc(s.receiptFooter)}</textarea></div>
+    <div class="full"><h3>📱 ${t('guestSection')}</h3></div>
+    <div class="full"><label>${t('guestMode')}</label>${sel('guestMode', [['off', t('gmOff')], ['counter', t('gmCounter')], ['direct', t('gmDirect')]])}</div>
+    <div><label>${t('guestServe')}</label>${sel('guestServe', [['pickup', t('servePickup')], ['table', t('serveTable')]])}</div>
+    <div><label>${t('guestWelcome')}</label><input id="set_guestWelcome" value="${esc(s.guestWelcome)}"></div>
+    <div><label>${t('wifiSsid')}</label><input id="set_wifiSsid" value="${esc(s.wifiSsid)}" autocomplete="off"></div>
+    <div><label>${t('wifiPassword')}</label><input id="set_wifiPassword" value="${esc(s.wifiPassword)}" autocomplete="off"></div>
+    <div class="full"><label>${t('publicUrl')}</label><input id="set_publicUrl" value="${esc(s.publicUrl)}" placeholder="http://192.168.1.20:8080"></div>
+  </div><div class="row end" style="margin-top:1em"><button class="primary" data-act="saveSettings">${t('save')}</button></div></div>`;
+}
+function renderData() {
+  return `<div class="card"><h2>${t('data')}</h2><p class="muted">${t('dataHint')}</p>
+    <div class="row"><button data-act="backup">⬇ ${t('backup')}</button>
+    <label class="row" style="margin:0"><span class="pill" style="padding:.6em 1em;cursor:pointer">⬆ ${t('restore')}</span><input type="file" accept=".json" id="restoreFile" style="display:none"></label>
+    <span style="flex:1"></span><button class="danger" data-act="clearSales">${t('clearSales')}</button></div></div>`;
+}
+
+// edit modal
+function openEdit(id) {
+  const coll = S.adminTab, sc = SCHEMAS[coll];
+  const isNew = id === undefined;
+  const src = isNew ? sc.blank() : S[coll].find((x) => String(x[sc.key]) === String(id));
+  S.modal = { kind: 'edit', coll, isNew, id, item: { ...src, pin: '' } };
+  render();
+}
+function renderEdit(m) {
+  const sc = SCHEMAS[m.coll], it = m.item;
+  const fields = sc.fields(it, m.isNew);
+  const input = (f) => {
+    const v = it[f.k];
+    const common = `data-field="${f.k}" ${f.ro ? 'disabled' : ''} placeholder="${esc(f.ph || '')}"`;
+    if (f.type === 'select') return `<select ${common} ${f.rerender ? 'data-rerender="1"' : ''}>${f.opts.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(v) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
+    if (f.type === 'check') return `<label style="margin-top:.5em"><input type="checkbox" ${common} ${v ? 'checked' : ''}>${f.l}</label>`;
+    if (f.type === 'money') return `<input ${common} inputmode="decimal" value="${esc(centsToInput(v || 0))}">`;
+    if (f.type === 'color') return `<input type="color" ${common} value="${esc(v)}">`;
+    if (f.type === 'pin') return `<input type="password" inputmode="numeric" autocomplete="new-password" ${common} value="">`;
+    if (f.type === 'number' || f.type === 'decimal') return `<input inputmode="decimal" ${common} value="${esc(v)}">`;
+    return `<input ${common} value="${esc(v)}">`;
+  };
+  return `<div class="modal wide"><h2>${m.isNew ? t('add') : t('edit')} – ${t(m.coll)}</h2><div class="form">
+    ${fields.map((f) => `<div class="${f.full ? 'full' : ''}">${f.type === 'check' ? '' : `<label>${f.l}</label>`}${input(f)}</div>`).join('')}
+    </div><div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="saveEdit">${t('save')}</button></div></div>`;
+}
+function readEditForm() {
+  const m = S.modal; const sc = SCHEMAS[m.coll];
+  for (const f of sc.fields(m.item, m.isNew)) {
+    const el = document.querySelector(`[data-field="${f.k}"]`); if (!el) continue;
+    if (f.type === 'check') m.item[f.k] = el.checked;
+    else if (f.type === 'money') { const n = parseMoney(el.value); m.item[f.k] = Number.isFinite(n) ? unitsToCents(n) : NaN; }
+    else if (f.type === 'number') m.item[f.k] = el.value === '' ? 0 : Number(el.value);
+    else if (f.type === 'decimal') m.item[f.k] = parseMoney(el.value);
+    else m.item[f.k] = el.value;
+  }
+}
+async function saveEdit() {
+  readEditForm();
+  const m = S.modal; const sc = SCHEMAS[m.coll];
+  if (Number.isNaN(m.item.price)) return toast(t('price') + '?', true);
+  try {
+    const body = { ...m.item }; if (!body.pin) delete body.pin;
+    if (m.isNew) await api('POST', m.coll, body);
+    else await api('PUT', `${m.coll}/${encodeURIComponent(m.id)}`, body);
+    S.modal = null; toast(t('saved')); await boot();
+  } catch (e) { fail(e); }
+}
+
+// generic small modals
+function renderModal() {
+  const m = S.modal;
+  let inner = '';
+  if (m.kind === 'pay') inner = renderPay(m);
+  else if (m.kind === 'guests') inner = renderGuestInbox();
+  else if (m.kind === 'edit') inner = renderEdit(m);
+  else if (m.kind === 'station') {
+    inner = `<div class="modal"><h2>${t('station')}</h2><p class="muted">${t('stationHint')}</p>
+      <select id="stationSel"><option value="">${t('useDefault')} (${esc(printerName(S.settings.defaultPrinterId))})</option>${S.printers.map((p) => `<option value="${p.id}" ${stationPrinter() === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="saveStation">${t('save')}</button></div></div>`;
+  } else if (m.kind === 'pickPrinter') {
+    inner = `<div class="modal"><h2>${t('printReport')}</h2>
+      <select id="pickPrinterSel">${S.printers.map((p) => `<option value="${p.id}" ${(stationPrinter() || S.settings.defaultPrinterId) === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="doPrintReport">${t('print')}</button></div></div>`;
+  } else if (m.kind === 'myPin') {
+    inner = `<div class="modal"><h2>${t('changePin')}</h2><div class="form">
+      <div><label>${t('oldPin')}</label><input type="password" inputmode="numeric" id="oldPin" autofocus></div>
+      <div><label>${t('newPin')}</label><input type="password" inputmode="numeric" id="newPin"></div></div>
+      <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="saveMyPin">${t('save')}</button></div></div>`;
+  }
+  return `<div class="modal-bg" data-act="bgClose">${inner}</div>`;
+}
+
+// ------------------------------------------------------------------ guest orders at the register
+const guestCount = () => S.guest.pending.length + S.guest.unpaid.length;
+async function loadGuests(notify) {
+  if (!S.me || S.me.role === 'kitchen' || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
+  try {
+    const before = new Set([...S.guest.pending.map((g) => g.id), ...S.guest.unpaid.map((g) => g.id)]);
+    const d = await api('GET', 'guest-orders');
+    S.guest = d;
+    const fresh = [...d.pending, ...d.unpaid].filter((g) => !before.has(g.id));
+    if (notify && fresh.length && S.view === 'pos') { toast(`📱 ${t('newGuestOrder')}`); beep(); }
+    if (S.view === 'pos' && (!S.modal || S.modal.kind === 'guests')) render();
+  } catch (e) { if (e.message !== '401') console.warn(e); }
+}
+function renderGuestInbox() {
+  const locale = LANG === 'de' ? 'de-AT' : 'en-GB';
+  const tm = (ts) => new Date(ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const who = (g) => [g.table && `${t('tableShort')} ${esc(g.table)}`, (g.name || g.guestName) && esc(g.name || g.guestName)].filter(Boolean).join(' · ');
+  const items = (list) => list.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ');
+  const p = S.guest.pending, u = S.guest.unpaid;
+  return `<div class="modal wide"><div class="row" style="justify-content:space-between"><h2>📱 ${t('guestOrders')}</h2><button class="small" data-act="closeModal">✕</button></div>
+    ${!p.length && !u.length ? `<p class="muted">${t('noGuestOrders')}</p>` : ''}
+    ${p.length ? `<h3>${t('waitingPay')}</h3>${p.map((g) => `<div class="gorder"><div class="gcode">${esc(g.code)}</div>
+      <div class="grow"><b>${who(g) || '–'}</b> <span class="muted">${tm(g.ts)}</span><div>${items(g.items)}</div>${g.note ? `<div class="muted">✎ ${esc(g.note)}</div>` : ''}</div>
+      <div class="gact"><b class="num">${money(g.total)}</b><button class="primary small" data-act="takeGuest" data-id="${g.id}">${t('take')}</button><button class="danger small" data-act="rejectGuest" data-id="${g.id}">${t('reject')}</button></div></div>`).join('')}` : ''}
+    ${u.length ? `<h3>${t('openUnpaid')}</h3>${u.map((g) => `<div class="gorder"><div class="gcode">#${g.no}</div>
+      <div class="grow"><b>${who(g) || '–'}</b> <span class="muted">${tm(g.ts)}</span> <span class="pill">${g.ready ? t('readyLbl') : t('preparingLbl')}</span><div>${items(g.items)}</div></div>
+      <div class="gact"><b class="num">${money(g.total)}</b><button class="ok small" data-act="collectGuest" data-id="${g.id}">${t('collect')}</button><button class="danger small" data-act="void" data-id="${g.id}">${t('voidSale')}</button></div></div>`).join('')}` : ''}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ print bridge panel (admin → printers)
+async function loadBridge() { try { S.bridge = await api('GET', 'bridge-info'); if (S.view === 'admin' && S.adminTab === 'printers' && !S.modal) render(); } catch (e) { fail(e); } }
+function renderBridgePanel() {
+  const b = S.bridge;
+  if (!b) { setTimeout(loadBridge); return ''; }
+  const base = (S.settings.publicUrl || location.origin).replace(/\/+$/, '');
+  const ago = b.lastSeen ? Math.round((b.now - b.lastSeen) / 1000) : null;
+  return `<details class="bridge" ${S.printers.some((p) => p.via === 'bridge') ? 'open' : ''}><summary><b>🌉 ${t('bridge')}</b>
+      <span class="pill ${b.connected ? 'ok' : 'off'}">${b.connected ? t('bridgeOn') : t('bridgeOff')}</span>
+      ${ago !== null ? `<span class="muted">${t('bridgeLast')}: ${ago < 120 ? `${ago} s` : new Date(b.lastSeen).toLocaleString()}</span>` : ''}
+      ${b.pending ? `<span class="pill">${b.pending} ${t('waiting')}</span>` : ''}</summary>
+    <p class="muted">${t('bridgeHint')}</p>
+    <div class="form">
+      <div><label>${t('bridgeAddr')}</label><input readonly value="${esc(base)}" onclick="this.select()"></div>
+      <div><label>${t('bridgeKey')}</label><div class="row" style="flex-wrap:nowrap"><input readonly value="${esc(b.key)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(b.key)}">${t('copy')}</button></div></div>
+      <div class="full"><label>${t('bridgeCmd')}</label><input readonly value="${esc(`node server.js --bridge ${base} ${b.key}`)}" onclick="this.select()"></div>
+    </div>
+    <div class="row" style="margin-top:.6em"><button class="small" data-act="loadBridge">↻ ${t('refresh')}</button><button class="small danger" data-act="newBridgeKey">${t('newKey')}</button></div>
+  </details>`;
+}
+
+// ------------------------------------------------------------------ guest QR cards (admin)
+function qrSvg(text) {
+  if (!window.qrcode) return '';
+  const q = window.qrcode(0, 'M');
+  q.addData(unescape(encodeURIComponent(text))); // UTF-8 bytes
+  q.make();
+  return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+}
+const wifiEsc = (v) => String(v).replace(/([\\;,:"])/g, '\\$1');
+async function loadServerInfo() {
+  try { const d = await api('GET', 'server-info'); S.qr.urls = d.urls; if (!S.qr.url) S.qr.url = S.settings.publicUrl || d.urls[0] || location.origin; render(); } catch (e) { fail(e); }
+}
+function renderGuestQr() {
+  const q = S.qr, s = S.settings;
+  if (!q.urls.length && !q.loading) { q.loading = true; setTimeout(loadServerInfo); }
+  const opts = [...new Set([s.publicUrl, ...q.urls, location.origin].filter(Boolean))];
+  const base = (q.url || opts[0] || location.origin).replace(/\/+$/, '');
+  const wifi = s.wifiSsid ? `WIFI:T:${s.wifiPassword ? 'WPA' : 'nopass'};S:${wifiEsc(s.wifiSsid)};${s.wifiPassword ? `P:${wifiEsc(s.wifiPassword)};` : ''};` : '';
+  const wifiSvg = wifi ? qrSvg(wifi) : '';
+  const tables = [];
+  for (let i = Math.max(1, +q.from || 1); i <= Math.min(500, +q.to || 0); i++) tables.push(String(i));
+  const cards = [...(q.general ? [''] : []), ...tables];
+  const card = (tbl) => {
+    const url = `${base}/order${tbl ? `?t=${encodeURIComponent(tbl)}` : ''}`;
+    return `<div class="qrcard"><div class="qfest">${esc(s.festivalName)}</div>
+      <div class="qtable">${tbl ? `${t('tableShort')} ${esc(tbl)}` : t('menuCard')}</div>
+      <div class="qrow">${wifiSvg ? `<div class="qbox small"><div class="qstep">${t('step1Wifi')}</div>${wifiSvg}<div class="qsmall">${esc(s.wifiSsid)}${s.wifiPassword ? `<br>${t('password')}: ${esc(s.wifiPassword)}` : ''}</div></div>` : ''}
+      <div class="qbox"><div class="qstep">${wifiSvg ? t('step2Order') : t('scanOrder')}</div>${qrSvg(url)}<div class="qsmall">${esc(url)}</div></div></div></div>`;
+  };
+  return `<div class="card noprint"><h2>${t('guestqr')}</h2>
+    ${s.guestMode === 'off' ? `<div class="hint">${t('guestOffWarn')}</div>` : ''}
+    <div class="hint">${t('qrHint')}</div>
+    <div class="form">
+      <div class="full"><label>${t('qrUrl')}</label><select data-bind="qrUrl">${opts.map((u) => `<option ${u === base ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>
+      <div><label>${t('tablesFrom')}</label><input data-bind="qrFrom" inputmode="numeric" value="${esc(q.from)}"></div>
+      <div><label>${t('tablesTo')}</label><input data-bind="qrTo" inputmode="numeric" value="${esc(q.to)}"></div>
+      <div class="full"><label><input type="checkbox" data-bind="qrGeneral" ${q.general ? 'checked' : ''}>${t('generalCard')}</label></div>
+    </div>
+    <div class="row end" style="margin-top:1em"><a href="${esc(base)}/order" target="_blank"><button>${t('openGuestPage')} ↗</button></a><button class="primary" data-act="printPage">🖨️ ${t('printCards')} (${cards.length})</button></div></div>
+    <div class="qrsheet">${cards.map(card).join('')}</div>`;
+}
+
+// ------------------------------------------------------------------ kitchen monitor
+const kitchenCats = () => cats().filter((c) => c.kitchen !== false);
+function kdsCats() { // categories selected on this device (default: all kitchen categories)
+  let sel = null; try { sel = JSON.parse(localStorage.getItem('kdsCats')); } catch {}
+  const valid = kitchenCats().map((c) => c.id);
+  sel = Array.isArray(sel) ? sel.filter((id) => valid.includes(id)) : valid;
+  return sel.length ? sel : valid;
+}
+async function loadKitchen() {
+  try {
+    const d = await api('GET', 'kitchen');
+    const sel = kdsCats();
+    const isOpen = (s) => s.items.some((i) => sel.includes(i.categoryId) && !s.done[i.categoryId]);
+    const openIds = d.sales.filter(isOpen).map((s) => s.id);
+    if (S.kds.seen && openIds.some((id) => !S.kds.seen.has(id)) && localStorage.getItem('kdsSound') === '1') beep();
+    S.kds.seen = new Set([...(S.kds.seen || []), ...d.sales.map((s) => s.id)]);
+    S.kds.sales = d.sales; S.kds.skew = d.now - Date.now();
+    if (S.view === 'kitchen' && !S.modal) render();
+  } catch (e) { fail(e); }
+}
+function renderKitchen() {
+  const sel = kdsCats();
+  const mine = (s) => s.items.filter((i) => sel.includes(i.categoryId));
+  const list = S.kds.sales.filter((s) => mine(s).length);
+  const isOpen = (s) => mine(s).some((i) => !s.done[i.categoryId]);
+  const open = list.filter(isOpen).sort((a, b) => a.ts - b.ts);
+  const done = list.filter((s) => !isOpen(s)).sort((a, b) => Math.max(...Object.values(b.done)) - Math.max(...Object.values(a.done))).slice(0, 30);
+  const now = Date.now() + (S.kds.skew || 0);
+  const locale = LANG === 'de' ? 'de-AT' : 'en-GB';
+  const card = (s, isDone) => {
+    const mins = Math.floor((now - s.ts) / 60000);
+    const age = isDone ? 'done' : mins >= 10 ? 'late' : mins >= 5 ? 'warn' : '';
+    const items = mine(s);
+    const cmap = new Map(); // merge same product within the order
+    for (const i of items) { const k = i.name; cmap.set(k, { ...i, qty: (cmap.get(k)?.qty || 0) + i.qty }); }
+    return `<div class="kcard ${age}">
+      <div class="khead"><span class="kno">#${s.no}</span><span class="ktime">${new Date(s.ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}<br><b>${mins} ${t('min')}</b></span></div>
+      <div class="kitems">${[...cmap.values()].map((i) => `<div class="kitem"><span class="kq">${i.qty}×</span><span>${esc(i.name)}</span></div>`).join('')}</div>
+      ${s.note ? `<div class="knote">✎ ${esc(s.note)}</div>` : ''}
+      ${s.table || s.guestName ? `<div class="ktable">${s.table ? `${t('tableShort')} ${esc(s.table)}` : ''}${s.table && s.guestName ? ' · ' : ''}${esc(s.guestName || '')}</div>` : ''}
+      <div class="kfoot muted">${s.unpaid ? `📱 ${t('guests')} · <b style="color:#b91c1c">${t('unpaidLbl')}</b>` : esc(s.userName)}</div>
+      ${isDone ? `<button class="small" data-act="kdsUndo" data-id="${s.id}">↩ ${t('undoReady')}</button>` : `<button class="ok kready" data-act="kdsReady" data-id="${s.id}">${t('ready')}</button>`}
+    </div>`;
+  };
+  const soundOn = localStorage.getItem('kdsSound') === '1';
+  return `<div class="kds">
+    <div class="kbar">
+      <span class="muted">${t('kdsCats')}</span>
+      ${kitchenCats().map((c) => `<button class="small kchip ${sel.includes(c.id) ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="kdsCat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
+      <span style="flex:1"></span>
+      ${S.kds.online ? '' : `<span class="pill" style="background:#fde2e2;color:#b91c1c">${t('offline')}</span>`}
+      <button class="small" data-act="kdsSound">${soundOn ? t('soundOn') : t('soundOff')}</button>
+      <button class="small" data-act="kdsFull">⛶ ${t('fullscreen')}</button>
+      <button class="small ${S.kds.showDone ? 'primary' : ''}" data-act="kdsToggleDone">${S.kds.showDone ? `${t('hideDone')} (${open.length})` : `${t('showDone')}`}</button>
+    </div>
+    ${S.kds.showDone
+      ? `<div class="kgrid">${done.map((s) => card(s, true)).join('') || `<div class="kempty">–</div>`}</div>`
+      : `<div class="kgrid">${open.map((s) => card(s, false)).join('') || `<div class="kempty">✓ ${t('noOrders')}</div>`}</div>`}
+  </div>`;
+}
+async function markReady(id, undo) {
+  const s = S.kds.sales.find((x) => x.id === id); if (!s) return;
+  const cids = [...new Set(s.items.map((i) => i.categoryId).filter((c) => kdsCats().includes(c)))];
+  for (const c of cids) { if (undo) delete s.done[c]; else s.done[c] = Date.now(); } // optimistic
+  render();
+  try { await api('POST', `sales/${id}/ready`, { categoryIds: cids, undo }); } catch (e) { fail(e); loadKitchen(); }
+}
+// live updates from the server
+function connectLive() {
+  if (S.es || !window.EventSource) return;
+  const es = new EventSource('/api/events?token=' + encodeURIComponent(S.token));
+  S.es = es;
+  es.addEventListener('open', () => { if (!S.kds.online) { S.kds.online = true; if (S.view === 'kitchen') loadKitchen(); } });
+  es.addEventListener('error', () => {
+    if (S.kds.online) { S.kds.online = false; if (S.view === 'kitchen' && !S.modal) render(); }
+    if (es.readyState === 2) { S.es = null; setTimeout(() => S.token && connectLive(), 3000); }
+  });
+  const onOrders = () => { if (S.view === 'kitchen') loadKitchen(); };
+  es.addEventListener('order', onOrders);
+  es.addEventListener('change', onOrders);
+  es.addEventListener('guest', () => loadGuests(true));
+  es.addEventListener('printerror', (ev) => { if (S.me && S.me.role !== 'kitchen') { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
+  es.addEventListener('config', async () => {
+    if (S.view === 'kitchen' || S.view === 'pos') {
+      try { const d = await api('GET', 'bootstrap'); Object.assign(S, { settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users }); } catch {}
+      if (S.view === 'kitchen') loadKitchen(); else { loadGuests(); if (!S.modal) render(); }
+    }
+  });
+}
+// refresh the "minutes waiting" display and poll as a safety net
+setInterval(() => { if (S.view === 'kitchen' && S.me) loadKitchen(); else if (S.view === 'pos' && S.me) loadGuests(true); }, 20000);
+// sound (iPad needs one tap before audio may play)
+let audioCtx = null;
+function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {} }
+function beep() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  [0, 0.18].forEach((dt, i) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = i ? 1175 : 880; o.connect(g); g.connect(audioCtx.destination);
+    g.gain.setValueAtTime(0.0001, t0 + dt); g.gain.exponentialRampToValueAtTime(0.4, t0 + dt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dt + 0.16);
+    o.start(t0 + dt); o.stop(t0 + dt + 0.17);
+  });
+}
+// keep the iPad screen on while the monitor is open
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'kitchen') { keepAwake(); loadKitchen(); } });
+document.addEventListener('pointerdown', () => { if (S.me) unlockAudio(); if (S.view === 'kitchen') keepAwake(); }, { passive: true });
+
+// ------------------------------------------------------------------ events
+const ACT = {
+  lang: () => { LANG = LANG === 'de' ? 'en' : 'de'; localStorage.setItem('lang', LANG); render(); },
+  pickUser: (d) => { S.login.sel = d.id; S.login.pin = ''; render(); },
+  pin: (d) => {
+    const L = S.login;
+    if (d.k === 'C') L.pin = L.pin.slice(0, -1);
+    else if (d.k === 'OK') return doLogin();
+    else if (L.pin.length < 8) L.pin += d.k;
+    render();
+  },
+  nav: (d) => { S.view = d.v; if (d.v === 'reports') S.rep.data = null; if (d.v === 'kitchen') { keepAwake(); loadKitchen(); } else render(); },
+  logout: async () => { try { await api('POST', 'logout'); } catch {} if (S.es) { S.es.close(); S.es = null; } S.token = ''; S.me = null; S.cart = []; localStorage.removeItem('token'); showLogin(); },
+  cat: (d) => { S.cat = d.id; render(); },
+  addProd: (d) => addToCart(d.id, 1),
+  qty: (d) => addToCart(d.id, Number(d.d)),
+  clearCart: () => { S.cart = []; S.guestOrder = null; render(); },
+  openPay,
+  payCur: (d) => { S.modal.currency = d.code; S.modal.given = ''; render(); },
+  given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', LANG === 'de' ? ',' : '.'); render(); },
+  completeSale: (d) => completeSale(d.print === '1'),
+  closeModal: () => { S.modal = null; render(); },
+  bgClose: (d, el, e) => { if (e.target === el && S.modal?.kind !== 'pay') { S.modal = null; render(); } },
+  station: () => { S.modal = { kind: 'station' }; render(); },
+  saveStation: () => { localStorage.setItem('stationPrinter', document.getElementById('stationSel').value); S.modal = null; render(); },
+  reprint: async (d) => {
+    try { const r = await api('POST', `sales/${d.id}/reprint`, { printerId: stationPrinter() || undefined, what: S.settings.ticketMode === 'tickets' ? 'tickets' : 'receipt' }); handlePrint(r.print); if (!r.print.errors.length) toast(t('reprint') + ' ✓'); } catch (e) { fail(e); }
+  },
+  void: async (d) => {
+    const s = S.lastSale?.id === d.id ? S.lastSale : S.rep.sales.find((x) => x.id === d.id);
+    if (s && !s.voided && !confirm(t('confirmVoid'))) return;
+    try {
+      const r = await api('POST', `sales/${d.id}/void`);
+      if (S.lastSale?.id === d.id) S.lastSale = r.sale;
+      if (S.view === 'reports') await loadReport(); else { await loadGuests(); if (S.modal?.kind !== 'guests') render(); }
+    } catch (e) { fail(e); }
+  },
+  loadReport,
+  csv: downloadCsv,
+  printPage: () => window.print(),
+  printReport: () => { if (!S.printers.length) return toast(t('noPrinter'), true); S.modal = { kind: 'pickPrinter' }; render(); },
+  doPrintReport: async () => {
+    const { from, to } = rangeTimes();
+    try { const r = await api('POST', 'report/print', { from, to, userId: S.rep.userId, printerId: document.getElementById('pickPrinterSel').value }); S.modal = null; render(); handlePrint(r.print); } catch (e) { fail(e); }
+  },
+  adminTab: (d) => { S.adminTab = d.v; if (d.v === 'printers') S.bridge = null; render(); },
+  kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
+  kdsReady: (d) => markReady(d.id, false),
+  loadBridge,
+  newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
+  copyText: async (d) => { try { await navigator.clipboard.writeText(d.v); toast(t('copied')); } catch { prompt('', d.v); } },
+  guestInbox: () => { S.modal = { kind: 'guests' }; render(); loadGuests(); },
+  takeGuest: (d) => {
+    const g = S.guest.pending.find((x) => x.id === d.id); if (!g) return;
+    S.cart = g.lines.filter((l) => prodById(l.productId)).map((l) => ({ ...l }));
+    S.guestOrder = { id: g.id, code: g.code, table: g.table, name: g.name, note: g.note };
+    S.modal = null; S.view = 'pos'; render();
+  },
+  dropGuest: () => { S.guestOrder = null; S.cart = []; render(); },
+  rejectGuest: async (d) => { if (!confirm(t('confirmReject'))) return; try { await api('POST', `guest-orders/${d.id}/reject`); if (S.guestOrder?.id === d.id) { S.guestOrder = null; S.cart = []; } await loadGuests(); } catch (e) { fail(e); } },
+  collectGuest: (d) => {
+    const g = S.guest.unpaid.find((x) => x.id === d.id); if (!g) return;
+    S.modal = { kind: 'pay', currency: baseCur().code, given: '', saleId: g.id, fixedTotal: g.total, no: g.no, table: g.table }; render();
+  },
+  kdsUndo: (d) => markReady(d.id, true),
+  kdsToggleDone: () => { S.kds.showDone = !S.kds.showDone; render(); },
+  kdsSound: () => { const on = localStorage.getItem('kdsSound') !== '1'; localStorage.setItem('kdsSound', on ? '1' : '0'); if (on) { unlockAudio(); beep(); } render(); },
+  kdsFull: () => { const el = document.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); keepAwake(); },
+  editNew: () => openEdit(),
+  edit: (d) => openEdit(d.id),
+  saveEdit,
+  del: async (d) => {
+    if (!confirm(t('confirmDelete'))) return;
+    try { await api('DELETE', `${S.adminTab}/${encodeURIComponent(d.id)}`); await boot(); } catch (e) { fail(e); }
+  },
+  testPrinter: async (d) => { try { const r = await api('POST', `printers/${d.id}/test`); handlePrint(r.print); if (!r.print.errors.length) toast(t('testSent')); } catch (e) { fail(e); } },
+  saveSettings: async () => {
+    const v = (k) => document.getElementById('set_' + k);
+    const body = { festivalName: v('festivalName').value, language: v('language').value, baseCurrency: v('baseCurrency').value, defaultPrinterId: v('defaultPrinterId').value,
+      ticketMode: v('ticketMode').value, openDrawer: v('openDrawer').checked,
+      guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
+    try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
+  },
+  backup: async () => {
+    try { const blob = await api('GET', 'backup'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `festkassa-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); } catch (e) { fail(e); }
+  },
+  clearSales: async () => {
+    const c = prompt(t('clearConfirm')); if (!c) return;
+    try { await api('POST', 'clear-sales', { confirm: c.trim().toUpperCase() === 'LÖSCHEN' ? 'DELETE' : c.trim().toUpperCase() }); S.lastSale = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }
+  },
+  myPin: () => { S.modal = { kind: 'myPin' }; render(); },
+  saveMyPin: async () => {
+    try { await api('POST', 'me/pin', { oldPin: document.getElementById('oldPin').value, newPin: document.getElementById('newPin').value }); S.modal = null; S.me.defaultPin = false; toast(t('saved')); render(); } catch (e) { fail(e); }
+  },
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const fn = ACT[el.dataset.act]; if (fn) fn(el.dataset, el, e);
+});
+document.addEventListener('input', (e) => {
+  const b = e.target.dataset.bind;
+  if (b === 'note' && S.modal) { S.modal.note = e.target.value; return; }
+  if (b === 'given' && S.modal) {
+    S.modal.given = e.target.value;
+    const c = curBy(S.modal.currency) || baseCur(); const g = parseMoney(e.target.value);
+    document.getElementById('changeBox').innerHTML = changeHtml(Number.isFinite(g) ? Math.round(g / c.rate * 10 ** baseDec()) - payTotal(S.modal) : null);
+  }
+});
+document.addEventListener('change', async (e) => {
+  const el = e.target; const b = el.dataset.bind;
+  if (b === 'repRange') { S.rep.range = el.value; S.rep.data = null; render(); }
+  else if (b === 'repFrom') { S.rep.from = el.value; loadReport(); }
+  else if (b === 'repTo') { S.rep.to = el.value; loadReport(); }
+  else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }
+  else if (b === 'qrUrl') { S.qr.url = el.value; render(); }
+  else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
+  else if (b === 'qrTo') { S.qr.to = el.value; render(); }
+  else if (b === 'qrGeneral') { S.qr.general = el.checked; render(); }
+  else if (el.dataset.rerender && S.modal?.kind === 'edit') { readEditForm(); render(); }
+  else if (el.id === 'restoreFile' && el.files[0]) {
+    try { const data = JSON.parse(await el.files[0].text()); await api('POST', 'restore', data); toast(t('restored')); S.token = ''; localStorage.removeItem('token'); showLogin(); } catch (err) { fail(err); }
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (S.view === 'login' && S.login.sel && !S.modal) {
+    if (/^\d$/.test(e.key)) ACT.pin({ k: e.key }); else if (e.key === 'Backspace') ACT.pin({ k: 'C' }); else if (e.key === 'Enter') ACT.pin({ k: 'OK' });
+    return;
+  }
+  if (S.modal?.kind === 'pay' && e.key === 'Enter') { e.preventDefault(); completeSale(true); }
+  else if (S.modal && e.key === 'Escape') { S.modal = null; render(); }
+  else if (S.modal?.kind === 'edit' && e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); saveEdit(); }
+});
+
+// start
+if (S.token) boot(); else showLogin();

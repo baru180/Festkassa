@@ -1,0 +1,29 @@
+# Festkassa on an internet server with automatic HTTPS (Caddy + Let's Encrypt).
+# Start:  docker compose up -d --build      Logs: docker compose logs -f
+services:
+  festkassa:
+    build: ..
+    restart: unless-stopped
+    environment:
+      - TRUST_PROXY=1
+    volumes:
+      - festkassa_data:/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - DOMAIN=${DOMAIN:?Please set DOMAIN in deploy/.env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - festkassa
+volumes:
+  festkassa_data:
+  caddy_data:
+  caddy_config:

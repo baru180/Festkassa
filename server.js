@@ -1,0 +1,973 @@
+// Festkassa – cashier desk for community festivals
+// Zero dependencies. Requires Node.js 18+.  Start with:  node server.js
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const net = require('net');
+const os = require('os');
+const { spawn } = require('child_process');
+
+const PORT = parseInt(process.env.PORT || '8080', 10);
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const TRUST_PROXY = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || ''); // set when running behind Caddy/nginx/a hosting platform
+const BRIDGE_MODE = process.argv.includes('--bridge');
+
+// ---------------------------------------------------------------- storage
+fs.mkdirSync(DATA_DIR, { recursive: true });
+let db;
+let saveTimer = null;
+
+function uid() { return crypto.randomBytes(6).toString('hex'); }
+function hashPin(pin, salt) { return crypto.scryptSync(String(pin), salt, 32).toString('hex'); }
+function makeUser(name, role, pin) {
+  const salt = crypto.randomBytes(8).toString('hex');
+  return { id: uid(), name, role, salt, pinHash: hashPin(pin, salt), active: true };
+}
+
+function seed() {
+  const cat = (name, color, sort) => ({ id: uid(), name, color, sort, printerId: '', kitchen: name !== 'Pfand', guest: name !== 'Pfand' });
+  const food = cat('Essen', '#c2410c', 1), sweet = cat('Mehlspeisen', '#a16207', 2),
+    drinks = cat('Getränke', '#1d4ed8', 3), alc = cat('Bier & Wein', '#15803d', 4), dep = cat('Pfand', '#6b7280', 5);
+  let s = 0;
+  const p = (name, c, price) => ({ id: uid(), name, categoryId: c.id, price, active: true, sort: ++s });
+  return {
+    version: 1,
+    settings: {
+      festivalName: 'Pfarrfest', receiptHeader: 'Pfarrfest\nDanke für Ihre Unterstützung!',
+      receiptFooter: 'Vergelt\'s Gott!', baseCurrency: 'EUR', ticketMode: 'receipt',
+      defaultPrinterId: '', openDrawer: false, language: 'de',
+      guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '',
+    },
+    currencies: [
+      { code: 'EUR', symbol: '€', rate: 1, decimals: 2, active: true },
+      { code: 'CHF', symbol: 'CHF', rate: 0.94, decimals: 2, active: false },
+    ],
+    users: [makeUser('Admin', 'admin', '1234')],
+    categories: [food, sweet, drinks, alc, dep],
+    products: [
+      p('Schnitzelsemmel', food, 650), p('Bratwurst mit Brot', food, 500), p('Käsekrainer mit Brot', food, 550),
+      p('Leberkässemmel', food, 400), p('Pommes', food, 400), p('Gulasch mit Semmel', food, 750),
+      p('Kaiserschmarrn', sweet, 600), p('Apfelstrudel', sweet, 400), p('Krapfen', sweet, 250), p('Kuchenstück', sweet, 300),
+      p('Kaffee / Melange', drinks, 300), p('Almdudler 0,5l', drinks, 400), p('Apfelsaft gespritzt 0,5l', drinks, 350),
+      p('Mineralwasser 0,5l', drinks, 250), p('Cola / Fanta 0,5l', drinks, 400),
+      p('Bier Krügerl 0,5l', alc, 450), p('Bier Seidl 0,3l', alc, 350), p('Radler 0,5l', alc, 450),
+      p('Spritzer weiß 0,25l', alc, 300), p('Most 0,5l', alc, 350), p('Glühwein', alc, 400),
+      p('Becherpfand', dep, 200), p('Pfand-Rückgabe', dep, -200),
+    ],
+    printers: [],
+    sales: [],
+    guestOrders: [],
+    seq: 0,
+  };
+}
+
+function load() {
+  if (fs.existsSync(DB_FILE)) {
+    db = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
+    migrate();
+  } else {
+    db = seed();
+    migrate();
+    saveNow();
+    console.log('Created new database with sample products. Default login: Admin / PIN 1234');
+  }
+}
+function migrate() {
+  for (const c of db.categories) if (c.kitchen === undefined) c.kitchen = c.name !== 'Pfand';
+  for (const s of db.sales) if (!s.done) s.done = {};
+  for (const c of db.categories) if (c.guest === undefined) c.guest = c.name !== 'Pfand';
+  if (!Array.isArray(db.guestOrders)) db.guestOrders = [];
+  if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
+  if (!db.settings.bridgeKey) db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url');
+  for (const p of db.printers) if (!p.via) p.via = 'direct';
+  const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '' };
+  for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
+}
+function saveNow() {
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db));
+  fs.renameSync(tmp, DB_FILE);
+}
+function save() { // debounce, but never lose more than ~300 ms
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 300);
+}
+function backupDaily() {
+  const d = new Date().toISOString().slice(0, 10);
+  const f = path.join(DATA_DIR, `backup-${d}.json`);
+  try { fs.writeFileSync(f, JSON.stringify(db)); } catch (e) { console.error('Backup failed', e.message); }
+}
+process.on('SIGINT', () => { if (saveTimer) saveNow(); process.exit(0); });
+process.on('SIGTERM', () => { if (saveTimer) saveNow(); process.exit(0); });
+
+// ---------------------------------------------------------------- money
+const cur = (code) => db.currencies.find((c) => c.code === code);
+const base = () => cur(db.settings.baseCurrency) || db.currencies[0];
+function fmt(cents, code) {
+  const b = base();
+  const c = cur(code || b.code) || b;
+  const dec = b.decimals ?? 2;
+  let v = cents / Math.pow(10, dec);
+  if (c.code !== b.code) v = v * c.rate;
+  const s = v.toFixed(c.decimals ?? 2).replace('.', ',');
+  return `${c.symbol || c.code} ${s}`;
+}
+
+// ---------------------------------------------------------------- ESC/POS
+const MAP_850 = { 'Ç': 0x80, 'ü': 0x81, 'é': 0x82, 'â': 0x83, 'ä': 0x84, 'à': 0x85, 'å': 0x86, 'ç': 0x87, 'ê': 0x88, 'ë': 0x89,
+  'è': 0x8a, 'ï': 0x8b, 'î': 0x8c, 'ì': 0x8d, 'Ä': 0x8e, 'Å': 0x8f, 'É': 0x90, 'ô': 0x93, 'ö': 0x94, 'ò': 0x95, 'û': 0x96,
+  'ù': 0x97, 'Ö': 0x99, 'Ü': 0x9a, '£': 0x9c, 'á': 0xa0, 'í': 0xa1, 'ó': 0xa2, 'ú': 0xa3, 'ñ': 0xa4, 'Ñ': 0xa5, '½': 0xab,
+  'ß': 0xe1, '°': 0xf8, '§': 0xf5, '·': 0xfa };
+const TRANSLIT = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue', 'ß': 'ss', '€': 'EUR', 'é': 'e', 'è': 'e', 'á': 'a', 'à': 'a', '½': '1/2', '–': '-', '—': '-', '„': '"', '“': '"', '”': '"', '’': "'" };
+const CODEPAGES = { cp858: 19, cp850: 2, cp437: 0, ascii: null };
+
+function encode(str, codepage) {
+  const out = [];
+  for (const ch of str) {
+    const c = ch.codePointAt(0);
+    if (c < 128) { out.push(c); continue; }
+    if (codepage !== 'ascii') {
+      if (ch === '€' && codepage === 'cp858') { out.push(0xd5); continue; }
+      if (MAP_850[ch] !== undefined && !(codepage === 'cp437' && ['§', '·'].includes(ch))) { out.push(MAP_850[ch]); continue; }
+    }
+    const t = TRANSLIT[ch] || '?';
+    for (const x of t) out.push(x.charCodeAt(0));
+  }
+  return out;
+}
+
+// A print "document" is a list of simple ops, rendered either to ESC/POS bytes
+// (server-side printers) or to HTML (browser printing on the cash desk device).
+function toEscPos(doc, printer) {
+  const cp = printer.codepage || 'cp858';
+  const b = [0x1b, 0x40];
+  if (CODEPAGES[cp] !== null && CODEPAGES[cp] !== undefined) b.push(0x1b, 0x74, CODEPAGES[cp]);
+  const width = printer.width || 48;
+  for (const op of doc) {
+    if (op.t === 'text') {
+      b.push(0x1b, 0x61, op.align === 'center' ? 1 : op.align === 'right' ? 2 : 0);
+      b.push(0x1b, 0x45, op.bold ? 1 : 0);
+      b.push(0x1d, 0x21, op.big ? 0x11 : 0x00);
+      b.push(...encode(op.s, cp), 0x0a);
+    } else if (op.t === 'lr') {
+      const w = op.big ? Math.floor(width / 2) : width;
+      b.push(0x1b, 0x61, 0, 0x1b, 0x45, op.bold ? 1 : 0, 0x1d, 0x21, op.big ? 0x11 : 0);
+      b.push(...encode(padLR(op.l, op.r, w), cp), 0x0a);
+    } else if (op.t === 'line') {
+      b.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1d, 0x21, 0, ...encode('-'.repeat(width), cp), 0x0a);
+    } else if (op.t === 'feed') {
+      b.push(0x1b, 0x64, op.n || 1);
+    } else if (op.t === 'cut') {
+      b.push(0x1b, 0x64, 4);
+      if (printer.cut !== false) b.push(0x1d, 0x56, 0x42, 0x00);
+    }
+  }
+  b.push(0x1d, 0x21, 0, 0x1b, 0x45, 0, 0x1b, 0x61, 0);
+  return Buffer.from(b);
+}
+function padLR(l, r, w) {
+  l = String(l); r = String(r);
+  if (l.length + r.length + 1 > w) {
+    // wrap left text, put amount on last line
+    const lines = [];
+    let rest = l;
+    while (rest.length + r.length + 1 > w) {
+      let cutAt = rest.lastIndexOf(' ', w);
+      if (cutAt <= 0) cutAt = w;
+      lines.push(rest.slice(0, cutAt));
+      rest = rest.slice(cutAt).trimStart();
+    }
+    return lines.join('\n') + '\n' + rest + ' '.repeat(Math.max(1, w - rest.length - r.length)) + r;
+  }
+  return l + ' '.repeat(w - l.length - r.length) + r;
+}
+const localTime = (ts) => new Date(ts).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' });
+
+function receiptDoc(sale) {
+  const s = db.settings;
+  const d = [];
+  for (const line of (s.receiptHeader || s.festivalName || '').split('\n')) if (line.trim()) d.push({ t: 'text', s: line, align: 'center', bold: d.length === 0, big: d.length === 0 });
+  d.push({ t: 'feed', n: 1 });
+  d.push({ t: 'text', s: `Nr. ${sale.no}`, align: 'center', bold: true, big: true });
+  d.push({ t: 'lr', l: `Kassa: ${sale.userName}`, r: localTime(sale.ts) });
+  if (sale.table || sale.guestName) d.push({ t: 'text', s: [sale.table && `Tisch ${sale.table}`, sale.guestName].filter(Boolean).join(' · '), bold: true });
+  if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
+  if (sale.unpaid) d.push({ t: 'text', s: '*** NOCH NICHT BEZAHLT ***', align: 'center', bold: true });
+  if (sale.voided) d.push({ t: 'text', s: '*** STORNIERT ***', align: 'center', bold: true, big: true });
+  d.push({ t: 'line' });
+  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty) });
+  d.push({ t: 'line' });
+  d.push({ t: 'lr', l: 'SUMME', r: fmt(sale.total), bold: true, big: true });
+  if (sale.currency !== base().code) d.push({ t: 'lr', l: `in ${sale.currency}`, r: fmt(sale.total, sale.currency) });
+  if (sale.paid != null) {
+    d.push({ t: 'lr', l: 'Gegeben', r: `${cur(sale.currency)?.symbol || sale.currency} ${(sale.paid).toFixed(cur(sale.currency)?.decimals ?? 2).replace('.', ',')}` });
+    d.push({ t: 'lr', l: 'Retour', r: fmt(sale.change), bold: true });
+  }
+  if (s.receiptFooter) { d.push({ t: 'feed', n: 1 }); for (const l of s.receiptFooter.split('\n')) d.push({ t: 'text', s: l, align: 'center' }); }
+  d.push({ t: 'cut' });
+  return d;
+}
+function ticketDocs(sale, items) {
+  const docs = [];
+  for (const it of items) {
+    for (let i = 0; i < it.qty; i++) {
+      docs.push([
+        { t: 'text', s: db.settings.festivalName || '', align: 'center' },
+        { t: 'line' },
+        { t: 'feed', n: 1 },
+        { t: 'text', s: it.name, align: 'center', bold: true, big: true },
+        { t: 'feed', n: 1 },
+        { t: 'text', s: fmt(it.price), align: 'center' },
+        ...(sale.table ? [{ t: 'text', s: `Tisch ${sale.table}`, align: 'center', bold: true }] : []),
+        ...(sale.note ? [{ t: 'text', s: sale.note, align: 'center', bold: true }] : []),
+        { t: 'line' },
+        { t: 'lr', l: `Bon ${sale.no}  ${i + 1}/${it.qty}`, r: localTime(sale.ts) },
+        { t: 'cut' },
+      ]);
+    }
+  }
+  return docs;
+}
+function reportDoc(rep, title) {
+  const d = [
+    { t: 'text', s: db.settings.festivalName || '', align: 'center', bold: true, big: true },
+    { t: 'text', s: title, align: 'center', bold: true },
+    { t: 'text', s: `${localTime(rep.from)} – ${localTime(rep.to)}`, align: 'center' },
+    { t: 'line' },
+    { t: 'lr', l: 'Umsatz', r: fmt(rep.total), bold: true, big: true },
+    { t: 'lr', l: 'Verkäufe', r: String(rep.count) },
+    { t: 'lr', l: 'Artikel', r: String(rep.items) },
+    { t: 'lr', l: `Storniert (${rep.voidCount})`, r: fmt(rep.voidTotal) },
+    { t: 'line' }, { t: 'text', s: 'Nach Kassier/in', bold: true },
+  ];
+  for (const u of rep.byUser) d.push({ t: 'lr', l: `${u.name} (${u.count})`, r: fmt(u.total) });
+  d.push({ t: 'line' }, { t: 'text', s: 'Nach Währung', bold: true });
+  for (const c of rep.byCurrency) d.push({ t: 'lr', l: `${c.code} (${c.count})`, r: fmt(c.total, c.code) });
+  d.push({ t: 'line' }, { t: 'text', s: 'Nach Kategorie', bold: true });
+  for (const c of rep.byCategory) d.push({ t: 'lr', l: c.name, r: fmt(c.total) });
+  d.push({ t: 'line' }, { t: 'text', s: 'Nach Produkt', bold: true });
+  for (const p of rep.byProduct) d.push({ t: 'lr', l: `${p.qty} x ${p.name}`, r: fmt(p.total) });
+  d.push({ t: 'line' }, { t: 'text', s: `Gedruckt ${localTime(Date.now())}`, align: 'center' }, { t: 'cut' });
+  return d;
+}
+
+// one queue per printer so jobs don't interleave
+const queues = new Map();
+function sendRaw(printer, buf) {
+  const prev = queues.get(printer.id) || Promise.resolve();
+  const job = prev.catch(() => {}).then(() => new Promise((resolve, reject) => {
+    if (printer.type === 'network') {
+      const sock = net.connect({ host: printer.host, port: parseInt(printer.port || 9100, 10) });
+      const timer = setTimeout(() => { sock.destroy(); reject(new Error(`Timeout – printer ${printer.host} not reachable`)); }, 6000);
+      sock.on('connect', () => sock.end(buf));
+      sock.on('close', (hadErr) => { clearTimeout(timer); if (!hadErr) resolve(); });
+      sock.on('error', (e) => { clearTimeout(timer); reject(e); });
+    } else if (printer.type === 'device') {
+      fs.writeFile(printer.path, buf, (e) => (e ? reject(e) : resolve()));
+    } else if (printer.type === 'cups') {
+      const p = spawn('lp', ['-d', printer.queue, '-o', 'raw']);
+      let err = '';
+      p.stderr.on('data', (x) => (err += x));
+      p.on('error', reject);
+      p.on('close', (code) => (code === 0 ? resolve() : reject(new Error(err || `lp exited with ${code}`))));
+      p.stdin.end(buf);
+    } else reject(new Error('Unknown printer type'));
+  }));
+  queues.set(printer.id, job);
+  return job;
+}
+
+// Prints docs on a printer. Browser printers are returned to the client to print locally.
+async function printDocs(printerId, docs, opts = {}) {
+  const printer = db.printers.find((p) => p.id === printerId);
+  if (!printer || !docs.length) return { browserDocs: [], errors: [] };
+  if (printer.type === 'browser') return { browserDocs: docs, width: printer.width || 48, errors: [] };
+  let buf = Buffer.concat(docs.map((d) => toEscPos(d, printer)));
+  if (opts.drawer && printer.drawer) buf = Buffer.concat([Buffer.from([0x1b, 0x70, 0x00, 0x19, 0xfa]), buf]);
+  if (printer.via === 'bridge') { enqueueBridge(printer, buf); return { browserDocs: [], errors: [] }; }
+  try { await sendRaw(printer, buf); return { browserDocs: [], errors: [] }; }
+  catch (e) { return { browserDocs: [], errors: [`${printer.name}: ${e.message}`] }; }
+}
+// ---------------------------------------------------------------- print bridge (server on the internet → printers at the festival)
+const bridge = { jobs: [], waiters: [], lastSeen: 0, host: '' };
+function enqueueBridge(printer, buf) {
+  const { id, name, type, host, port, path: p, queue, cut } = printer;
+  bridge.jobs.push({ id: uid(), ts: Date.now(), sentTs: 0, printer: { id, name, type, host, port, path: p, queue, cut }, data: buf.toString('base64') });
+  flushBridge();
+}
+function takeBridgeJobs() {
+  const now = Date.now();
+  bridge.jobs = bridge.jobs.filter((j) => now - j.ts < 15 * 60 * 1000); // drop very old jobs
+  const out = bridge.jobs.filter((j) => !j.sentTs || now - j.sentTs > 60 * 1000); // resend if not confirmed within 60 s
+  for (const j of out) j.sentTs = now;
+  return out;
+}
+function flushBridge() {
+  if (!bridge.waiters.length) return;
+  const jobs = takeBridgeJobs();
+  if (!jobs.length) return;
+  const w = bridge.waiters.shift(); clearTimeout(w.timer); w.res.end(JSON.stringify({ jobs }));
+  for (const other of bridge.waiters.splice(0)) { clearTimeout(other.timer); other.res.end('{"jobs":[]}'); } // only one bridge gets each job
+}
+function mergeResults(results) {
+  const out = { browserDocs: [], errors: [], width: 48 };
+  for (const r of results) { out.browserDocs.push(...r.browserDocs); out.errors.push(...r.errors); if (r.width) out.width = r.width; }
+  return out;
+}
+
+// what: 'auto' (new sale, follows settings) | 'receipt' | 'tickets' (reprints)
+async function printSale(sale, stationPrinterId, what = 'auto') {
+  const s = db.settings;
+  const receiptPrinter = stationPrinterId || s.defaultPrinterId;
+  const isNew = what === 'auto';
+  const wantReceipt = what === 'receipt' || (isNew && (s.ticketMode === 'receipt' || s.ticketMode === 'both'));
+  const wantTickets = what === 'tickets' || (isNew && (s.ticketMode === 'tickets' || s.ticketMode === 'both'));
+  const jobs = [];
+  if (wantReceipt) jobs.push(printDocs(receiptPrinter, [receiptDoc(sale)], { drawer: isNew && s.openDrawer }));
+  if (wantTickets) {
+    // route item tickets to the category printer (e.g. kitchen / bar), else to the station printer
+    const groups = new Map();
+    for (const it of sale.items) {
+      if (it.price < 0) continue; // no voucher for deposit returns
+      const c = db.categories.find((x) => x.id === it.categoryId);
+      const pid = (c && c.printerId) || receiptPrinter;
+      if (!groups.has(pid)) groups.set(pid, []);
+      groups.get(pid).push(it);
+    }
+    for (const [pid, items] of groups) jobs.push(printDocs(pid, ticketDocs(sale, items), { drawer: isNew && s.openDrawer && !wantReceipt && pid === receiptPrinter }));
+  }
+  return mergeResults(await Promise.all(jobs));
+}
+
+// ---------------------------------------------------------------- reports
+function buildReport({ from, to, userId }) {
+  from = Number(from) || 0; to = Number(to) || Date.now();
+  const sales = db.sales.filter((s) => s.ts >= from && s.ts <= to && (!userId || s.userId === userId));
+  const rep = { from: from || (sales[0]?.ts ?? Date.now()), to, total: 0, count: 0, items: 0, voidCount: 0, voidTotal: 0, unpaidCount: 0, unpaidTotal: 0, byProduct: [], byCategory: [], byUser: [], byCurrency: [], byHour: [] };
+  const P = new Map(), C = new Map(), U = new Map(), K = new Map(), H = new Map();
+  const add = (m, k, init) => { if (!m.has(k)) m.set(k, init()); return m.get(k); };
+  for (const s of sales) {
+    if (s.voided) { rep.voidCount++; rep.voidTotal += s.total; continue; }
+    if (s.unpaid) { rep.unpaidCount++; rep.unpaidTotal += s.total; continue; }
+    rep.total += s.total; rep.count++;
+    const u = add(U, s.userId, () => ({ userId: s.userId, name: s.userName, count: 0, total: 0 })); u.count++; u.total += s.total;
+    const k = add(K, s.currency, () => ({ code: s.currency, count: 0, total: 0 })); k.count++; k.total += s.total;
+    const hr = new Date(s.ts); hr.setMinutes(0, 0, 0);
+    const h = add(H, hr.getTime(), () => ({ hour: hr.getTime(), count: 0, total: 0 })); h.count++; h.total += s.total;
+    for (const it of s.items) {
+      const amt = it.price * it.qty;
+      rep.items += it.price >= 0 ? it.qty : 0;
+      const p = add(P, it.name + '|' + it.price, () => ({ name: it.name, category: it.category, price: it.price, qty: 0, total: 0 })); p.qty += it.qty; p.total += amt;
+      const c = add(C, it.category, () => ({ name: it.category, qty: 0, total: 0 })); c.qty += it.qty; c.total += amt;
+    }
+  }
+  rep.byProduct = [...P.values()].sort((a, b) => b.total - a.total);
+  rep.byCategory = [...C.values()].sort((a, b) => b.total - a.total);
+  rep.byUser = [...U.values()].sort((a, b) => b.total - a.total);
+  rep.byCurrency = [...K.values()];
+  rep.byHour = [...H.values()].sort((a, b) => a.hour - b.hour);
+  return rep;
+}
+function csvCell(v) { v = String(v ?? ''); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }
+function salesCsv(q) {
+  const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
+  const dec = base().decimals ?? 2;
+  const money = (c) => (c / Math.pow(10, dec)).toFixed(dec).replace('.', ',');
+  const rows = [['Bon', 'Datum', 'Zeit', 'Kassier', 'Produkt', 'Kategorie', 'Menge', 'Einzelpreis', 'Summe', 'Währung bezahlt', 'Storniert', 'Tisch', 'Offen']];
+  for (const s of db.sales) {
+    if (s.ts < from || s.ts > to || (q.userId && s.userId !== q.userId)) continue;
+    const d = new Date(s.ts);
+    for (const it of s.items) rows.push([s.no, d.toLocaleDateString('de-AT'), d.toLocaleTimeString('de-AT'), s.userName, it.name, it.category, it.qty, money(it.price), money(it.price * it.qty), s.currency, s.voided ? 'ja' : '', s.table || '', s.unpaid ? 'ja' : '']);
+  }
+  return '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
+}
+
+// ---------------------------------------------------------------- live updates (Server-Sent Events)
+const sseClients = new Set();
+function broadcast(type, data = {}) {
+  const msg = `event: ${type}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const res of sseClients) { try { res.write(msg); } catch {} }
+}
+setInterval(() => { for (const res of sseClients) { try { res.write(': ping\n\n'); } catch {} } }, 20000);
+const kitchenSale = (s) => ({ id: s.id, no: s.no, ts: s.ts, userName: s.userName, note: s.note || '', done: s.done || {}, table: s.table || '', guestName: s.guestName || '', unpaid: !!s.unpaid,
+  items: s.items.filter((i) => i.price >= 0).map((i) => ({ name: i.name, qty: i.qty, categoryId: i.categoryId })) });
+
+// ---------------------------------------------------------------- guest self-ordering
+function buildItems(lines, guestOnly) {
+  const items = [];
+  for (const line of lines || []) {
+    const p = db.products.find((x) => x.id === line.productId);
+    const qty = int(line.qty);
+    if (!p || qty === 0) continue;
+    const c = db.categories.find((x) => x.id === p.categoryId);
+    if (guestOnly && (!p.active || p.price < 0 || qty < 0 || qty > 30 || (c && c.guest === false))) continue;
+    items.push({ productId: p.id, name: p.name, categoryId: p.categoryId, category: c ? c.name : '-', price: p.price, qty });
+  }
+  return items;
+}
+function saleReady(sale) {
+  const kitchenItems = sale.items.filter((i) => i.price >= 0 && (db.categories.find((c) => c.id === i.categoryId)?.kitchen !== false));
+  return kitchenItems.every((i) => sale.done && sale.done[i.categoryId]);
+}
+function guestStatus(go) {
+  const out = { id: go.id, code: go.code, ts: go.ts, table: go.table, name: go.name, note: go.note, total: go.total,
+    items: go.items.map((i) => ({ name: i.name, qty: i.qty, price: i.price })), mode: db.settings.guestMode, serve: db.settings.guestServe };
+  if (go.status !== 'paid') return { ...out, status: go.status }; // pending | rejected | cancelled
+  const sale = db.sales.find((x) => x.id === go.saleId);
+  if (!sale || sale.voided) return { ...out, status: 'cancelled' };
+  return { ...out, status: saleReady(sale) ? 'ready' : 'preparing', no: sale.no, unpaid: !!sale.unpaid,
+    total: sale.total, items: sale.items.filter((i) => i.price >= 0).map((i) => ({ name: i.name, qty: i.qty, price: i.price })) };
+}
+const guestHits = new Map(); // ip -> timestamps (simple rate limit)
+function clientIp(req) {
+  if (TRUST_PROXY && req.headers['x-forwarded-for']) return String(req.headers['x-forwarded-for']).split(',')[0].trim();
+  return req.socket.remoteAddress || '?';
+}
+function guestRateLimit(req) {
+  const ip = clientIp(req);
+  const now = Date.now();
+  const list = (guestHits.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  if (list.length >= 40) throw new HttpError(429, 'Too many orders – please ask at the register');
+  list.push(now); guestHits.set(ip, list);
+}
+function lanUrls() {
+  const urls = [];
+  for (const ifs of Object.values(os.networkInterfaces())) for (const i of ifs || [])
+    if (i.family === 'IPv4' && !i.internal) urls.push(`http://${i.address}:${PORT}`);
+  return urls;
+}
+async function guestApi(req, res, parts, q) {
+  const s = db.settings;
+  if (req.method === 'GET' && parts[1] === 'menu') {
+    const cats = db.categories.filter((c) => c.guest !== false).sort((a, b) => a.sort - b.sort);
+    const ids = new Set(cats.map((c) => c.id));
+    return send(res, 200, {
+      festivalName: s.festivalName, welcome: s.guestWelcome, mode: s.guestMode, serve: s.guestServe, language: s.language,
+      currency: { code: base().code, symbol: base().symbol, decimals: base().decimals ?? 2 },
+      categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color })),
+      products: db.products.filter((p) => p.active && p.price >= 0 && ids.has(p.categoryId)).sort((a, b) => a.sort - b.sort)
+        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId })),
+    });
+  }
+  if (s.guestMode === 'off') throw new HttpError(403, 'Guest ordering is switched off');
+  if (req.method === 'POST' && parts[1] === 'orders' && parts.length === 2) {
+    guestRateLimit(req);
+    const b = await readBody(req);
+    const items = buildItems((b.items || []).slice(0, 40), true);
+    if (!items.length) throw new HttpError(400, 'Cart is empty');
+    if (db.guestOrders.filter((g) => g.status === 'pending').length > 300) throw new HttpError(503, 'Too many open orders – please order at the register');
+    let code;
+    do code = String(1000 + crypto.randomInt(9000)); while (db.guestOrders.some((g) => g.code === code && g.status === 'pending'));
+    const go = { id: uid(), key: crypto.randomBytes(12).toString('hex'), code, ts: Date.now(), table: str(b.table, 20), name: str(b.name, 40), note: str(b.note, 200),
+      items, total: items.reduce((a, i) => a + i.price * i.qty, 0), status: 'pending', saleId: '' };
+    db.guestOrders.push(go);
+    if (s.guestMode === 'direct') { // straight to the kitchen, paid on pickup / delivery
+      const sale = { id: uid(), no: ++db.seq, ts: go.ts, userId: 'guest', userName: 'Gast', items, total: go.total, currency: base().code, rate: 1, paid: null, change: null,
+        voided: false, note: go.note, done: {}, table: go.table, guestName: go.name, source: 'guest', unpaid: true };
+      db.sales.push(sale); go.status = 'paid'; go.saleId = sale.id;
+      if (s.ticketMode !== 'receipt') printSale(sale, '', 'tickets').then((r) => r.errors.forEach((e) => console.error('Print:', e)));
+      broadcast('order', { id: sale.id });
+    }
+    save(); broadcast('guest');
+    return send(res, 200, { id: go.id, key: go.key, order: guestStatus(go) });
+  }
+  const go = db.guestOrders.find((g) => g.id === parts[2]);
+  if (!go || go.key !== q.key) throw new HttpError(404, 'Order not found');
+  if (req.method === 'GET') return send(res, 200, { order: guestStatus(go) });
+  if (req.method === 'POST' && parts[3] === 'cancel') {
+    if (go.status !== 'pending') throw new HttpError(400, 'Order is already being prepared – please ask at the register');
+    go.status = 'cancelled'; save(); broadcast('guest');
+    return send(res, 200, { order: guestStatus(go) });
+  }
+  throw new HttpError(404, 'Unknown endpoint');
+}
+
+// ---------------------------------------------------------------- auth
+// sessions survive restarts: only a hash of each token is stored
+const SESSION_DAYS = 14;
+const tokHash = (t) => crypto.createHash('sha256').update(String(t)).digest('hex');
+const sessions = {
+  get: (tok) => tok && db.sessions[tokHash(tok)],
+  set: (tok, v) => { db.sessions[tokHash(tok)] = v; save(); },
+  delete: (tok) => { delete db.sessions[tokHash(tok)]; save(); },
+  clear: () => { db.sessions = {}; },
+  dropUser: (userId) => { for (const [k, v] of Object.entries(db.sessions)) if (v.userId === userId) delete db.sessions[k]; },
+};
+function authUser(req) {
+  const h = req.headers.authorization || '';
+  const tok = h.startsWith('Bearer ') ? h.slice(7) : '';
+  const s = sessions.get(tok);
+  if (!s) return null;
+  const now = Date.now();
+  if (now - s.ts > SESSION_DAYS * 864e5) { sessions.delete(tok); return null; }
+  if (now - s.ts > 3600e3) { s.ts = now; save(); } // sliding expiry, written at most hourly
+  const u = db.users.find((x) => x.id === s.userId && x.active !== false);
+  return u || null;
+}
+// failed PIN attempts: 5 wrong PINs per device+user → 5 min pause; 30 per user in 15 min → 15 min pause
+const loginFails = new Map();
+function checkLoginLock(keys) {
+  const now = Date.now();
+  for (const k of keys) {
+    const f = loginFails.get(k);
+    if (f && f.until > now) throw new HttpError(429, `Zu viele falsche PINs – bitte ${Math.ceil((f.until - now) / 60000)} Min. warten / Too many wrong PINs, please wait`);
+  }
+}
+function noteLoginFail(key, max, windowMs, lockMs) {
+  const now = Date.now();
+  const f = loginFails.get(key) || { n: 0, first: now, until: 0 };
+  if (now - f.first > windowMs) { f.n = 0; f.first = now; }
+  if (++f.n >= max) { f.until = now + lockMs; f.n = 0; f.first = now; }
+  loginFails.set(key, f);
+}
+const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, active: u.active !== false });
+
+// ---------------------------------------------------------------- http helpers
+class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+function send(res, code, body, type = 'application/json') {
+  const data = type === 'application/json' ? JSON.stringify(body) : body;
+  res.writeHead(code, { 'Content-Type': type + (type.startsWith('text') || type === 'application/json' ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' });
+  res.end(data);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let d = '';
+    req.on('data', (c) => { d += c; if (d.length > 20e6) { reject(new HttpError(413, 'Too large')); req.destroy(); } });
+    req.on('end', () => { try { resolve(d ? JSON.parse(d) : {}); } catch { reject(new HttpError(400, 'Invalid JSON')); } });
+  });
+}
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/manifest+json' };
+function serveStatic(req, res, pathname) {
+  let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : pathname;
+  const file = path.normalize(path.join(PUBLIC_DIR, p));
+  if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
+  res.writeHead(200, { 'Content-Type': (MIME[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-cache' });
+  fs.createReadStream(file).pipe(res);
+}
+
+// ---------------------------------------------------------------- validation for admin collections
+const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+const int = (v) => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new HttpError(400, 'Invalid number'); return n; };
+const COLLECTIONS = {
+  products: (b) => ({ name: req1(str(b.name)), categoryId: str(b.categoryId), price: int(b.price), active: b.active !== false, sort: int(b.sort ?? 0) }),
+  categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false }),
+  printers: (b) => {
+    const type = ['network', 'device', 'cups', 'browser'].includes(b.type) ? b.type : 'network';
+    return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
+      width: [32, 42, 48].includes(Number(b.width)) ? Number(b.width) : 48, codepage: CODEPAGES[b.codepage] !== undefined ? b.codepage : 'cp858',
+      cut: b.cut !== false, drawer: !!b.drawer };
+  },
+  currencies: (b) => ({ code: req1(str(b.code, 5).toUpperCase()), symbol: str(b.symbol, 5) || str(b.code, 5).toUpperCase(),
+    rate: (() => { const r = Number(b.rate); if (!(r > 0)) throw new HttpError(400, 'Rate must be > 0'); return r; })(),
+    decimals: Math.min(3, Math.max(0, int(b.decimals ?? 2))), active: b.active !== false }),
+  users: (b, existing) => {
+    const u = { name: req1(str(b.name, 60)), role: ['admin', 'kitchen'].includes(b.role) ? b.role : 'cashier', active: b.active !== false };
+    if (b.pin) {
+      if (!/^\d{4,8}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be 4–8 digits');
+      u.salt = crypto.randomBytes(8).toString('hex'); u.pinHash = hashPin(b.pin, u.salt);
+    } else if (!existing) throw new HttpError(400, 'PIN required');
+    return u;
+  },
+};
+function req1(v) { if (!v) throw new HttpError(400, 'Name is required'); return v; }
+
+// ---------------------------------------------------------------- routes
+async function api(req, res, url) {
+  const parts = url.pathname.split('/').filter(Boolean).slice(1); // after 'api'
+  const method = req.method;
+  const q = Object.fromEntries(url.searchParams);
+
+  // public
+  if (parts[0] === 'guest') return guestApi(req, res, parts, q);
+  if (parts[0] === 'bridge') {
+    const key = String(q.key || req.headers['x-bridge-key'] || '');
+    const a = Buffer.from(key), b2 = Buffer.from(db.settings.bridgeKey || '');
+    if (!key || a.length !== b2.length || !crypto.timingSafeEqual(a, b2)) { await new Promise((r) => setTimeout(r, 500)); throw new HttpError(403, 'Wrong bridge key'); }
+    bridge.lastSeen = Date.now(); bridge.host = clientIp(req);
+    if (method === 'GET' && parts[1] === 'jobs') {
+      const jobs = takeBridgeJobs();
+      if (jobs.length) return send(res, 200, { jobs });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); // headers now → bridge sees "connected" immediately
+      res.flushHeaders();
+      const w = { res, timer: setTimeout(() => { bridge.waiters = bridge.waiters.filter((x) => x !== w); res.end('{"jobs":[]}'); }, 25000) };
+      bridge.waiters.push(w);
+      req.on('close', () => { clearTimeout(w.timer); bridge.waiters = bridge.waiters.filter((x) => x !== w); });
+      return;
+    }
+    if (method === 'POST' && parts[1] === 'done') {
+      const b = await readBody(req);
+      for (const r of b.results || []) {
+        const j = bridge.jobs.find((x) => x.id === r.id);
+        bridge.jobs = bridge.jobs.filter((x) => x.id !== r.id);
+        if (r.error) broadcast('printerror', { message: `${j ? j.printer.name : 'Drucker'}: ${String(r.error).slice(0, 200)}` });
+      }
+      return send(res, 200, { ok: true });
+    }
+    throw new HttpError(404, 'Unknown endpoint');
+  }
+  if (method === 'GET' && parts[0] === 'login-users') {
+    return send(res, 200, { users: db.users.filter((u) => u.active !== false).map((u) => ({ id: u.id, name: u.name })), festivalName: db.settings.festivalName, language: db.settings.language });
+  }
+  if (method === 'POST' && parts[0] === 'login') {
+    const b = await readBody(req);
+    const u = db.users.find((x) => x.id === b.userId && x.active !== false);
+    const ip = clientIp(req);
+    const keys = [`ip:${ip}:${b.userId}`, `user:${b.userId}`];
+    checkLoginLock(keys);
+    await new Promise((r) => setTimeout(r, 300));
+    if (!u || hashPin(b.pin, u.salt) !== u.pinHash) {
+      noteLoginFail(keys[0], 5, 15 * 60e3, 5 * 60e3);
+      noteLoginFail(keys[1], 30, 15 * 60e3, 15 * 60e3);
+      throw new HttpError(401, 'Wrong PIN');
+    }
+    loginFails.delete(keys[0]);
+    const token = crypto.randomBytes(24).toString('hex');
+    sessions.set(token, { userId: u.id, ts: Date.now() });
+    return send(res, 200, { token, user: publicUser(u) });
+  }
+
+  if (method === 'GET' && parts[0] === 'events') { // EventSource cannot send headers → token in query
+    req.headers.authorization = 'Bearer ' + (q.token || '');
+    if (!authUser(req)) throw new HttpError(401, 'Not logged in');
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 2000\n\n');
+    sseClients.add(res);
+    req.on('close', () => sseClients.delete(res));
+    return;
+  }
+  const me = authUser(req);
+  if (!me) throw new HttpError(401, 'Not logged in');
+  const isKitchen = me.role === 'kitchen';
+  const isAdmin = me.role === 'admin';
+  const needAdmin = () => { if (!isAdmin) throw new HttpError(403, 'Admins only'); };
+
+  if (method === 'POST' && parts[0] === 'logout') {
+    sessions.delete((req.headers.authorization || '').slice(7));
+    return send(res, 200, { ok: true });
+  }
+  if (method === 'GET' && parts[0] === 'bootstrap') {
+    return send(res, 200, {
+      me: { ...publicUser(me), defaultPin: me.role === 'admin' && hashPin('1234', me.salt) === me.pinHash },
+      settings: isAdmin ? db.settings : { ...db.settings, bridgeKey: undefined }, currencies: db.currencies, categories: db.categories, products: db.products,
+      printers: db.printers.map((p) => ({ ...p })), users: isAdmin ? db.users.map(publicUser) : [],
+      lastSale: [...db.sales].reverse().find((s) => s.userId === me.id) || null,
+    });
+  }
+  if (method === 'POST' && parts[0] === 'me' && parts[1] === 'pin') {
+    const b = await readBody(req);
+    if (hashPin(b.oldPin, me.salt) !== me.pinHash) throw new HttpError(400, 'Old PIN is wrong');
+    if (!/^\d{4,8}$/.test(String(b.newPin))) throw new HttpError(400, 'PIN must be 4–8 digits');
+    me.salt = crypto.randomBytes(8).toString('hex'); me.pinHash = hashPin(b.newPin, me.salt); save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ---- sales
+  if (parts[0] === 'sales') {
+    if (method === 'POST' && parts.length === 1) {
+      const b = await readBody(req);
+      if (isKitchen) throw new HttpError(403, 'Kitchen users cannot sell');
+      if (!Array.isArray(b.items) || !b.items.length) throw new HttpError(400, 'Cart is empty');
+      const items = buildItems(b.items, false);
+      if (!items.length) throw new HttpError(400, 'Cart is empty');
+      const go = b.guestOrderId ? db.guestOrders.find((g) => g.id === b.guestOrderId && g.status === 'pending') : null;
+      const total = items.reduce((a, it) => a + it.price * it.qty, 0);
+      const currency = cur(b.currency) ? b.currency : base().code;
+      const c = cur(currency);
+      let paid = null, change = null;
+      if (b.paid !== undefined && b.paid !== null && b.paid !== '') {
+        paid = Number(b.paid);
+        if (!Number.isFinite(paid)) throw new HttpError(400, 'Invalid amount');
+        const dec = base().decimals ?? 2;
+        change = Math.round((paid / c.rate) * Math.pow(10, dec)) - total;
+      }
+      const sale = { id: uid(), no: ++db.seq, ts: Date.now(), userId: me.id, userName: me.name, items, total, currency, rate: c.rate, paid, change, voided: false, note: str(b.note, 200), done: {} };
+      if (go) { go.status = 'paid'; go.saleId = sale.id; Object.assign(sale, { table: go.table, guestName: go.name, source: 'guest' }); broadcast('guest'); }
+      else if (b.table) sale.table = str(b.table, 20);
+      db.sales.push(sale); save();
+      broadcast('order', { id: sale.id });
+      const print = b.print === false ? { browserDocs: [], errors: [] } : await printSale(sale, b.printerId);
+      return send(res, 200, { sale, print });
+    }
+    if (method === 'GET' && parts.length === 1) {
+      if (isKitchen) throw new HttpError(403, 'Forbidden');
+      const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
+      let list = db.sales.filter((s) => s.ts >= from && s.ts <= to);
+      if (!isAdmin) list = list.filter((s) => s.userId === me.id);
+      else if (q.userId) list = list.filter((s) => s.userId === q.userId);
+      return send(res, 200, { sales: list.slice(-500).reverse() });
+    }
+    const sale = db.sales.find((s) => s.id === parts[1]);
+    if (!sale) throw new HttpError(404, 'Sale not found');
+    if (method === 'POST' && parts[2] === 'void') {
+      const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && !isKitchen);
+      if (!isAdmin && !own) throw new HttpError(403, 'Only admins can cancel older or other people\'s sales');
+      sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now(); save();
+      broadcast('change', { id: sale.id });
+      return send(res, 200, { sale });
+    }
+    if (method === 'POST' && parts[2] === 'pay') { // collect money for a guest order that went straight to the kitchen
+      if (isKitchen) throw new HttpError(403, 'Forbidden');
+      if (!sale.unpaid || sale.voided) throw new HttpError(400, 'This order is already paid');
+      const b = await readBody(req);
+      const currency = cur(b.currency) ? b.currency : base().code; const c = cur(currency);
+      let paid = null, change = null;
+      if (b.paid !== undefined && b.paid !== null && b.paid !== '') {
+        paid = Number(b.paid); if (!Number.isFinite(paid)) throw new HttpError(400, 'Invalid amount');
+        change = Math.round((paid / c.rate) * Math.pow(10, base().decimals ?? 2)) - sale.total;
+        if (change < 0) throw new HttpError(400, 'Amount too small');
+      }
+      Object.assign(sale, { unpaid: false, userId: me.id, userName: me.name, currency, rate: c.rate, paid, change, paidTs: Date.now() });
+      save(); broadcast('change', { id: sale.id }); broadcast('guest');
+      const print = b.print === false ? { browserDocs: [], errors: [] } : await printSale(sale, b.printerId, 'receipt');
+      return send(res, 200, { sale, print });
+    }
+    if (method === 'POST' && parts[2] === 'ready') { // kitchen monitor: mark categories of this order as ready (or undo)
+      const b = await readBody(req);
+      const ids = Array.isArray(b.categoryIds) ? b.categoryIds : [];
+      sale.done = sale.done || {};
+      for (const cid of ids) {
+        if (!sale.items.some((i) => i.categoryId === cid)) continue;
+        if (b.undo) delete sale.done[cid]; else sale.done[cid] = Date.now();
+      }
+      save(); broadcast('change', { id: sale.id });
+      return send(res, 200, { sale: kitchenSale(sale) });
+    }
+    if (method === 'POST' && parts[2] === 'reprint') {
+      if (!isAdmin && sale.userId !== me.id) throw new HttpError(403, 'Forbidden');
+      const b = await readBody(req);
+      const print = await printSale(sale, b.printerId, b.what === 'tickets' ? 'tickets' : 'receipt');
+      return send(res, 200, { print });
+    }
+  }
+
+  // ---- guest orders waiting at the register
+  if (parts[0] === 'guest-orders') {
+    if (isKitchen) throw new HttpError(403, 'Forbidden');
+    if (method === 'GET') {
+      const since = Date.now() - 18 * 3600 * 1000;
+      return send(res, 200, {
+        pending: db.guestOrders.filter((g) => g.status === 'pending' && g.ts >= since).map((g) => ({ ...guestStatus(g), lines: g.items.map((i) => ({ productId: i.productId, qty: i.qty })) })),
+        unpaid: db.sales.filter((x) => x.unpaid && !x.voided && x.ts >= since).map((x) => ({ ...kitchenSale(x), total: x.total, ready: saleReady(x) })),
+      });
+    }
+    const go = db.guestOrders.find((g) => g.id === parts[1]);
+    if (!go) throw new HttpError(404, 'Not found');
+    if (method === 'POST' && parts[2] === 'reject') {
+      if (go.status === 'pending') go.status = 'rejected';
+      save(); broadcast('guest');
+      return send(res, 200, { ok: true });
+    }
+  }
+  if (method === 'GET' && parts[0] === 'server-info') { needAdmin(); return send(res, 200, { urls: lanUrls(), port: PORT }); }
+  if (method === 'GET' && parts[0] === 'bridge-info') {
+    needAdmin();
+    return send(res, 200, { key: db.settings.bridgeKey, lastSeen: bridge.lastSeen, connected: Date.now() - bridge.lastSeen < 45000 || bridge.waiters.length > 0, pending: bridge.jobs.length, host: bridge.host, now: Date.now() });
+  }
+  if (method === 'POST' && parts[0] === 'bridge-key') {
+    needAdmin();
+    db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url'); save();
+    return send(res, 200, { key: db.settings.bridgeKey });
+  }
+
+  // ---- kitchen monitor: orders of the last 18 hours
+  if (method === 'GET' && parts[0] === 'kitchen') {
+    const since = Date.now() - 18 * 3600 * 1000;
+    return send(res, 200, { sales: db.sales.filter((s) => s.ts >= since && !s.voided).map(kitchenSale), now: Date.now() });
+  }
+
+  // ---- reports
+  if (parts[0] === 'report') {
+    if (isKitchen) throw new HttpError(403, 'Forbidden');
+    if (!isAdmin) q.userId = me.id;
+    if (method === 'GET' && parts[1] === 'csv') {
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="verkaeufe-${new Date().toISOString().slice(0, 10)}.csv"` });
+      return res.end(salesCsv(q));
+    }
+    if (method === 'GET') return send(res, 200, buildReport(q));
+    if (method === 'POST' && parts[1] === 'print') {
+      const b = await readBody(req);
+      if (!isAdmin) b.userId = me.id;
+      const rep = buildReport(b);
+      const u = b.userId && db.users.find((x) => x.id === b.userId);
+      const print = await printDocs(b.printerId || db.settings.defaultPrinterId, [reportDoc(rep, u ? `Bericht ${u.name}` : 'Tagesbericht')]);
+      return send(res, 200, { print });
+    }
+  }
+
+  // ---- printers: test
+  if (method === 'POST' && parts[0] === 'printers' && parts[2] === 'test') {
+    needAdmin();
+    const p = db.printers.find((x) => x.id === parts[1]);
+    if (!p) throw new HttpError(404, 'Printer not found');
+    const doc = [
+      { t: 'text', s: 'Testdruck', align: 'center', bold: true, big: true },
+      { t: 'text', s: p.name, align: 'center' }, { t: 'line' },
+      { t: 'text', s: 'Umlaute: ÄÖÜ äöü ß  Euro: €' },
+      { t: 'lr', l: '1 x Schnitzelsemmel', r: fmt(650) },
+      { t: 'lr', l: 'Breite', r: `${p.width || 48} Zeichen` },
+      { t: 'text', s: '1234567890'.repeat(5).slice(0, p.width || 48) },
+      { t: 'cut' },
+    ];
+    const print = await printDocs(p.id, [doc], { drawer: true });
+    return send(res, 200, { print });
+  }
+
+  // ---- settings
+  if (parts[0] === 'settings' && method === 'PUT') {
+    needAdmin();
+    const b = await readBody(req);
+    const s = db.settings;
+    s.festivalName = str(b.festivalName ?? s.festivalName);
+    s.receiptHeader = str(b.receiptHeader ?? s.receiptHeader, 1000);
+    s.receiptFooter = str(b.receiptFooter ?? s.receiptFooter, 1000);
+    if (b.baseCurrency && cur(b.baseCurrency)) {
+      if (b.baseCurrency !== s.baseCurrency && db.sales.length) throw new HttpError(400, 'Base currency can only be changed while there are no sales');
+      s.baseCurrency = b.baseCurrency;
+    }
+    if (['receipt', 'tickets', 'both'].includes(b.ticketMode)) s.ticketMode = b.ticketMode;
+    if (b.defaultPrinterId !== undefined) s.defaultPrinterId = str(b.defaultPrinterId);
+    if (b.openDrawer !== undefined) s.openDrawer = !!b.openDrawer;
+    if (['de', 'en'].includes(b.language)) s.language = b.language;
+    if (['off', 'counter', 'direct'].includes(b.guestMode)) s.guestMode = b.guestMode;
+    if (['pickup', 'table'].includes(b.guestServe)) s.guestServe = b.guestServe;
+    for (const k of ['guestWelcome', 'wifiSsid', 'wifiPassword', 'publicUrl']) if (b[k] !== undefined) s[k] = str(b[k], 300);
+    save(); broadcast('config');
+    return send(res, 200, { settings: s });
+  }
+
+  // ---- data management
+  if (parts[0] === 'backup' && method === 'GET') {
+    needAdmin();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="festkassa-backup-${new Date().toISOString().slice(0, 10)}.json"` });
+    return res.end(JSON.stringify(db, null, 1));
+  }
+  if (parts[0] === 'restore' && method === 'POST') {
+    needAdmin();
+    const b = await readBody(req);
+    if (!b || !Array.isArray(b.users) || !Array.isArray(b.products) || !b.settings) throw new HttpError(400, 'Not a Festkassa backup file');
+    backupDaily(); db = b; migrate(); sessions.clear(); saveNow(); broadcast('config');
+    return send(res, 200, { ok: true });
+  }
+  if (parts[0] === 'clear-sales' && method === 'POST') {
+    needAdmin();
+    const b = await readBody(req);
+    if (b.confirm !== 'DELETE') throw new HttpError(400, 'Confirmation missing');
+    backupDaily(); db.sales = []; db.seq = 0; saveNow(); broadcast('change');
+    return send(res, 200, { ok: true });
+  }
+
+  // ---- admin CRUD
+  if (COLLECTIONS[parts[0]]) {
+    needAdmin();
+    const name = parts[0];
+    const list = db[name];
+    const key = name === 'currencies' ? 'code' : 'id';
+    if (method === 'POST' && parts.length === 1) {
+      const b = await readBody(req);
+      const item = COLLECTIONS[name](b, null);
+      if (name === 'currencies') { if (cur(item.code)) throw new HttpError(400, 'Currency exists'); }
+      else item.id = uid();
+      if (name === 'users' && db.users.some((u) => u.name.toLowerCase() === item.name.toLowerCase())) throw new HttpError(400, 'A user with this name exists');
+      list.push(item); save(); broadcast('config');
+      return send(res, 200, { item: name === 'users' ? publicUser(item) : item });
+    }
+    const idx = list.findIndex((x) => x[key] === decodeURIComponent(parts[1] || ''));
+    if (idx < 0) throw new HttpError(404, 'Not found');
+    if (method === 'PUT') {
+      const b = await readBody(req);
+      const upd = COLLECTIONS[name](b, list[idx]);
+      if (name === 'currencies') {
+        upd.code = list[idx].code; // code is the key
+        if (upd.code === db.settings.baseCurrency) { upd.rate = 1; upd.active = true; }
+      }
+      if (name === 'users' && list[idx].id === me.id && (upd.role !== 'admin' || !upd.active)) throw new HttpError(400, 'You cannot remove your own admin rights');
+      Object.assign(list[idx], upd); save(); broadcast('config');
+      return send(res, 200, { item: name === 'users' ? publicUser(list[idx]) : list[idx] });
+    }
+    if (method === 'DELETE') {
+      const item = list[idx];
+      if (name === 'users') {
+        if (item.id === me.id) throw new HttpError(400, 'You cannot delete yourself');
+        if (item.role === 'admin' && db.users.filter((u) => u.role === 'admin').length <= 1) throw new HttpError(400, 'Last admin cannot be deleted');
+        sessions.dropUser(item.id);
+      }
+      if (name === 'currencies' && item.code === db.settings.baseCurrency) throw new HttpError(400, 'Base currency cannot be deleted');
+      if (name === 'categories' && db.products.some((p) => p.categoryId === item.id)) throw new HttpError(400, 'Category still has products');
+      if (name === 'printers') {
+        if (db.settings.defaultPrinterId === item.id) db.settings.defaultPrinterId = '';
+        for (const c of db.categories) if (c.printerId === item.id) c.printerId = '';
+      }
+      list.splice(idx, 1); save(); broadcast('config'); // sales keep a copy of names, so reports stay complete
+      return send(res, 200, { ok: true });
+    }
+  }
+  throw new HttpError(404, 'Unknown endpoint');
+}
+
+// ---------------------------------------------------------------- bridge client
+// Runs at the festival:  node server.js --bridge https://kassa.example.com <bridge-key>
+// (or BRIDGE_URL / BRIDGE_KEY env vars, or data/bridge.json {"url": "...", "key": "..."})
+async function runBridge() {
+  const i = process.argv.indexOf('--bridge');
+  let url = process.argv[i + 1] && !process.argv[i + 1].startsWith('-') ? process.argv[i + 1] : process.env.BRIDGE_URL;
+  let key = process.argv[i + 2] || process.env.BRIDGE_KEY;
+  const cfgFile = path.join(DATA_DIR, 'bridge.json');
+  if ((!url || !key) && fs.existsSync(cfgFile)) { try { const c = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); url = url || c.url; key = key || c.key; } catch {} }
+  if (!url || !key) { console.error('Usage: node server.js --bridge https://your-festkassa-address BRIDGE-KEY'); process.exit(1); }
+  url = url.replace(/\/+$/, '');
+  console.log(`\n  Festkassa Druck-Brücke / print bridge\n  Server: ${url}\n  Leave this window open while the festival is running.\n`);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let online = null;
+  for (;;) {
+    try {
+      const r = await fetch(`${url}/api/bridge/jobs`, { headers: { 'X-Bridge-Key': key }, signal: AbortSignal.timeout(40000) });
+      if (r.status === 403) { console.error('  ✗ Bridge key is wrong – copy it again from Verwaltung → Drucker.'); await sleep(10000); continue; }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (online !== true) { console.log(`  ✓ Connected ${new Date().toLocaleTimeString('de-AT')}`); online = true; }
+      const { jobs } = await r.json();
+      if (!jobs.length) continue;
+      const results = [];
+      for (const j of jobs) {
+        try { await sendRaw(j.printer, Buffer.from(j.data, 'base64')); results.push({ id: j.id }); console.log(`  🖨  ${new Date().toLocaleTimeString('de-AT')}  ${j.printer.name}`); }
+        catch (e) { results.push({ id: j.id, error: e.message }); console.error(`  ✗ ${j.printer.name}: ${e.message}`); }
+      }
+      await fetch(`${url}/api/bridge/done`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bridge-Key': key }, body: JSON.stringify({ results }), signal: AbortSignal.timeout(15000) });
+    } catch (e) {
+      if (online !== false) { console.error(`  … no connection to the server (${e.message}) – retrying`); online = false; }
+      await sleep(3000);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- start
+if (BRIDGE_MODE) { runBridge(); } else {
+load();
+backupDaily();
+setInterval(backupDaily, 30 * 60 * 1000);
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  try {
+    if (url.pathname.startsWith('/api/')) await api(req, res, url);
+    else serveStatic(req, res, url.pathname);
+  } catch (e) {
+    if (!(e instanceof HttpError)) console.error(e);
+    if (!res.headersSent) send(res, e.code || 500, { error: e.message || 'Server error' });
+  }
+});
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') console.error(`\n  Port ${PORT} is already in use – Festkassa is probably running already. Open http://localhost:${PORT}\n`);
+  else console.error(e);
+  process.exit(1);
+});
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('\n  Festkassa is running. Open on this computer:  http://localhost:' + PORT);
+  for (const ifs of Object.values(os.networkInterfaces())) for (const i of ifs || [])
+    if (i.family === 'IPv4' && !i.internal) console.log('  Open on tablets/phones in the same network:  http://' + i.address + ':' + PORT + '   (guests: /order)');
+  console.log('  Data is stored in ' + DATA_DIR + '\n');
+});
+}
