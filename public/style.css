@@ -214,3 +214,19 @@ tr.void td { text-decoration: line-through; color: var(--muted); }
 details.bridge { margin: .6em 0 1em; padding: .7em .9em; border: 1px solid var(--line); border-radius: 12px; background: #fffaf3; }
 details.bridge summary { cursor: pointer; display: flex; gap: .6em; align-items: center; flex-wrap: wrap; }
 .pill.ok { background: #dcfce7; color: #15803d; }
+
+/* payment keypad (no phone keyboard needed) */
+.givenbox { border: 2px solid var(--brand-2); border-radius: 10px; padding: .25em .5em; background: #fff; min-height: 1.6em; font-variant-numeric: tabular-nums; }
+.givenbox.ph { color: #b8aea3; border-color: var(--line); }
+.keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: .35em; margin: .5em 0 .2em; }
+.keypad button { font-size: 1.35em; padding: .45em 0; background: #f3ebe0; }
+.keypad button.fn { background: #e5dacb; }
+.keypad button.wide { grid-column: span 2; }
+@media (max-width: 820px) {
+  .modal { padding: .9em; }
+  .pay-total { font-size: 2em; margin: 0; }
+  .keypad button { padding: .35em 0; }
+  .quick button { padding: .55em 0; }
+  .change { font-size: 1.3em; padding: .35em; }
+  .modal .actions { margin-top: .6em; }
+}
