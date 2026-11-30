@@ -1032,6 +1032,21 @@ async function api(req, res, url) {
     return send(res, 200, { settings: s });
   }
 
+  // ---- drag & drop order (admin): { collection: 'products' | 'categories', ids: [...] in the new order }
+  if (method === 'POST' && parts[0] === 'reorder') {
+    needAdmin();
+    const b = await readBody(req);
+    if (!['products', 'categories'].includes(b.collection) || !Array.isArray(b.ids)) throw new HttpError(400, 'Invalid order');
+    const list = db[b.collection];
+    const items = b.ids.map((id) => list.find((x) => x.id === id)).filter(Boolean);
+    // reuse the sort numbers these items already occupy, so items not in the list keep their place
+    const slots = items.map((x) => x.sort).sort((x, y) => x - y);
+    const distinct = new Set(slots).size === slots.length;
+    items.forEach((x, i) => { x.sort = distinct ? slots[i] : (slots[0] || 0) + i; });
+    save(); broadcast('config');
+    return send(res, 200, { ok: true, order: items.map((x) => ({ id: x.id, sort: x.sort })) });
+  }
+
   // ---- stock quick update (admin): { stock: number | null }
   if (method === 'POST' && parts[0] === 'products' && parts[2] === 'stock') {
     needAdmin();
