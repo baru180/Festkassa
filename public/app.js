@@ -353,7 +353,9 @@ function renderPay(m) {
     ${active.length > 1 ? `<div class="curpick">${active.map((x) => `<button class="small ${x.code === c.code ? 'sel' : ''}" data-act="payCur" data-code="${esc(x.code)}">${esc(x.code)}</button>`).join('')}</div>` : ''}
     <div class="pay-total">${money(total, c.code)}</div>
     <label>${t('given')} (${esc(c.symbol || c.code)})</label>
-    <input class="bigin" id="givenIn" inputmode="decimal" value="${esc(m.given)}" data-bind="given" autofocus placeholder="${totalC.toFixed(c.decimals ?? 2).replace('.', LANG === 'de' ? ',' : '.')}">
+    <div class="bigin givenbox ${m.given ? '' : 'ph'}">${esc(m.given || totalC.toFixed(c.decimals ?? 2).replace('.', decSep()))}</div>
+    <div class="keypad">${['7', '8', '9', 'del', '4', '5', '6', 'C', '1', '2', '3', 'sep', '0', '00'].map((k) =>
+      `<button data-act="padKey" data-k="${k}" class="${k === '0' || k === '00' ? 'wide' : ''} ${k === 'del' || k === 'C' ? 'fn' : ''}">${k === 'del' ? '⌫' : k === 'sep' ? decSep() : k}</button>`).join('')}</div>
     <div class="quick"><button data-act="given" data-v="${totalC}">${t('exact')}</button>${notes.map((n) => `<button data-act="given" data-v="${n}">${n}</button>`).join('')}</div>
     <div id="changeBox">${changeHtml(change)}</div>
     ${m.saleId ? `<div class="muted" style="text-align:center;margin-top:.5em">#${m.no}${m.table ? ` · ${t('tableShort')} ${esc(m.table)}` : ''}</div>` : ''}
@@ -363,6 +365,27 @@ function renderPay(m) {
       <button data-act="completeSale" data-print="0">${t('completeNoPrint')}</button>
       <button class="ok" data-act="completeSale" data-print="1">${t('complete')}</button>
     </div></div>`;
+}
+// on-screen keypad for the amount given: avoids the iPhone keyboard and its toolbar
+const decSep = () => (LANG === 'de' ? ',' : '.');
+function padKey(k) {
+  const m = S.modal; if (!m || m.kind !== 'pay') return;
+  const c = curBy(m.currency) || baseCur(); const dec = c.decimals ?? 2;
+  // after a quick-amount button, typing a digit starts a new amount; ⌫ edits the shown one
+  let g = m.fresh && k !== 'del' ? '' : String(m.given || '').replace(/[.,]/, decSep());
+  m.fresh = false;
+  if (k === 'del') g = g.slice(0, -1);
+  else if (k === 'C') g = '';
+  else if (k === 'sep') { if (dec > 0 && !g.includes(decSep())) g = (g || '0') + decSep(); }
+  else if (/^\d+$/.test(k)) {
+    for (const d of k) {
+      const i = g.indexOf(decSep());
+      if (i >= 0 && g.length - i - 1 >= dec) break; // max. decimals reached
+      if (g.replace(decSep(), '').length >= 7) break;
+      g = g === '0' ? d : g + d;
+    }
+  }
+  m.given = g; render();
 }
 function changeHtml(change) {
   if (change === null) return `<div class="change">${t('change')}: –</div>`;
@@ -873,7 +896,8 @@ const ACT = {
   clearCart: () => { S.cart = []; S.guestOrder = null; render(); },
   openPay,
   payCur: (d) => { S.modal.currency = d.code; S.modal.given = ''; render(); },
-  given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', LANG === 'de' ? ',' : '.'); render(); },
+  given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', decSep()); S.modal.fresh = true; render(); },
+  padKey: (d) => padKey(d.k),
   completeSale: (d) => completeSale(d.print === '1'),
   closeModal: () => { S.modal = null; render(); },
   bgClose: (d, el, e) => { if (e.target === el && S.modal?.kind !== 'pay') { S.modal = null; render(); } },
@@ -981,6 +1005,10 @@ document.addEventListener('keydown', (e) => {
   if (S.view === 'login' && S.login.sel && !S.modal) {
     if (/^\d$/.test(e.key)) ACT.pin({ k: e.key }); else if (e.key === 'Backspace') ACT.pin({ k: 'C' }); else if (e.key === 'Enter') ACT.pin({ k: 'OK' });
     return;
+  }
+  if (S.modal?.kind === 'pay' && e.target.dataset?.bind !== 'note' && !e.metaKey && !e.ctrlKey) {
+    const k = /^\d$/.test(e.key) ? e.key : e.key === ',' || e.key === '.' ? 'sep' : e.key === 'Backspace' ? 'del' : e.key === 'Delete' ? 'C' : null;
+    if (k) { e.preventDefault(); padKey(k); return; }
   }
   if (S.modal?.kind === 'pay' && e.key === 'Enter') { e.preventDefault(); completeSale(true); }
   else if (S.modal && e.key === 'Escape') { S.modal = null; render(); }
