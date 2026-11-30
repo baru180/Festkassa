@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const net = require('net');
 const os = require('os');
 const { spawn } = require('child_process');
+const { reportPdf } = require('./lib/pdf');
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -84,6 +85,7 @@ function migrate() {
   if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
   if (!db.settings.bridgeKey) db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url');
   for (const p of db.printers) if (!p.via) p.via = 'direct';
+  if (!db.settings.timeZone) db.settings.timeZone = 'Europe/Vienna';
   const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '' };
   for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
 }
@@ -113,7 +115,8 @@ function fmt(cents, code) {
   const dec = b.decimals ?? 2;
   let v = cents / Math.pow(10, dec);
   if (c.code !== b.code) v = v * c.rate;
-  const s = v.toFixed(c.decimals ?? 2).replace('.', ',');
+  const [int, frac] = Math.abs(v).toFixed(c.decimals ?? 2).split('.');
+  const s = (v < 0 ? '-' : '') + int.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (frac ? ',' + frac : ''); // 2.928,50
   return `${c.symbol || c.code} ${s}`;
 }
 
@@ -185,7 +188,10 @@ function padLR(l, r, w) {
   }
   return l + ' '.repeat(w - l.length - r.length) + r;
 }
-const localTime = (ts) => new Date(ts).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short' });
+// all dates are shown in the festival's time zone, also when the server runs in UTC (e.g. in Docker)
+function tz() { return (db && db.settings && db.settings.timeZone) || 'Europe/Vienna'; }
+function validTz(z) { try { new Intl.DateTimeFormat('en', { timeZone: z }); return true; } catch { return false; } }
+const localTime = (ts) => new Date(ts).toLocaleString('de-AT', { dateStyle: 'short', timeStyle: 'short', timeZone: tz() });
 
 function receiptDoc(sale) {
   const s = db.settings;
@@ -381,7 +387,7 @@ function salesCsv(q) {
   for (const s of db.sales) {
     if (s.ts < from || s.ts > to || (q.userId && s.userId !== q.userId)) continue;
     const d = new Date(s.ts);
-    for (const it of s.items) rows.push([s.no, d.toLocaleDateString('de-AT'), d.toLocaleTimeString('de-AT'), s.userName, it.name, it.category, it.qty, money(it.price), money(it.price * it.qty), s.currency, s.voided ? 'ja' : '', s.table || '', s.unpaid ? 'ja' : '']);
+    for (const it of s.items) rows.push([s.no, d.toLocaleDateString('de-AT', { timeZone: tz() }), d.toLocaleTimeString('de-AT', { timeZone: tz() }), s.userName, it.name, it.category, it.qty, money(it.price), money(it.price * it.qty), s.currency, s.voided ? 'ja' : '', s.table || '', s.unpaid ? 'ja' : '']);
   }
   return '﻿' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n');
 }
@@ -787,6 +793,17 @@ async function api(req, res, url) {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="verkaeufe-${new Date().toISOString().slice(0, 10)}.csv"` });
       return res.end(salesCsv(q));
     }
+    if (method === 'GET' && parts[1] === 'pdf') {
+      const rep = buildReport(q);
+      const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
+      const sales = db.sales.filter((s) => s.ts >= from && s.ts <= to && (!q.userId || s.userId === q.userId));
+      const u = q.userId && (db.users.find((x) => x.id === q.userId) || { name: sales[0]?.userName });
+      const pdf = reportPdf({ rep, sales, lang: q.lang === 'en' ? 'en' : 'de', tz: tz(), festivalName: db.settings.festivalName,
+        filterUser: u ? u.name : '', money: fmt, baseCode: base().code, now: Date.now() });
+      const day = new Date().toLocaleDateString('sv-SE', { timeZone: tz() });
+      res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `attachment; filename="bericht-${day}.pdf"`, 'Cache-Control': 'no-store' });
+      return res.end(pdf);
+    }
     if (method === 'GET') return send(res, 200, buildReport(q));
     if (method === 'POST' && parts[1] === 'print') {
       const b = await readBody(req);
@@ -832,6 +849,7 @@ async function api(req, res, url) {
     if (b.defaultPrinterId !== undefined) s.defaultPrinterId = str(b.defaultPrinterId);
     if (b.openDrawer !== undefined) s.openDrawer = !!b.openDrawer;
     if (['de', 'en'].includes(b.language)) s.language = b.language;
+    if (b.timeZone !== undefined) { if (!validTz(b.timeZone)) throw new HttpError(400, 'Unknown time zone, e.g. Europe/Vienna'); s.timeZone = b.timeZone; }
     if (['off', 'counter', 'direct'].includes(b.guestMode)) s.guestMode = b.guestMode;
     if (['pickup', 'table'].includes(b.guestServe)) s.guestServe = b.guestServe;
     for (const k of ['guestWelcome', 'wifiSsid', 'wifiPassword', 'publicUrl']) if (b[k] !== undefined) s[k] = str(b[k], 300);

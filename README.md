@@ -91,6 +91,7 @@ Guests can withdraw their order as long as it hasn't been paid. The register can
 
 **Berichte** shows revenue, number of sales, and totals by cashier, category, product, payment currency and hour. You can choose *Heute*, *Gestern*, *Letzte 24 Std.*, *Gesamt* or a custom date range, and filter by cashier.
 
+- **📄 PDF:** a printable report with key figures, all breakdowns and the list of individual sales (times in the time zone from *Einstellungen*, default Europe/Vienna). On iPhone/iPad it opens in the share sheet, so you can save it to Files or send it by mail.
 - **CSV (Excel):** every item sold, ready for Excel (semicolon-separated, German number format).
 - **Auf Bondrucker:** prints a short daily summary (Z-report) on a receipt printer.
 - **Seite drucken:** prints the full report on a normal printer or saves it as a PDF.
