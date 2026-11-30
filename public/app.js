@@ -49,7 +49,11 @@ const I18N = {
     qrUrl: 'Adresse in den QR-Codes', tablesFrom: 'Tisch von', tablesTo: 'bis', generalCard: 'Zusätzlich eine Karte ohne Tischnummer (Speisekarte / Plakat)',
     printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
     guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
-    timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
+    timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
+    printmatrix: 'Druck-Matrix', pmIntro: 'Lege fest, welche Kategorie auf welchem Drucker was druckt. „Bon“ = ein Zettel pro Bestellung mit allen Artikeln dieser Kategorien (z. B. für Küche oder Schank). „Einzelbons“ = ein Zettel pro Artikel (z. B. zum Abholen an der Ausgabe).',
+    pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
+    pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
+    pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
     confirmNewKey: 'Neuen Schlüssel erzeugen? Die laufende Druck-Brücke muss dann mit dem neuen Schlüssel neu gestartet werden.', bridgeCmd: 'Oder im Terminal', waiting: 'wartend', copy: 'Kopieren', copied: 'Kopiert',
@@ -101,7 +105,11 @@ const I18N = {
     qrUrl: 'Address in the QR codes', tablesFrom: 'Tables from', tablesTo: 'to', generalCard: 'Also one card without a table number (menu / poster)',
     printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
     guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
-    timeZone: 'Time zone (receipts & reports)', via: 'Who prints?', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
+    timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
+    printmatrix: 'Print matrix', pmIntro: 'Choose which category prints what on which printer. “Slip” = one slip per order listing all items of these categories (e.g. for kitchen or bar). “Vouchers” = one slip per item (e.g. to collect at the counter).',
+    pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
+    pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
+    pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
     confirmNewKey: 'Generate a new key? The running print bridge must then be restarted with the new key.', bridgeCmd: 'Or in a terminal', waiting: 'waiting', copy: 'Copy', copied: 'Copied',
@@ -508,12 +516,11 @@ const SCHEMAS = {
     key: 'id',
     fields: () => [
       { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' }, { k: 'sort', l: t('sort'), type: 'number' },
-      { k: 'printerId', l: t('ticketPrinter'), type: 'select', opts: [['', t('receiptPrinterOpt')], ...S.printers.map((p) => [p.id, p.name])] },
       { k: 'kitchen', l: t('onKitchen'), type: 'check' },
       { k: 'guest', l: t('onGuest'), type: 'check' },
     ],
     cols: [[t('name'), (c) => `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}`], [t('products'), (c) => S.products.filter((p) => p.categoryId === c.id).length],
-      [t('ticketPrinter'), (c) => esc(c.printerId ? printerName(c.printerId) : t('receiptPrinterOpt'))], [t('kitchen'), (c) => (c.kitchen !== false ? '✓' : '–')], [t('guests'), (c) => (c.guest !== false ? '✓' : '–')]],
+      [t('kitchen'), (c) => (c.kitchen !== false ? '✓' : '–')], [t('guests'), (c) => (c.guest !== false ? '✓' : '–')]],
     sort: (a, b) => a.sort - b.sort,
     blank: () => ({ name: '', color: '#2563eb', sort: S.categories.length + 1, printerId: '', kitchen: true, guest: true }),
   },
@@ -566,12 +573,13 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['products', 'categories', 'users', 'printers', 'currencies', 'settings', 'guestqr', 'data'];
+  const tabs = ['products', 'categories', 'users', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
   else if (tab === 'data') body = renderData();
   else if (tab === 'guestqr') body = renderGuestQr();
+  else if (tab === 'printmatrix') body = renderPrintMatrix();
   else {
     const sc = SCHEMAS[tab];
     const list = [...S[tab]].sort(sc.sort);
@@ -594,8 +602,7 @@ function renderSettings() {
     <div><label>${t('baseCurrency')}</label>${sel('baseCurrency', S.currencies.map((c) => [c.code, c.code]))}</div>
     <div><label>${t('defaultPrinter')}</label>${sel('defaultPrinterId', popts)}</div>
     <div><label>${t('timeZone')}</label><input id="set_timeZone" value="${esc(s.timeZone || 'Europe/Vienna')}" placeholder="Europe/Vienna"></div>
-    <div class="full"><label>${t('ticketMode')}</label>${sel('ticketMode', [['receipt', t('modeReceipt')], ['tickets', t('modeTickets')], ['both', t('modeBoth')]])}</div>
-    <div class="full"><label><input type="checkbox" id="set_openDrawer" ${s.openDrawer ? 'checked' : ''}>${t('openDrawer')}</label></div>
+    <div class="full muted">🖨️ ${t('ticketMode')} → <a href="#" data-act="adminTab" data-v="printmatrix">${t('printmatrix')}</a></div>
     <div><label>${t('receiptHeader')}</label><textarea id="set_receiptHeader" rows="3">${esc(s.receiptHeader)}</textarea></div>
     <div><label>${t('receiptFooter')}</label><textarea id="set_receiptFooter" rows="3">${esc(s.receiptFooter)}</textarea></div>
     <div class="full"><h3>📱 ${t('guestSection')}</h3></div>
@@ -714,6 +721,43 @@ function renderGuestInbox() {
     ${u.length ? `<h3>${t('openUnpaid')}</h3>${u.map((g) => `<div class="gorder"><div class="gcode">#${g.no}</div>
       <div class="grow"><b>${who(g) || '–'}</b> <span class="muted">${tm(g.ts)}</span> <span class="pill">${g.ready ? t('readyLbl') : t('preparingLbl')}</span><div>${items(g.items)}</div></div>
       <div class="gact"><b class="num">${money(g.total)}</b><button class="ok small" data-act="collectGuest" data-id="${g.id}">${t('collect')}</button><button class="danger small" data-act="void" data-id="${g.id}">${t('voidSale')}</button></div></div>`).join('')}` : ''}
+  </div>`;
+}
+
+// ------------------------------------------------------------------ print matrix (admin)
+function pmDraft() {
+  if (!S.pm) S.pm = { matrix: JSON.parse(JSON.stringify(S.settings.printMatrix || {})), customer: S.settings.customerReceipt !== false, drawer: !!S.settings.openDrawer, dirty: false };
+  return S.pm;
+}
+function renderPrintMatrix() {
+  const d = pmDraft();
+  const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
+  const modes = [['', t('pmNone')], ['receipt', t('pmReceipt')], ['voucher', t('pmVoucher')], ['both', t('pmBoth')]];
+  const cell = (cid, col) => {
+    const v = (d.matrix[cid] || {})[col] || '';
+    return `<select class="pmsel ${v ? 'on m-' + v : ''}" data-bind="pmCell" data-cat="${cid}" data-col="${col}">${modes.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  };
+  // plain-language summary of what one order prints
+  const lines = [];
+  if (d.customer) lines.push(`🧾 ${t('pmCustomer').split(' (')[0]} → ${esc(t('pmStation'))}`);
+  for (const col of cols) {
+    const slip = [], vou = [];
+    for (const c of cats()) { const m = (d.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); }
+    if (slip.length) lines.push(`📄 ${t('pmReceipt')} (${esc(slip.join(', '))}) → ${esc(col.name)}`);
+    if (vou.length) lines.push(`🎟️ ${t('pmVoucher')} (${esc(vou.join(', '))}) → ${esc(col.name)}`);
+  }
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🖨️ ${t('printmatrix')}</h2>
+      <span class="row">${d.dirty ? `<span class="pill" style="background:#fff3c4">${t('pmUnsaved')}</span>` : ''}<button class="primary" data-act="pmSave" ${d.dirty ? '' : 'disabled'}>${t('save')}</button></span></div>
+    <p class="muted">${t('pmIntro')}</p>
+    ${!S.printers.length ? `<div class="hint">${t('pmNoPrinters')}</div>` : ''}
+    <label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.6em 0;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmCustomer" ${d.customer ? 'checked' : ''}>${t('pmCustomer')}</label>
+    <label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.2em 0 1em;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmDrawer" ${d.drawer ? 'checked' : ''}>${t('openDrawer')}</label>
+    <div class="pmwrap"><table class="pm"><tr><th>${t('category')}</th>${cols.map((c) => `<th title="${esc(c.hint)}">${esc(c.name)}${c.id === 'station' ? ' ⓘ' : ''}</th>`).join('')}</tr>
+      <tr class="pmall"><td class="muted">${t('pmAll')}</td>${cols.map((c) => `<td><select class="pmsel" data-bind="pmCol" data-col="${c.id}"><option value="">${t('pmAll')}</option>${modes.map(([k, l]) => `<option value="${k || 'none'}">${l}</option>`).join('')}</select></td>`).join('')}</tr>
+      ${cats().map((c) => `<tr><td><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${cols.map((col) => `<td>${cell(c.id, col.id)}</td>`).join('')}</tr>`).join('')}
+    </table></div>
+    <h3>${t('pmSummary')}</h3>
+    <div class="pmsum">${lines.length ? lines.map((l) => `<div>${l}</div>`).join('') : `<div class="muted">${t('pmNothing')}</div>`}</div>
   </div>`;
 }
 
@@ -917,7 +961,7 @@ const ACT = {
   station: () => { S.modal = { kind: 'station' }; render(); },
   saveStation: () => { localStorage.setItem('stationPrinter', document.getElementById('stationSel').value); S.modal = null; render(); },
   reprint: async (d) => {
-    try { const r = await api('POST', `sales/${d.id}/reprint`, { printerId: stationPrinter() || undefined, what: S.settings.ticketMode === 'tickets' ? 'tickets' : 'receipt' }); handlePrint(r.print); if (!r.print.errors.length) toast(t('reprint') + ' ✓'); } catch (e) { fail(e); }
+    try { const r = await api('POST', `sales/${d.id}/reprint`, { printerId: stationPrinter() || undefined, what: S.settings.customerReceipt !== false ? 'receipt' : 'kitchen' }); handlePrint(r.print); if (!r.print.errors.length) toast(t('reprint') + ' ✓'); } catch (e) { fail(e); }
   },
   void: async (d) => {
     const s = S.lastSale?.id === d.id ? S.lastSale : S.rep.sales.find((x) => x.id === d.id);
@@ -937,7 +981,11 @@ const ACT = {
     const { from, to } = rangeTimes();
     try { const r = await api('POST', 'report/print', { from, to, userId: S.rep.userId, printerId: document.getElementById('pickPrinterSel').value }); S.modal = null; render(); handlePrint(r.print); } catch (e) { fail(e); }
   },
-  adminTab: (d) => { S.adminTab = d.v; if (d.v === 'printers') S.bridge = null; render(); },
+  adminTab: (d, el, e) => { if (e) e.preventDefault(); if (S.pm?.dirty && S.adminTab === 'printmatrix' && d.v !== 'printmatrix' && !confirm(t('pmUnsaved') + ' – OK?')) return; S.adminTab = d.v; S.pm = null; if (d.v === 'printers') S.bridge = null; render(); },
+  pmSave: async () => {
+    const d = pmDraft();
+    try { await api('PUT', 'settings', { printMatrix: d.matrix, customerReceipt: d.customer, openDrawer: d.drawer }); S.pm = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }
+  },
   kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
   kdsReady: (d) => markReady(d.id, false),
   loadBridge,
@@ -971,7 +1019,7 @@ const ACT = {
   saveSettings: async () => {
     const v = (k) => document.getElementById('set_' + k);
     const body = { festivalName: v('festivalName').value, language: v('language').value, baseCurrency: v('baseCurrency').value, defaultPrinterId: v('defaultPrinterId').value,
-      ticketMode: v('ticketMode').value, openDrawer: v('openDrawer').checked, timeZone: v('timeZone').value.trim() || 'Europe/Vienna',
+      timeZone: v('timeZone').value.trim() || 'Europe/Vienna',
       guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
     try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },
@@ -1007,6 +1055,10 @@ document.addEventListener('change', async (e) => {
   else if (b === 'repTo') { S.rep.to = el.value; loadReport(); }
   else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }
   else if (b === 'qrUrl') { S.qr.url = el.value; render(); }
+  else if (b === 'pmCell') { const d = pmDraft(); const row = (d.matrix[el.dataset.cat] = d.matrix[el.dataset.cat] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; d.dirty = true; render(); }
+  else if (b === 'pmCol') { if (!el.value) return; const d = pmDraft(); for (const c of cats()) { const row = (d.matrix[c.id] = d.matrix[c.id] || {}); if (el.value === 'none') delete row[el.dataset.col]; else row[el.dataset.col] = el.value; } d.dirty = true; render(); }
+  else if (b === 'pmCustomer') { const d = pmDraft(); d.customer = el.checked; d.dirty = true; render(); }
+  else if (b === 'pmDrawer') { const d = pmDraft(); d.drawer = el.checked; d.dirty = true; render(); }
   else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
   else if (b === 'qrTo') { S.qr.to = el.value; render(); }
   else if (b === 'qrGeneral') { S.qr.general = el.checked; render(); }

@@ -86,6 +86,14 @@ function migrate() {
   if (!db.settings.bridgeKey) db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url');
   for (const p of db.printers) if (!p.via) p.via = 'direct';
   if (!db.settings.timeZone) db.settings.timeZone = 'Europe/Vienna';
+  if (!db.settings.printMatrix || typeof db.settings.printMatrix !== 'object') {
+    // convert the old setting ("what gets printed" + printer per category) into the print matrix
+    const tm = db.settings.ticketMode || 'receipt';
+    db.settings.customerReceipt = tm !== 'tickets';
+    db.settings.printMatrix = {};
+    if (tm !== 'receipt') for (const c of db.categories) db.settings.printMatrix[c.id] = { [c.printerId || 'station']: 'voucher' };
+  }
+  if (db.settings.customerReceipt === undefined) db.settings.customerReceipt = true;
   const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '' };
   for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
 }
@@ -217,6 +225,22 @@ function receiptDoc(sale) {
   d.push({ t: 'cut' });
   return d;
 }
+// order slip: one slip per printer and order with all items of the categories set to "Bon"
+function orderSlipDoc(sale, items, printerName) {
+  const d = [
+    { t: 'text', s: printerName, align: 'center' },
+    { t: 'text', s: `Nr. ${sale.no}`, align: 'center', bold: true, big: true },
+    { t: 'lr', l: sale.userName, r: localTime(sale.ts) },
+  ];
+  if (sale.table || sale.guestName) d.push({ t: 'text', s: [sale.table && `Tisch ${sale.table}`, sale.guestName].filter(Boolean).join(' · '), bold: true, big: !!sale.table });
+  if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
+  d.push({ t: 'line' });
+  for (const it of items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), bold: true });
+  if (items.length > 1) { d.push({ t: 'line' }); d.push({ t: 'lr', l: 'Summe', r: fmt(items.reduce((a, i) => a + i.price * i.qty, 0)) }); }
+  if (sale.unpaid) d.push({ t: 'text', s: '*** NOCH NICHT BEZAHLT ***', align: 'center', bold: true });
+  d.push({ t: 'cut' });
+  return d;
+}
 function ticketDocs(sale, items) {
   const docs = [];
   for (const it of items) {
@@ -325,28 +349,46 @@ function mergeResults(results) {
   return out;
 }
 
-// what: 'auto' (new sale, follows settings) | 'receipt' | 'tickets' (reprints)
+// Print matrix: settings.printMatrix[categoryId][printerId | 'station'] = 'receipt' | 'voucher' | 'both'
+//   'station' = the printer of the register device that made the sale
+//   receipt → one order slip per printer listing the items · voucher → one slip per item unit
+// settings.customerReceipt → full customer receipt (with prices, given, change) at the register printer.
+// what: 'auto' (new sale) | 'receipt' (customer receipt only) | 'kitchen' (matrix only)
+function matrixJobs(sale, station) {
+  const per = new Map(); // printerId -> { slip: Set(item index), vouchers: Set(item index) }
+  const matrix = db.settings.printMatrix || {};
+  sale.items.forEach((it, idx) => {
+    if (it.price < 0 || it.qty <= 0) return; // nothing to prepare for deposit returns
+    for (const [col, mode] of Object.entries(matrix[it.categoryId] || {})) {
+      if (!mode) continue;
+      const pid = col === 'station' ? station : col;
+      if (!pid || !db.printers.some((p) => p.id === pid)) continue;
+      if (!per.has(pid)) per.set(pid, { slip: new Set(), vouchers: new Set() });
+      const e = per.get(pid);
+      if (mode === 'receipt' || mode === 'both') e.slip.add(idx);
+      if (mode === 'voucher' || mode === 'both') e.vouchers.add(idx);
+    }
+  });
+  const out = new Map();
+  for (const [pid, e] of per) {
+    const name = db.printers.find((p) => p.id === pid)?.name || '';
+    const docs = [];
+    if (e.slip.size) docs.push(orderSlipDoc(sale, [...e.slip].map((i) => sale.items[i]), name));
+    docs.push(...ticketDocs(sale, [...e.vouchers].map((i) => sale.items[i])));
+    out.set(pid, docs);
+  }
+  return out;
+}
 async function printSale(sale, stationPrinterId, what = 'auto') {
   const s = db.settings;
-  const receiptPrinter = stationPrinterId || s.defaultPrinterId;
+  const station = stationPrinterId || s.defaultPrinterId;
   const isNew = what === 'auto';
-  const wantReceipt = what === 'receipt' || (isNew && (s.ticketMode === 'receipt' || s.ticketMode === 'both'));
-  const wantTickets = what === 'tickets' || (isNew && (s.ticketMode === 'tickets' || s.ticketMode === 'both'));
-  const jobs = [];
-  if (wantReceipt) jobs.push(printDocs(receiptPrinter, [receiptDoc(sale)], { drawer: isNew && s.openDrawer }));
-  if (wantTickets) {
-    // route item tickets to the category printer (e.g. kitchen / bar), else to the station printer
-    const groups = new Map();
-    for (const it of sale.items) {
-      if (it.price < 0) continue; // no voucher for deposit returns
-      const c = db.categories.find((x) => x.id === it.categoryId);
-      const pid = (c && c.printerId) || receiptPrinter;
-      if (!groups.has(pid)) groups.set(pid, []);
-      groups.get(pid).push(it);
-    }
-    for (const [pid, items] of groups) jobs.push(printDocs(pid, ticketDocs(sale, items), { drawer: isNew && s.openDrawer && !wantReceipt && pid === receiptPrinter }));
-  }
-  return mergeResults(await Promise.all(jobs));
+  const jobs = new Map();
+  const add = (pid, docs) => { if (pid && docs.length) jobs.set(pid, [...(jobs.get(pid) || []), ...docs]); };
+  if (what === 'receipt' || (isNew && s.customerReceipt !== false)) add(station, [receiptDoc(sale)]);
+  if (what === 'kitchen' || isNew) for (const [pid, docs] of matrixJobs(sale, station)) add(pid, docs);
+  const results = await Promise.all([...jobs].map(([pid, docs]) => printDocs(pid, docs, { drawer: isNew && s.openDrawer && pid === station })));
+  return mergeResults(results);
 }
 
 // ---------------------------------------------------------------- reports
@@ -475,7 +517,7 @@ async function guestApi(req, res, parts, q) {
       const sale = { id: uid(), no: ++db.seq, ts: go.ts, userId: 'guest', userName: 'Gast', items, total: go.total, currency: base().code, rate: 1, paid: null, change: null,
         voided: false, note: go.note, done: {}, table: go.table, guestName: go.name, source: 'guest', unpaid: true };
       db.sales.push(sale); go.status = 'paid'; go.saleId = sale.id;
-      if (s.ticketMode !== 'receipt') printSale(sale, '', 'tickets').then((r) => r.errors.forEach((e) => console.error('Print:', e)));
+      printSale(sale, '', 'kitchen').then((r) => r.errors.forEach((e) => console.error('Print:', e))); // kitchen slips per print matrix
       broadcast('order', { id: sale.id });
     }
     save(); broadcast('guest');
@@ -745,7 +787,7 @@ async function api(req, res, url) {
     if (method === 'POST' && parts[2] === 'reprint') {
       if (!isAdmin && sale.userId !== me.id) throw new HttpError(403, 'Forbidden');
       const b = await readBody(req);
-      const print = await printSale(sale, b.printerId, b.what === 'tickets' ? 'tickets' : 'receipt');
+      const print = await printSale(sale, b.printerId, b.what === 'kitchen' || b.what === 'tickets' ? 'kitchen' : 'receipt');
       return send(res, 200, { print });
     }
   }
@@ -845,7 +887,16 @@ async function api(req, res, url) {
       if (b.baseCurrency !== s.baseCurrency && db.sales.length) throw new HttpError(400, 'Base currency can only be changed while there are no sales');
       s.baseCurrency = b.baseCurrency;
     }
-    if (['receipt', 'tickets', 'both'].includes(b.ticketMode)) s.ticketMode = b.ticketMode;
+    if (b.customerReceipt !== undefined) s.customerReceipt = !!b.customerReceipt;
+    if (b.printMatrix !== undefined) {
+      const m = {};
+      const cols = new Set(['station', ...db.printers.map((p) => p.id)]);
+      for (const c of db.categories) {
+        const row = (b.printMatrix || {})[c.id] || {};
+        for (const [col, mode] of Object.entries(row)) if (cols.has(col) && ['receipt', 'voucher', 'both'].includes(mode)) (m[c.id] = m[c.id] || {})[col] = mode;
+      }
+      s.printMatrix = m;
+    }
     if (b.defaultPrinterId !== undefined) s.defaultPrinterId = str(b.defaultPrinterId);
     if (b.openDrawer !== undefined) s.openDrawer = !!b.openDrawer;
     if (['de', 'en'].includes(b.language)) s.language = b.language;
@@ -918,7 +969,9 @@ async function api(req, res, url) {
       if (name === 'printers') {
         if (db.settings.defaultPrinterId === item.id) db.settings.defaultPrinterId = '';
         for (const c of db.categories) if (c.printerId === item.id) c.printerId = '';
+        for (const row of Object.values(db.settings.printMatrix || {})) delete row[item.id];
       }
+      if (name === 'categories' && db.settings.printMatrix) delete db.settings.printMatrix[item.id];
       list.splice(idx, 1); save(); broadcast('config'); // sales keep a copy of names, so reports stay complete
       return send(res, 200, { ok: true });
     }

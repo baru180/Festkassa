@@ -230,3 +230,16 @@ details.bridge summary { cursor: pointer; display: flex; gap: .6em; align-items:
   .change { font-size: 1.3em; padding: .35em; }
   .modal .actions { margin-top: .6em; }
 }
+
+/* print matrix */
+.pmwrap { overflow-x: auto; }
+table.pm th { text-transform: none; font-size: .85em; color: var(--ink); text-align: center; white-space: nowrap; }
+table.pm th:first-child, table.pm td:first-child { text-align: left; white-space: nowrap; }
+table.pm td { text-align: center; padding: .35em .4em; }
+table.pm tr.pmall td { background: #faf6f0; }
+.pmsel { width: auto; min-width: 8.5em; padding: .35em .4em; font-size: .92em; }
+.pmsel.on { font-weight: 700; border-color: var(--brand-2); }
+.pmsel.m-receipt { background: #fff4e6; }
+.pmsel.m-voucher { background: #e8f5ec; }
+.pmsel.m-both { background: #fde7d6; }
+.pmsum { display: grid; gap: .35em; background: #faf6f0; border-radius: 10px; padding: .7em .9em; }
