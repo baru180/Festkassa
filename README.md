@@ -37,7 +37,12 @@ Under **Verwaltung → Drucker → + Neu**, add each printer. Then use **Testdru
 
 - **Zeichensatz:** keep *CP858* (prints € and umlauts on Epson). If umlauts come out wrong, try CP850 or CP437, or ASCII as a last resort.
 - **Each cash desk picks its own printer:** tap the 🖨️ button above the cart on that device. The choice is saved on that device only.
-- **Item vouchers / kitchen tickets:** under *Einstellungen → Was wird gedruckt?* choose *Einzelbons* (one slip per item, handed over at the food counter) or *Kassenbon und Einzelbons*. Under *Kategorien* you can send a category to its own printer, for example *Essen* to the kitchen and *Bier & Wein* to the bar.
+- **Druck-Matrix (who prints what):** under *Verwaltung → Druck-Matrix*, choose for every category and printer:
+  - **Bon:** one slip per order listing all items of those categories, for example for the kitchen or the bar.
+  - **Einzelbons:** one slip per item, handed out to collect the food or drink.
+  - **Bon + Einzelbons:** both.
+
+  The column **Drucker der Kassa** means whichever printer the selling register device uses. The checkbox **Kassenbon für den Gast** switches the full receipt with prices and change on or off. Below the table you'll see in plain words what gets printed for each order.
 - **Cash drawer:** tick *Kassenlade öffnen* on the printer and in the settings (the drawer must be plugged into the printer).
 
 ## 3. Selling
