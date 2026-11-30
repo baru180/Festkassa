@@ -53,6 +53,13 @@ const I18N = {
     printmatrix: 'Druck-Matrix', pmIntro: 'Lege fest, welche Kategorie auf welchem Drucker was druckt. „Bon“ = ein Zettel pro Bestellung mit allen Artikeln dieser Kategorien (z. B. für Küche oder Schank). „Einzelbons“ = ein Zettel pro Artikel (z. B. zum Abholen an der Ausgabe).',
     pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
+    stock: 'Lagerstand', stockPh: 'leer = unbegrenzt', unlimited: 'unbegrenzt', soldOut: 'ausverkauft', left: 'noch', lowStockSetting: 'Warnung an den Kassen, wenn Lagerstand unter',
+    lowWarn: 'Nur noch', soldOutWarn: 'ist ausverkauft', notEnough: 'Nicht mehr verfügbar', exportJson: 'Export (Sicherung)', exportCsv2: 'Export (Excel/CSV)', importBtn: 'Import',
+    importTitle: 'Produkte importieren', importFile: 'Datei (.json aus dem Export oder .csv/Excel)', importMode: 'Wie importieren?',
+    modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
+    preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
+    imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
+    restock: 'Lagerstand ändern',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
@@ -109,6 +116,13 @@ const I18N = {
     printmatrix: 'Print matrix', pmIntro: 'Choose which category prints what on which printer. “Slip” = one slip per order listing all items of these categories (e.g. for kitchen or bar). “Vouchers” = one slip per item (e.g. to collect at the counter).',
     pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
+    stock: 'On stock', stockPh: 'empty = unlimited', unlimited: 'unlimited', soldOut: 'sold out', left: 'left', lowStockSetting: 'Warn the registers when stock falls below',
+    lowWarn: 'Only', soldOutWarn: 'is sold out', notEnough: 'No more available', exportJson: 'Export (backup)', exportCsv2: 'Export (Excel/CSV)', importBtn: 'Import',
+    importTitle: 'Import products', importFile: 'File (.json from the export or .csv/Excel)', importMode: 'How to import?',
+    modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
+    preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
+    imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
+    restock: 'Change stock',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
@@ -306,8 +320,10 @@ function renderPos() {
       </div>
       <div class="grid">${shown.map((p) => {
         const q = qtyOf(p.id);
-        return `<button class="prod ${p.price < 0 ? 'neg' : ''}" style="--c:${esc(catById(p.categoryId)?.color || '#475569')}" data-act="addProd" data-id="${p.id}">
-          <span>${esc(p.name)}</span><span class="price">${money(p.price)}</span>${q ? `<span class="badge">${q}</span>` : ''}</button>`;
+        const st = stockOf(p), out = st !== null && st <= 0, low = st !== null && !out && st < lowLimit();
+        return `<button class="prod ${p.price < 0 ? 'neg' : ''} ${out ? 'soldout' : ''} ${low ? 'low' : ''}" style="--c:${esc(catById(p.categoryId)?.color || '#475569')}" ${out ? 'disabled aria-disabled="true"' : `data-act="addProd" data-id="${p.id}"`}>
+          <span>${esc(p.name)}</span><span class="price">${money(p.price)}</span>${q ? `<span class="badge">${q}</span>` : ''}
+          ${out ? `<span class="stocktag out">${t('soldOut')}</span>` : st !== null ? `<span class="stocktag ${low ? 'low' : ''}">${t('left')} ${st}</span>` : ''}</button>`;
       }).join('')}</div>
     </div>
     <div class="cart">
@@ -336,8 +352,12 @@ function printerName(id) {
   if (!id) return t('noPrinter');
   return S.printers.find((p) => p.id === id)?.name || t('noPrinter');
 }
+const stockOf = (p) => (p && p.stock !== null && p.stock !== undefined ? p.stock : null);
+const lowLimit = () => S.settings.lowStock ?? 5;
 function addToCart(id, d = 1) {
   const l = S.cart.find((x) => x.productId === id);
+  const st = stockOf(prodById(id));
+  if (d > 0 && st !== null && (l ? l.qty : 0) + d > st) { toast(st <= 0 ? `${prodById(id).name} ${t('soldOutWarn')}` : `${t('lowWarn')} ${st} × ${prodById(id).name}`, true); return; }
   if (l) { l.qty += d; if (l.qty <= 0) S.cart = S.cart.filter((x) => x !== l); }
   else if (d > 0) S.cart.push({ productId: id, qty: d });
   render();
@@ -504,13 +524,16 @@ const SCHEMAS = {
       { k: 'name', l: t('name'), type: 'text', full: true },
       { k: 'categoryId', l: t('category'), type: 'select', opts: cats().map((c) => [c.id, c.name]) },
       { k: 'price', l: `${t('price')} (${baseCur().symbol})`, type: 'money' },
+      { k: 'stock', l: t('stock'), type: 'stock', ph: t('stockPh') },
       { k: 'sort', l: t('sort'), type: 'number' },
       { k: 'active', l: t('active'), type: 'check' },
     ],
     cols: [[t('name'), (p) => esc(p.name)], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
-      [t('price'), (p) => `<span class="num">${money(p.price)}</span>`], [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
+      [t('price'), (p) => `<span class="num">${money(p.price)}</span>`],
+      [t('stock'), (p) => { const st = stockOf(p); return `<input class="stockin ${st === 0 ? 'out' : st !== null && st < lowLimit() ? 'low' : ''}" inputmode="numeric" data-bind="stockInline" data-id="${p.id}" value="${st === null ? '' : st}" placeholder="∞" title="${t('restock')} (${t('stockPh')})">`; }],
+      [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
     sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort,
-    blank: () => ({ name: '', categoryId: S.cat || cats()[0]?.id || '', price: 0, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
+    blank: () => ({ name: '', categoryId: S.cat || cats()[0]?.id || '', price: 0, stock: null, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
   },
   categories: {
     key: 'id',
@@ -583,7 +606,9 @@ function renderAdmin() {
   else {
     const sc = SCHEMAS[tab];
     const list = [...S[tab]].sort(sc.sort);
-    body = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t(tab)}</h2><button class="primary" data-act="editNew">+ ${t('add')}</button></div>
+    body = `<div class="card"><div class="row" style="justify-content:space-between"><h2>${t(tab)}</h2><span class="row">
+      ${tab === 'products' ? `<button class="small" data-act="prodExport" data-f="json">⬇ ${t('exportJson')}</button><button class="small" data-act="prodExport" data-f="csv">⬇ ${t('exportCsv2')}</button><button class="small" data-act="prodImport">⬆ ${t('importBtn')}</button>` : ''}
+      <button class="primary" data-act="editNew">+ ${t('add')}</button></span></div>
       ${sc.hint ? `<div class="hint">${esc(sc.hint())}</div>` : ''}${tab === 'printers' ? renderBridgePanel() : ''}
       <table><tr>${sc.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr>
       ${list.map((it) => `<tr>${sc.cols.map((c) => `<td>${c[1](it)}</td>`).join('')}<td class="num">${sc.extraActions ? sc.extraActions(it) : ''}
@@ -601,6 +626,7 @@ function renderSettings() {
     <div><label>${t('language')}</label>${sel('language', [['de', 'Deutsch'], ['en', 'English']])}</div>
     <div><label>${t('baseCurrency')}</label>${sel('baseCurrency', S.currencies.map((c) => [c.code, c.code]))}</div>
     <div><label>${t('defaultPrinter')}</label>${sel('defaultPrinterId', popts)}</div>
+    <div><label>${t('lowStockSetting')}</label><input id="set_lowStock" inputmode="numeric" value="${esc(s.lowStock ?? 5)}"></div>
     <div><label>${t('timeZone')}</label><input id="set_timeZone" value="${esc(s.timeZone || 'Europe/Vienna')}" placeholder="Europe/Vienna"></div>
     <div class="full muted">🖨️ ${t('ticketMode')} → <a href="#" data-act="adminTab" data-v="printmatrix">${t('printmatrix')}</a></div>
     <div><label>${t('receiptHeader')}</label><textarea id="set_receiptHeader" rows="3">${esc(s.receiptHeader)}</textarea></div>
@@ -640,6 +666,7 @@ function renderEdit(m) {
     if (f.type === 'money') return `<input ${common} inputmode="decimal" value="${esc(centsToInput(v || 0))}">`;
     if (f.type === 'color') return `<input type="color" ${common} value="${esc(v)}">`;
     if (f.type === 'pin') return `<input type="password" inputmode="numeric" autocomplete="new-password" ${common} value="">`;
+    if (f.type === 'stock') return `<input inputmode="numeric" ${common} value="${v === null || v === undefined ? '' : esc(v)}">`;
     if (f.type === 'number' || f.type === 'decimal') return `<input inputmode="decimal" ${common} value="${esc(v)}">`;
     return `<input ${common} value="${esc(v)}">`;
   };
@@ -653,6 +680,7 @@ function readEditForm() {
     const el = document.querySelector(`[data-field="${f.k}"]`); if (!el) continue;
     if (f.type === 'check') m.item[f.k] = el.checked;
     else if (f.type === 'money') { const n = parseMoney(el.value); m.item[f.k] = Number.isFinite(n) ? unitsToCents(n) : NaN; }
+    else if (f.type === 'stock') m.item[f.k] = el.value.trim() === '' ? null : Math.max(0, Math.round(Number(el.value.replace(',', '.'))) || 0);
     else if (f.type === 'number') m.item[f.k] = el.value === '' ? 0 : Number(el.value);
     else if (f.type === 'decimal') m.item[f.k] = parseMoney(el.value);
     else m.item[f.k] = el.value;
@@ -685,6 +713,24 @@ function renderModal() {
     inner = `<div class="modal"><h2>${t('printReport')}</h2>
       <select id="pickPrinterSel">${S.printers.map((p) => `<option value="${p.id}" ${(stationPrinter() || S.settings.defaultPrinterId) === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="doPrintReport">${t('print')}</button></div></div>`;
+  } else if (m.kind === 'import') {
+    const pv = m.preview;
+    const list = (arr, max = 12) => arr.length ? `<span class="muted"> – ${arr.slice(0, max).map(esc).join(', ')}${arr.length > max ? ' …' : ''}</span>` : '';
+    inner = `<div class="modal wide"><h2>⬆ ${t('importTitle')}</h2>
+      <label>${t('importFile')}</label><input type="file" id="importFile" accept=".json,.csv,.txt,text/csv,application/json">
+      ${m.filename ? `<div class="muted" style="margin-top:.3em">📄 ${esc(m.filename)}</div>` : ''}
+      <p class="muted" style="font-size:.88em">${t('csvHint')}</p>
+      <label>${t('importMode')}</label>
+      <label class="row" style="flex-wrap:nowrap;align-items:flex-start;color:var(--ink);font-size:1em"><input type="radio" name="impMode" value="merge" data-bind="impMode" ${m.mode === 'merge' ? 'checked' : ''}>${t('modeMerge')}</label>
+      <label class="row" style="flex-wrap:nowrap;align-items:flex-start;color:var(--ink);font-size:1em"><input type="radio" name="impMode" value="replace" data-bind="impMode" ${m.mode === 'replace' ? 'checked' : ''}>${t('modeReplace')}</label>
+      ${pv ? `<div class="pmsum" style="margin-top:.8em"><b>${t('preview')}</b>
+        <div>➕ ${pv.counts.new} ${t('impNew')}${list(pv.newProducts)}</div>
+        <div>✏️ ${pv.counts.updated} ${t('impUpd')}${list(pv.updated)}</div>
+        <div>＝ ${pv.counts.unchanged} ${t('impSame')}</div>
+        ${pv.counts.removed ? `<div style="color:var(--bad)">🗑 ${pv.counts.removed} ${t('impDel')}${list(pv.removed)}</div>` : ''}
+        ${pv.counts.newCategories ? `<div>🏷 ${pv.counts.newCategories} ${t('impCats')}${list(pv.newCategories)}</div>` : ''}
+        ${pv.counts.skipped ? `<div>⚠️ ${pv.counts.skipped} ${t('impSkip')}${list(pv.skipped)}</div>` : ''}</div>` : ''}
+      <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="importRun" ${pv ? '' : 'disabled'}>${t('doImport')}</button></div></div>`;
   } else if (m.kind === 'myPin') {
     inner = `<div class="modal"><h2>${t('changePin')}</h2><div class="form">
       <div><label>${t('oldPin')}</label><input type="password" inputmode="numeric" id="oldPin" autofocus></div>
@@ -722,6 +768,14 @@ function renderGuestInbox() {
       <div class="grow"><b>${who(g) || '–'}</b> <span class="muted">${tm(g.ts)}</span> <span class="pill">${g.ready ? t('readyLbl') : t('preparingLbl')}</span><div>${items(g.items)}</div></div>
       <div class="gact"><b class="num">${money(g.total)}</b><button class="ok small" data-act="collectGuest" data-id="${g.id}">${t('collect')}</button><button class="danger small" data-act="void" data-id="${g.id}">${t('voidSale')}</button></div></div>`).join('')}` : ''}
   </div>`;
+}
+
+// ------------------------------------------------------------------ product import preview
+async function importPreview() {
+  const m = S.modal; if (!m || m.kind !== 'import' || !m.content) { render(); return; }
+  try { m.preview = await api('POST', 'products-import', { content: m.content, filename: m.filename, mode: m.mode, dryRun: true }); }
+  catch (e) { m.preview = null; fail(e); }
+  render();
 }
 
 // ------------------------------------------------------------------ print matrix (admin)
@@ -905,6 +959,16 @@ function connectLive() {
   es.addEventListener('order', onOrders);
   es.addEventListener('change', onOrders);
   es.addEventListener('guest', () => loadGuests(true));
+  es.addEventListener('stock', (ev) => {
+    let d; try { d = JSON.parse(ev.data); } catch { return; }
+    for (const c of d.changes) {
+      const p = prodById(c.id); if (p) p.stock = c.stock;
+      if (d.silent || !S.me || S.me.role === 'kitchen' || c.stock === null) continue;
+      if (c.stock <= 0) toast(`⛔ ${c.name} ${t('soldOutWarn')}`, true);
+      else if (c.stock < (d.low ?? lowLimit())) toast(`⚠️ ${t('lowWarn')} ${c.stock} × ${c.name}`, true);
+    }
+    if (!S.modal && (S.view === 'pos' || (S.view === 'admin' && S.adminTab === 'products' && !document.activeElement?.dataset?.bind))) render();
+  });
   es.addEventListener('printerror', (ev) => { if (S.me && S.me.role !== 'kitchen') { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
   es.addEventListener('config', async () => {
     if (S.view === 'kitchen' || S.view === 'pos') {
@@ -982,6 +1046,22 @@ const ACT = {
     try { const r = await api('POST', 'report/print', { from, to, userId: S.rep.userId, printerId: document.getElementById('pickPrinterSel').value }); S.modal = null; render(); handlePrint(r.print); } catch (e) { fail(e); }
   },
   adminTab: (d, el, e) => { if (e) e.preventDefault(); if (S.pm?.dirty && S.adminTab === 'printmatrix' && d.v !== 'printmatrix' && !confirm(t('pmUnsaved') + ' – OK?')) return; S.adminTab = d.v; S.pm = null; if (d.v === 'printers') S.bridge = null; render(); },
+  prodExport: async (d) => {
+    try {
+      const blob = await api('GET', `products-export?format=${d.f}`);
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([JSON.stringify(blob, null, 2)], { type: 'application/json' }));
+      a.download = `produkte-${new Date().toISOString().slice(0, 10)}.${d.f}`; document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { fail(e); }
+  },
+  prodImport: () => { S.modal = { kind: 'import', mode: 'merge' }; render(); },
+  importRun: async () => {
+    const m = S.modal; if (!m?.content) return;
+    if (m.mode === 'replace' && m.preview?.counts.removed && !confirm(`${m.preview.counts.removed} ${t('impDel')}?`)) return;
+    try {
+      const r = await api('POST', 'products-import', { content: m.content, filename: m.filename, mode: m.mode });
+      S.modal = null; toast(`${t('imported')}: ${r.counts.new} ${t('impNew')}, ${r.counts.updated} ${t('impUpd')}${r.counts.removed ? `, ${r.counts.removed} ${t('impDel')}` : ''}`); await boot();
+    } catch (e) { fail(e); }
+  },
   pmSave: async () => {
     const d = pmDraft();
     try { await api('PUT', 'settings', { printMatrix: d.matrix, customerReceipt: d.customer, openDrawer: d.drawer }); S.pm = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }
@@ -1019,7 +1099,7 @@ const ACT = {
   saveSettings: async () => {
     const v = (k) => document.getElementById('set_' + k);
     const body = { festivalName: v('festivalName').value, language: v('language').value, baseCurrency: v('baseCurrency').value, defaultPrinterId: v('defaultPrinterId').value,
-      timeZone: v('timeZone').value.trim() || 'Europe/Vienna',
+      timeZone: v('timeZone').value.trim() || 'Europe/Vienna', lowStock: Number(v('lowStock').value) || 0,
       guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
     try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },
@@ -1055,6 +1135,19 @@ document.addEventListener('change', async (e) => {
   else if (b === 'repTo') { S.rep.to = el.value; loadReport(); }
   else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }
   else if (b === 'qrUrl') { S.qr.url = el.value; render(); }
+  else if (b === 'stockInline') {
+    const v = el.value.trim();
+    try { const r = await api('POST', `products/${el.dataset.id}/stock`, { stock: v === '' ? null : Math.max(0, Math.round(Number(v.replace(',', '.'))) || 0) }); const p = prodById(el.dataset.id); if (p) p.stock = r.product.stock; toast(t('saved')); render(); } catch (e) { fail(e); }
+  }
+  else if (b === 'impMode') { S.modal.mode = el.value; importPreview(); }
+  else if (el.id === 'importFile' && el.files[0]) {
+    const f = el.files[0];
+    S.modal.filename = f.name;
+    const buf = await f.arrayBuffer();
+    let text = new TextDecoder('utf-8').decode(buf);
+    if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(buf); // Excel on Windows saves CSV as ANSI
+    S.modal.content = text; importPreview();
+  }
   else if (b === 'pmCell') { const d = pmDraft(); const row = (d.matrix[el.dataset.cat] = d.matrix[el.dataset.cat] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; d.dirty = true; render(); }
   else if (b === 'pmCol') { if (!el.value) return; const d = pmDraft(); for (const c of cats()) { const row = (d.matrix[c.id] = d.matrix[c.id] || {}); if (el.value === 'none') delete row[el.dataset.col]; else row[el.dataset.col] = el.value; } d.dirty = true; render(); }
   else if (b === 'pmCustomer') { const d = pmDraft(); d.customer = el.checked; d.dirty = true; render(); }

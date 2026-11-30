@@ -243,3 +243,16 @@ table.pm tr.pmall td { background: #faf6f0; }
 .pmsel.m-voucher { background: #e8f5ec; }
 .pmsel.m-both { background: #fde7d6; }
 .pmsum { display: grid; gap: .35em; background: #faf6f0; border-radius: 10px; padding: .7em .9em; }
+
+/* stock */
+.prod .stocktag { position: absolute; left: .55em; top: -.6em; font-size: .72em; font-weight: 700; padding: .12em .5em; border-radius: 999px; background: #efe6da; color: var(--muted); }
+.prod .stocktag.low { background: #fde68a; color: #92400e; }
+.prod.low { box-shadow: 0 0 0 2px #f59e0b, var(--shadow); }
+.prod.soldout { opacity: .45; filter: grayscale(1); cursor: not-allowed; }
+.prod.soldout .stocktag.out { background: #6b7280; color: #fff; }
+.prod:disabled:active { transform: none; }
+input.stockin { width: 5.5em; text-align: right; padding: .3em .45em; }
+input.stockin.low { background: #fef3c7; border-color: #f59e0b; }
+input.stockin.out { background: #fee2e2; border-color: #dc2626; }
+.grid { padding-top: .75em; }
+input[type=radio] { width: auto; transform: scale(1.25); margin: .2em .6em 0 .1em; flex-shrink: 0; }
