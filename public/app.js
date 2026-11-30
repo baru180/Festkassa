@@ -49,7 +49,7 @@ const I18N = {
     qrUrl: 'Adresse in den QR-Codes', tablesFrom: 'Tisch von', tablesTo: 'bis', generalCard: 'Zusätzlich eine Karte ohne Tischnummer (Speisekarte / Plakat)',
     printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
     guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
-    via: 'Wer druckt?', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
+    timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
     confirmNewKey: 'Neuen Schlüssel erzeugen? Die laufende Druck-Brücke muss dann mit dem neuen Schlüssel neu gestartet werden.', bridgeCmd: 'Oder im Terminal', waiting: 'wartend', copy: 'Kopieren', copied: 'Kopiert',
@@ -101,7 +101,7 @@ const I18N = {
     qrUrl: 'Address in the QR codes', tablesFrom: 'Tables from', tablesTo: 'to', generalCard: 'Also one card without a table number (menu / poster)',
     printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
     guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
-    via: 'Who prints?', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
+    timeZone: 'Time zone (receipts & reports)', via: 'Who prints?', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
     confirmNewKey: 'Generate a new key? The running print bridge must then be restarted with the new key.', bridgeCmd: 'Or in a terminal', waiting: 'waiting', copy: 'Copy', copied: 'Copied',
@@ -440,6 +440,7 @@ function renderReports() {
       ${isAdmin ? `<select data-bind="repUser" style="width:auto"><option value="">${t('allUsers')}</option>${S.users.map((u) => `<option value="${u.id}" ${r.userId === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>` : ''}
       <button data-act="loadReport">↻ ${t('refresh')}</button>
       <span style="flex:1"></span>
+      <button data-act="pdf">📄 PDF</button>
       <button data-act="csv">⬇ ${t('exportCsv')}</button>
       <button data-act="printReport">🖨️ ${t('printReport')}</button>
       <button data-act="printPage">${t('printPage')}</button>
@@ -466,6 +467,17 @@ function renderReports() {
       <td class="num"><b>${money(s.total)}</b>${s.unpaid ? ` <span class="pill" style="color:#b91c1c">${t('unpaidLbl')}</span>` : ''}${s.table ? `<div class="muted">${t('tableShort')} ${esc(s.table)}</div>` : ''}${s.currency !== baseCur().code ? `<div class="muted">${esc(s.currency)}</div>` : ''}</td>
       <td class="num noprint"><button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> <button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button></td></tr>`))}</div>
   </div>`;
+}
+async function downloadPdf() {
+  const { from, to } = rangeTimes();
+  try {
+    toast('📄 …');
+    const blob = await api('GET', `report/pdf?from=${from}&to=${to}&lang=${LANG}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`);
+    const file = `bericht-${new Date().toISOString().slice(0, 10)}.pdf`;
+    const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { fail(e); }
 }
 async function downloadCsv() {
   const { from, to } = rangeTimes();
@@ -581,6 +593,7 @@ function renderSettings() {
     <div><label>${t('language')}</label>${sel('language', [['de', 'Deutsch'], ['en', 'English']])}</div>
     <div><label>${t('baseCurrency')}</label>${sel('baseCurrency', S.currencies.map((c) => [c.code, c.code]))}</div>
     <div><label>${t('defaultPrinter')}</label>${sel('defaultPrinterId', popts)}</div>
+    <div><label>${t('timeZone')}</label><input id="set_timeZone" value="${esc(s.timeZone || 'Europe/Vienna')}" placeholder="Europe/Vienna"></div>
     <div class="full"><label>${t('ticketMode')}</label>${sel('ticketMode', [['receipt', t('modeReceipt')], ['tickets', t('modeTickets')], ['both', t('modeBoth')]])}</div>
     <div class="full"><label><input type="checkbox" id="set_openDrawer" ${s.openDrawer ? 'checked' : ''}>${t('openDrawer')}</label></div>
     <div><label>${t('receiptHeader')}</label><textarea id="set_receiptHeader" rows="3">${esc(s.receiptHeader)}</textarea></div>
@@ -917,6 +930,7 @@ const ACT = {
   },
   loadReport,
   csv: downloadCsv,
+  pdf: downloadPdf,
   printPage: () => window.print(),
   printReport: () => { if (!S.printers.length) return toast(t('noPrinter'), true); S.modal = { kind: 'pickPrinter' }; render(); },
   doPrintReport: async () => {
@@ -957,7 +971,7 @@ const ACT = {
   saveSettings: async () => {
     const v = (k) => document.getElementById('set_' + k);
     const body = { festivalName: v('festivalName').value, language: v('language').value, baseCurrency: v('baseCurrency').value, defaultPrinterId: v('defaultPrinterId').value,
-      ticketMode: v('ticketMode').value, openDrawer: v('openDrawer').checked,
+      ticketMode: v('ticketMode').value, openDrawer: v('openDrawer').checked, timeZone: v('timeZone').value.trim() || 'Europe/Vienna',
       guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
     try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },

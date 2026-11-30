@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY server.js package.json ./
+COPY lib ./lib
 COPY public ./public
 RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production PORT=8080 DATA_DIR=/data TRUST_PROXY=1
