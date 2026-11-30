@@ -94,6 +94,8 @@ function migrate() {
     if (tm !== 'receipt') for (const c of db.categories) db.settings.printMatrix[c.id] = { [c.printerId || 'station']: 'voucher' };
   }
   if (db.settings.customerReceipt === undefined) db.settings.customerReceipt = true;
+  if (db.settings.lowStock === undefined) db.settings.lowStock = 5;
+  for (const p of db.products) if (p.stock === undefined) p.stock = null; // null = not counted
   const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '' };
   for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
 }
@@ -457,6 +459,28 @@ function buildItems(lines, guestOnly) {
   }
   return items;
 }
+// ---------------------------------------------------------------- stock (null = not counted)
+const tracked = (p) => p && p.stock !== null && p.stock !== undefined && p.stock !== '';
+function checkStock(items) { // throws if an order needs more than is left
+  const need = new Map();
+  for (const it of items) if (it.qty > 0) need.set(it.productId, (need.get(it.productId) || 0) + it.qty);
+  for (const [id, qty] of need) {
+    const p = db.products.find((x) => x.id === id);
+    if (tracked(p) && qty > p.stock) throw new HttpError(409, p.stock <= 0 ? `${p.name} ist ausverkauft / sold out` : `Nur noch ${p.stock} × ${p.name} verfügbar / only ${p.stock} left`);
+  }
+}
+function applyStock(items, sign) { // sign -1 = sell, +1 = give back (void); returns changed products
+  const changed = new Map();
+  for (const it of items) {
+    const p = db.products.find((x) => x.id === it.productId);
+    if (!tracked(p)) continue;
+    p.stock = Math.max(0, p.stock + sign * it.qty);
+    changed.set(p.id, { id: p.id, name: p.name, stock: p.stock });
+  }
+  if (changed.size) broadcast('stock', { changes: [...changed.values()], low: db.settings.lowStock ?? 5 });
+  return changed;
+}
+
 function saleReady(sale) {
   const kitchenItems = sale.items.filter((i) => i.price >= 0 && (db.categories.find((c) => c.id === i.categoryId)?.kitchen !== false));
   return kitchenItems.every((i) => sale.done && sale.done[i.categoryId]);
@@ -498,7 +522,7 @@ async function guestApi(req, res, parts, q) {
       currency: { code: base().code, symbol: base().symbol, decimals: base().decimals ?? 2 },
       categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color })),
       products: db.products.filter((p) => p.active && p.price >= 0 && ids.has(p.categoryId)).sort((a, b) => a.sort - b.sort)
-        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId })),
+        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId, left: tracked(p) ? p.stock : null })),
     });
   }
   if (s.guestMode === 'off') throw new HttpError(403, 'Guest ordering is switched off');
@@ -507,6 +531,7 @@ async function guestApi(req, res, parts, q) {
     const b = await readBody(req);
     const items = buildItems((b.items || []).slice(0, 40), true);
     if (!items.length) throw new HttpError(400, 'Cart is empty');
+    checkStock(items);
     if (db.guestOrders.filter((g) => g.status === 'pending').length > 300) throw new HttpError(503, 'Too many open orders – please order at the register');
     let code;
     do code = String(1000 + crypto.randomInt(9000)); while (db.guestOrders.some((g) => g.code === code && g.status === 'pending'));
@@ -516,7 +541,7 @@ async function guestApi(req, res, parts, q) {
     if (s.guestMode === 'direct') { // straight to the kitchen, paid on pickup / delivery
       const sale = { id: uid(), no: ++db.seq, ts: go.ts, userId: 'guest', userName: 'Gast', items, total: go.total, currency: base().code, rate: 1, paid: null, change: null,
         voided: false, note: go.note, done: {}, table: go.table, guestName: go.name, source: 'guest', unpaid: true };
-      db.sales.push(sale); go.status = 'paid'; go.saleId = sale.id;
+      db.sales.push(sale); go.status = 'paid'; go.saleId = sale.id; applyStock(items, -1);
       printSale(sale, '', 'kitchen').then((r) => r.errors.forEach((e) => console.error('Print:', e))); // kitchen slips per print matrix
       broadcast('order', { id: sale.id });
     }
@@ -532,6 +557,100 @@ async function guestApi(req, res, parts, q) {
     return send(res, 200, { order: guestStatus(go) });
   }
   throw new HttpError(404, 'Unknown endpoint');
+}
+
+// ---------------------------------------------------------------- product import
+function parseCsv(text) {
+  text = text.replace(/^\ufeff/, '');
+  const first = text.split(/\r?\n/)[0] || '';
+  const sep = (first.match(/;/g) || []).length >= (first.match(/,/g) || []).length ? ';' : (first.includes('\t') ? '\t' : ',');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+    if (ch === '"') q = true;
+    else if (ch === sep) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => String(c).trim()));
+}
+function parseProductFile(content, filename) {
+  const dec = base().decimals ?? 2;
+  const t = content.trim();
+  if (t.startsWith('{')) {
+    let d; try { d = JSON.parse(t); } catch { throw new HttpError(400, 'Die Datei ist kein gültiges JSON / invalid JSON'); }
+    if (Array.isArray(d.users) && d.settings) throw new HttpError(400, 'Das ist eine komplette Sicherung – bitte unter „Daten → Sicherung einspielen“ verwenden / this is a full backup');
+    if (!Array.isArray(d.products)) throw new HttpError(400, 'Keine Produktliste gefunden / no products found');
+    return { categories: Array.isArray(d.categories) ? d.categories : [], products: d.products.map((p) => ({ ...p, price: Math.round(Number(p.price)) })) };
+  }
+  const rows = parseCsv(content);
+  if (rows.length < 2) throw new HttpError(400, 'Die CSV-Datei enthält keine Produkte / CSV has no rows');
+  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const col = (...names) => head.findIndex((h) => names.includes(h));
+  const ci = { cat: col('kategorie', 'category'), name: col('produkt', 'product', 'name'), price: col('preis', 'price'), stock: col('lagerstand', 'lager', 'stock', 'bestand'), active: col('aktiv', 'active'), sort: col('reihenfolge', 'sort', 'order') };
+  if (ci.name < 0 || ci.price < 0) throw new HttpError(400, 'CSV braucht mindestens die Spalten „Produkt“ und „Preis“ / needs columns Produkt and Preis');
+  const num = (v) => { v = String(v ?? '').trim().replace(/[^\d,.\-]/g, ''); if (!v) return NaN; return Number(v.includes(',') ? v.replace(/\./g, '').replace(',', '.') : v); };
+  const products = [];
+  rows.slice(1).forEach((r, i) => {
+    const name = String(r[ci.name] ?? '').trim(); if (!name) return;
+    const price = num(r[ci.price]);
+    if (!Number.isFinite(price)) throw new HttpError(400, `Zeile ${i + 2}: Preis „${r[ci.price] ?? ''}“ ist keine Zahl`);
+    const stockRaw = ci.stock >= 0 ? String(r[ci.stock] ?? '').trim() : '';
+    const activeRaw = ci.active >= 0 ? String(r[ci.active] ?? '').trim().toLowerCase() : '';
+    products.push({ category: ci.cat >= 0 ? String(r[ci.cat] ?? '').trim() : '', name, price: Math.round(price * 10 ** dec),
+      stock: stockRaw === '' ? null : Math.max(0, Math.round(num(stockRaw)) || 0),
+      active: activeRaw === '' ? true : !['nein', 'no', '0', 'false', 'inaktiv', 'n'].includes(activeRaw),
+      sort: ci.sort >= 0 && String(r[ci.sort]).trim() !== '' ? Math.round(num(r[ci.sort])) || 0 : i + 1 });
+  });
+  return { categories: [], products };
+}
+const PALETTE = ['#c2410c', '#a16207', '#1d4ed8', '#15803d', '#7c3aed', '#be185d', '#0f766e', '#6b7280'];
+function importProducts(data, mode, dryRun) {
+  const sum = { newProducts: [], updated: [], unchanged: 0, removed: [], newCategories: [], skipped: [] };
+  const lc = (x) => String(x || '').trim().toLowerCase();
+  const cats = dryRun ? db.categories.map((c) => ({ ...c })) : db.categories;
+  const prods = dryRun ? db.products.map((p) => ({ ...p })) : db.products;
+  const catFor = (name) => {
+    name = String(name || '').trim() || 'Sonstiges';
+    let c = cats.find((x) => lc(x.name) === lc(name));
+    if (!c) {
+      const meta = (data.categories || []).find((x) => lc(x.name) === lc(name)) || {};
+      c = { id: uid(), name, color: /^#[0-9a-f]{6}$/i.test(meta.color || '') ? meta.color : PALETTE[cats.length % PALETTE.length], sort: Number.isFinite(meta.sort) ? meta.sort : cats.length + 1,
+        printerId: '', kitchen: meta.kitchen !== undefined ? meta.kitchen !== false : !/pfand/i.test(name), guest: meta.guest !== undefined ? meta.guest !== false : !/pfand/i.test(name) };
+      cats.push(c); sum.newCategories.push(name);
+    }
+    return c;
+  };
+  // category colours/flags from a JSON export
+  for (const m of data.categories || []) { const c = catFor(m.name); if (!dryRun && /^#[0-9a-f]{6}$/i.test(m.color || '')) c.color = m.color; }
+  const seen = new Set();
+  for (const ip of data.products) {
+    const name = String(ip.name || '').trim();
+    if (!name || !Number.isFinite(ip.price) || Math.abs(ip.price) > 1e8) { sum.skipped.push(name || '?'); continue; }
+    const c = catFor(ip.category);
+    const next = { name, categoryId: c.id, price: ip.price, active: ip.active !== false, sort: Number.isFinite(ip.sort) ? ip.sort : 0,
+      stock: ip.stock === null || ip.stock === undefined || ip.stock === '' ? null : Math.max(0, Math.round(Number(ip.stock)) || 0) };
+    const ex = prods.find((p) => lc(p.name) === lc(name) && !seen.has(p.id)) ;
+    if (ex) {
+      seen.add(ex.id);
+      const diff = ['categoryId', 'price', 'active', 'sort', 'stock'].some((k) => (ex[k] ?? null) !== (next[k] ?? null));
+      if (diff) { sum.updated.push(name); Object.assign(ex, next); } else sum.unchanged++;
+    } else {
+      const p = { id: uid(), ...next }; prods.push(p); seen.add(p.id); sum.newProducts.push(name);
+    }
+  }
+  if (mode === 'replace') {
+    for (let i = prods.length - 1; i >= 0; i--) if (!seen.has(prods[i].id)) { sum.removed.push(prods[i].name); prods.splice(i, 1); }
+    // drop categories that are now empty and were not in the file (sales keep their own copy of names)
+    const fileCats = new Set([...data.products.map((p) => lc(p.category || 'Sonstiges')), ...(data.categories || []).map((c) => lc(c.name))]);
+    for (let i = cats.length - 1; i >= 0; i--) if (!prods.some((p) => p.categoryId === cats[i].id) && !fileCats.has(lc(cats[i].name))) {
+      if (!dryRun && db.settings.printMatrix) delete db.settings.printMatrix[cats[i].id];
+      cats.splice(i, 1);
+    }
+  }
+  return { mode, dryRun, counts: { new: sum.newProducts.length, updated: sum.updated.length, unchanged: sum.unchanged, removed: sum.removed.length, newCategories: sum.newCategories.length, skipped: sum.skipped.length }, ...sum };
 }
 
 // ---------------------------------------------------------------- auth
@@ -601,7 +720,8 @@ function serveStatic(req, res, pathname) {
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const int = (v) => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new HttpError(400, 'Invalid number'); return n; };
 const COLLECTIONS = {
-  products: (b) => ({ name: req1(str(b.name)), categoryId: str(b.categoryId), price: int(b.price), active: b.active !== false, sort: int(b.sort ?? 0) }),
+  products: (b) => ({ name: req1(str(b.name)), categoryId: str(b.categoryId), price: int(b.price), active: b.active !== false, sort: int(b.sort ?? 0),
+    stock: b.stock === null || b.stock === undefined || b.stock === '' ? null : Math.max(0, int(b.stock)) }),
   categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false }),
   printers: (b) => {
     const type = ['network', 'device', 'cups', 'browser'].includes(b.type) ? b.type : 'network';
@@ -722,6 +842,7 @@ async function api(req, res, url) {
       const items = buildItems(b.items, false);
       if (!items.length) throw new HttpError(400, 'Cart is empty');
       const go = b.guestOrderId ? db.guestOrders.find((g) => g.id === b.guestOrderId && g.status === 'pending') : null;
+      checkStock(items);
       const total = items.reduce((a, it) => a + it.price * it.qty, 0);
       const currency = cur(b.currency) ? b.currency : base().code;
       const c = cur(currency);
@@ -735,7 +856,7 @@ async function api(req, res, url) {
       const sale = { id: uid(), no: ++db.seq, ts: Date.now(), userId: me.id, userName: me.name, items, total, currency, rate: c.rate, paid, change, voided: false, note: str(b.note, 200), done: {} };
       if (go) { go.status = 'paid'; go.saleId = sale.id; Object.assign(sale, { table: go.table, guestName: go.name, source: 'guest' }); broadcast('guest'); }
       else if (b.table) sale.table = str(b.table, 20);
-      db.sales.push(sale); save();
+      db.sales.push(sale); applyStock(items, -1); save();
       broadcast('order', { id: sale.id });
       const print = b.print === false ? { browserDocs: [], errors: [] } : await printSale(sale, b.printerId);
       return send(res, 200, { sale, print });
@@ -753,7 +874,9 @@ async function api(req, res, url) {
     if (method === 'POST' && parts[2] === 'void') {
       const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && !isKitchen);
       if (!isAdmin && !own) throw new HttpError(403, 'Only admins can cancel older or other people\'s sales');
-      sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now(); save();
+      sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now();
+      applyStock(sale.items, sale.voided ? +1 : -1); // voiding gives the items back to stock
+      save();
       broadcast('change', { id: sale.id });
       return send(res, 200, { sale });
     }
@@ -900,12 +1023,52 @@ async function api(req, res, url) {
     if (b.defaultPrinterId !== undefined) s.defaultPrinterId = str(b.defaultPrinterId);
     if (b.openDrawer !== undefined) s.openDrawer = !!b.openDrawer;
     if (['de', 'en'].includes(b.language)) s.language = b.language;
+    if (b.lowStock !== undefined) s.lowStock = Math.max(0, Math.min(1000, int(b.lowStock)));
     if (b.timeZone !== undefined) { if (!validTz(b.timeZone)) throw new HttpError(400, 'Unknown time zone, e.g. Europe/Vienna'); s.timeZone = b.timeZone; }
     if (['off', 'counter', 'direct'].includes(b.guestMode)) s.guestMode = b.guestMode;
     if (['pickup', 'table'].includes(b.guestServe)) s.guestServe = b.guestServe;
     for (const k of ['guestWelcome', 'wifiSsid', 'wifiPassword', 'publicUrl']) if (b[k] !== undefined) s[k] = str(b[k], 300);
     save(); broadcast('config');
     return send(res, 200, { settings: s });
+  }
+
+  // ---- stock quick update (admin): { stock: number | null }
+  if (method === 'POST' && parts[0] === 'products' && parts[2] === 'stock') {
+    needAdmin();
+    const p = db.products.find((x) => x.id === parts[1]);
+    if (!p) throw new HttpError(404, 'Not found');
+    const b = await readBody(req);
+    p.stock = b.stock === null || b.stock === '' || b.stock === undefined ? null : Math.max(0, int(b.stock));
+    save(); broadcast('stock', { changes: [{ id: p.id, name: p.name, stock: p.stock }], low: db.settings.lowStock ?? 5, silent: true });
+    return send(res, 200, { product: p });
+  }
+
+  // ---- product import / export
+  if (method === 'GET' && parts[0] === 'products-export') {
+    needAdmin();
+    const day = new Date().toLocaleDateString('sv-SE', { timeZone: tz() });
+    const catName = (id) => db.categories.find((c) => c.id === id)?.name || '';
+    const prods = [...db.products].sort((a, b) => (db.categories.findIndex((c) => c.id === a.categoryId) - db.categories.findIndex((c) => c.id === b.categoryId)) || a.sort - b.sort);
+    if (q.format === 'csv') {
+      const dec = base().decimals ?? 2;
+      const rows = [['Kategorie', 'Produkt', 'Preis', 'Lagerstand', 'Aktiv', 'Reihenfolge']];
+      for (const p of prods) rows.push([catName(p.categoryId), p.name, (p.price / 10 ** dec).toFixed(dec).replace('.', ','), tracked(p) ? p.stock : '', p.active ? 'ja' : 'nein', p.sort]);
+      res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="produkte-${day}.csv"` });
+      return res.end('\ufeff' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n'));
+    }
+    const data = { festkassa: 'products', version: 1, exported: new Date().toISOString(), currency: base().code,
+      categories: db.categories.map(({ name, color, sort, kitchen, guest }) => ({ name, color, sort, kitchen: kitchen !== false, guest: guest !== false })),
+      products: prods.map((p) => ({ category: catName(p.categoryId), name: p.name, price: p.price, stock: tracked(p) ? p.stock : null, active: p.active, sort: p.sort })) };
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="produkte-${day}.json"` });
+    return res.end(JSON.stringify(data, null, 2));
+  }
+  if (method === 'POST' && parts[0] === 'products-import') {
+    needAdmin();
+    const b = await readBody(req);
+    const parsed = parseProductFile(String(b.content || ''), b.filename || '');
+    const result = importProducts(parsed, b.mode === 'replace' ? 'replace' : 'merge', !!b.dryRun);
+    if (!b.dryRun) { save(); broadcast('config'); }
+    return send(res, 200, result);
   }
 
   // ---- data management

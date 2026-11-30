@@ -11,7 +11,7 @@ const T = {
     st_cancelled: 'Diese Bestellung wurde storniert.', st_rejected: 'Diese Bestellung wurde von der Kassa abgelehnt. Bitte frag dort nach.',
     unpaid: 'Bitte bei der Übergabe bezahlen:', cancel: 'Bestellung zurückziehen', newOrder: 'Neue Bestellung', confirmCancel: 'Bestellung wirklich zurückziehen?',
     keepOpen: 'Lass diese Seite offen – sie aktualisiert sich von selbst.', total: 'Summe', empty: 'Noch keine Produkte verfügbar.', items: 'Artikel',
-    offline: 'Keine Verbindung. Bist du im Fest-WLAN?',
+    offline: 'Keine Verbindung. Bist du im Fest-WLAN?', soldOut: 'ausverkauft', left: 'noch',
   },
   en: {
     order: 'Order', table: 'Table', yourOrder: 'Your order', next: 'Continue', back: 'Back', send: 'Place order',
@@ -23,7 +23,7 @@ const T = {
     st_cancelled: 'This order was cancelled.', st_rejected: 'This order was declined at the register. Please ask there.',
     unpaid: 'Please pay on delivery:', cancel: 'Withdraw order', newOrder: 'New order', confirmCancel: 'Really withdraw this order?',
     keepOpen: 'Keep this page open – it updates automatically.', total: 'Total', empty: 'No products available yet.', items: 'items',
-    offline: 'No connection. Are you on the festival Wi-Fi?',
+    offline: 'No connection. Are you on the festival Wi-Fi?', soldOut: 'sold out', left: 'left',
   },
 };
 const params = new URLSearchParams(location.search);
@@ -67,8 +67,10 @@ function render() {
     + (cats.length ? cats.map((c) => `<section><h2 id="c${c.id}"><i style="background:${esc(c.color)}"></i>${esc(c.name)}</h2>
       ${m.products.filter((p) => p.categoryId === c.id).map((p) => {
         const q = G.cart[p.id] || 0;
-        return `<div class="item"><div class="n">${esc(p.name)}<div class="p">${money(p.price)}</div></div>
-          ${off ? '' : `<div class="qty">${q ? `<button data-a="dec" data-id="${p.id}">−</button><b>${q}</b>` : ''}<button class="add" data-a="inc" data-id="${p.id}">+</button></div>`}</div>`;
+        const out = p.left !== null && p.left !== undefined && p.left <= 0;
+        const full = p.left !== null && p.left !== undefined && q >= p.left;
+        return `<div class="item ${out ? 'out' : ''}"><div class="n">${esc(p.name)}<div class="p">${money(p.price)}${out ? ` · <b>${t('soldOut')}</b>` : p.left !== null && p.left !== undefined && p.left < 5 ? ` · ${t('left')} ${p.left}` : ''}</div></div>
+          ${off || out ? '' : `<div class="qty">${q ? `<button data-a="dec" data-id="${p.id}">−</button><b>${q}</b>` : ''}<button class="add" data-a="inc" data-id="${p.id}" ${full ? 'disabled' : ''}>+</button></div>`}</div>`;
       }).join('')}</section>`).join('') : `<div class="empty">${t('empty')}</div>`)
     + (!off && cartCount() ? `<div class="bar"><button class="primary" data-a="review"><span>${cartCount()} ${t('items')} · ${t('next')}</span><span>${money(cartTotal())}</span></button></div>` : '');
 }
@@ -128,7 +130,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-a]'); if (!el) return;
   const a = el.dataset.a, id = el.dataset.id;
   if (a === 'lang') { LANG = LANG === 'de' ? 'en' : 'de'; localStorage.setItem('gLang', LANG); render(); }
-  else if (a === 'inc') { G.cart[id] = Math.min(30, (G.cart[id] || 0) + 1); render(); }
+  else if (a === 'inc') { const p = G.menu.products.find((x) => x.id === id); const max = p && p.left !== null && p.left !== undefined ? Math.min(30, p.left) : 30; G.cart[id] = Math.min(max, (G.cart[id] || 0) + 1); render(); }
   else if (a === 'dec') { G.cart[id] = Math.max(0, (G.cart[id] || 0) - 1); render(); }
   else if (a === 'review') { G.view = 'review'; render(); scrollTo(0, 0); }
   else if (a === 'back') { readForm(); G.view = 'menu'; render(); }
@@ -140,7 +142,7 @@ document.addEventListener('click', async (e) => {
       localStorage.setItem('gOrder', JSON.stringify({ id: d.id, key: d.key }));
       localStorage.setItem('gName', G.name);
       G.order = d.order; lastStatus = d.order.status; G.cart = {}; G.note = ''; G.view = 'status'; G.busy = false; render(); scrollTo(0, 0); poll();
-    } catch (err) { G.busy = false; render(); showErr(err.message); }
+    } catch (err) { G.busy = false; try { G.menu = await call('GET', 'menu'); } catch {} render(); showErr(err.message); }
   } else if (a === 'cancel') {
     if (!confirm(t('confirmCancel'))) return;
     const saved = JSON.parse(localStorage.getItem('gOrder') || 'null');
