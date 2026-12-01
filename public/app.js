@@ -59,7 +59,9 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', iconLbl: 'Symbol für die Gäste-Seite (Emoji)', iconAuto: '(automatisch – leer lassen oder eigenes Emoji eintragen)', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
+    restock: 'Lagerstand ändern', imageLbl: 'Bild (Gäste-Seite)', imgChoose: 'Bild wählen oder Foto machen', imgChange: 'Anderes Bild', imgRemove: 'Bild entfernen',
+    imgHint: 'Am besten quadratisch, ca. 512 × 512 px. Wird automatisch verkleinert. Bilder mit durchsichtigem Hintergrund werden ganz gezeigt, Fotos füllen die Kachel. Auch per Drag & Drop.',
+    imgFormat: 'Dieses Bildformat kann der Browser nicht lesen – bitte als JPG oder PNG speichern.', imgUploaded: 'Bild übernommen – zum Speichern auf „Speichern“ tippen', iconLbl: 'Symbol für die Gäste-Seite (Emoji)', iconAuto: '(automatisch – leer lassen oder eigenes Emoji eintragen)', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
     evIntro: 'Jede Veranstaltung hat eigene Produkte, Preise, Lagerstände, Druck-Matrix, Verkäufe und Berichte. Die aktive Veranstaltung verwenden alle Kassen, die Küche und die Gäste-Seite. Benutzer, Drucker und Währungen gelten für alle.',
     evActivate: 'Aktivieren', evReport: 'Bericht', evRename: 'Umbenennen', evSales: 'Verkäufe', evRevenue: 'Umsatz', evPeriod: 'Zeitraum', evProducts: 'Produkte', evNoSales: 'noch keine Verkäufe',
     evName: 'Name der Veranstaltung', evNamePh: 'z. B. Pfarrfest 2027', evCopy: 'Produkte, Kategorien & Druck-Matrix übernehmen von', evCopyNone: '– nichts, leer beginnen –',
@@ -129,7 +131,9 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', iconLbl: 'Symbol for the guest page (emoji)', iconAuto: '(automatic – leave empty or enter your own emoji)', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
+    restock: 'Change stock', imageLbl: 'Picture (guest page)', imgChoose: 'Choose picture or take photo', imgChange: 'Other picture', imgRemove: 'Remove picture',
+    imgHint: 'Best square, about 512 × 512 px. Scaled down automatically. Pictures with a transparent background are shown whole, photos fill the tile. Drag & drop works too.',
+    imgFormat: 'The browser cannot read this image format – please save it as JPG or PNG.', imgUploaded: 'Picture added – tap “Save” to keep it', iconLbl: 'Symbol for the guest page (emoji)', iconAuto: '(automatic – leave empty or enter your own emoji)', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
     evIntro: 'Each event has its own products, prices, stock, print matrix, sales and reports. The active event is used by all registers, the kitchen and the guest page. Users, printers and currencies are shared.',
     evActivate: 'Activate', evReport: 'Report', evRename: 'Rename', evSales: 'Sales', evRevenue: 'Revenue', evPeriod: 'Period', evProducts: 'Products', evNoSales: 'no sales yet',
     evName: 'Event name', evNamePh: 'e.g. Pfarrfest 2027', evCopy: 'Copy products, categories & print matrix from', evCopyNone: '– nothing, start empty –',
@@ -544,10 +548,11 @@ const SCHEMAS = {
       { k: 'categoryId', l: t('category'), type: 'select', opts: cats().map((c) => [c.id, c.name]) },
       { k: 'price', l: `${t('price')} (${baseCur().symbol})`, type: 'money' },
       { k: 'stock', l: t('stock'), type: 'stock', ph: t('stockPh') },
+      { k: 'image', l: t('imageLbl'), type: 'image', full: true, fallback: window.festIcon ? window.festIcon.product(it, catById(it.categoryId)) : '🍽️' },
       { k: 'icon', l: t('iconLbl'), type: 'text', ph: `${window.festIcon ? window.festIcon.guessProduct(it.name) || window.festIcon.category(catById(it.categoryId)) : ''} ${t('iconAuto')}` },
       { k: 'active', l: t('active'), type: 'check' },
     ],
-    cols: [[t('name'), (p) => `<span class="pico">${window.festIcon ? window.festIcon.product(p, catById(p.categoryId)) : ''}</span>${esc(p.name)}`], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
+    cols: [[t('name'), (p) => `<span class="pico">${p.image ? `<img class="pthumb" src="/img/${encodeURIComponent(p.image)}" alt="" loading="lazy">` : window.festIcon ? window.festIcon.product(p, catById(p.categoryId)) : ''}</span>${esc(p.name)}`], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
       [t('price'), (p) => `<span class="num">${money(p.price)}</span>`],
       [t('stock'), (p) => { const st = stockOf(p); return `<input class="stockin ${st === 0 ? 'out' : st !== null && st < lowLimit() ? 'low' : ''}" inputmode="numeric" data-bind="stockInline" data-id="${p.id}" value="${st === null ? '' : st}" placeholder="∞" title="${t('restock')} (${t('stockPh')})">`; }],
       [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
@@ -560,6 +565,7 @@ const SCHEMAS = {
     key: 'id',
     fields: (it) => [
       { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' },
+      { k: 'image', l: t('imageLbl'), type: 'image', full: true, fallback: window.festIcon ? window.festIcon.category(it) : '🍽️' },
       { k: 'icon', l: t('iconLbl'), type: 'text', ph: `${window.festIcon ? window.festIcon.guessCategory(it.name) : ''} ${t('iconAuto')}` },
       { k: 'kitchen', l: t('onKitchen'), type: 'check' },
       { k: 'guest', l: t('onGuest'), type: 'check' },
@@ -695,6 +701,16 @@ function renderEdit(m) {
     if (f.type === 'money') return `<input ${common} inputmode="decimal" value="${esc(centsToInput(v || 0))}">`;
     if (f.type === 'color') return `<input type="color" ${common} value="${esc(v)}">`;
     if (f.type === 'pin') return `<input type="password" inputmode="numeric" autocomplete="new-password" ${common} value="">`;
+    if (f.type === 'image') {
+      const url = v ? `/img/${encodeURIComponent(v)}` : '';
+      return `<div class="imgfield" data-imgdrop>
+        <div class="imgprev ${url ? (it.imageFit === 'contain' ? 'contain' : 'cover') : 'empty'}">${url ? `<img src="${url}" alt="">` : `<span>${esc(f.fallback || '🍽️')}</span>`}${m.uploading ? '<div class="imgbusy">…</div>' : ''}</div>
+        <div class="imgside">
+          <label class="imgbtn">📷 ${url ? t('imgChange') : t('imgChoose')}<input type="file" accept="image/*" data-imgpick hidden></label>
+          ${url ? `<button class="small danger" data-act="imgRemove">${t('imgRemove')}</button>` : ''}
+          <small class="muted">${t('imgHint')}</small>
+        </div></div>`;
+    }
     if (f.type === 'stock') return `<input inputmode="numeric" ${common} value="${v === null || v === undefined ? '' : esc(v)}">`;
     if (f.type === 'number' || f.type === 'decimal') return `<input inputmode="decimal" ${common} value="${esc(v)}">`;
     return `<input ${common} value="${esc(v)}">`;
@@ -709,6 +725,7 @@ function readEditForm() {
     const el = document.querySelector(`[data-field="${f.k}"]`); if (!el) continue;
     if (f.type === 'check') m.item[f.k] = el.checked;
     else if (f.type === 'money') { const n = parseMoney(el.value); m.item[f.k] = Number.isFinite(n) ? unitsToCents(n) : NaN; }
+    else if (f.type === 'image') continue; // set by the upload
     else if (f.type === 'stock') m.item[f.k] = el.value.trim() === '' ? null : Math.max(0, Math.round(Number(el.value.replace(',', '.'))) || 0);
     else if (f.type === 'number') m.item[f.k] = el.value === '' ? 0 : Number(el.value);
     else if (f.type === 'decimal') m.item[f.k] = parseMoney(el.value);
@@ -894,6 +911,38 @@ function renderEvNew(m) {
     <div class="full"><label class="row" style="flex-wrap:nowrap;align-items:flex-start;color:var(--ink);font-size:1em"><input type="checkbox" id="evActivateNow" checked>${t('evActivateNow')}</label></div>
   </div><div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="evCreate">${t('evCreate')}</button></div></div>`;
 }
+
+// ------------------------------------------------------------------ picture upload (admin forms)
+async function shrinkImage(file) { // → { data: dataURL (max 512 px), alpha: has transparency }
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error(t('imgFormat'))); i.src = src; });
+    const max = 512, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, w, h);
+    let alpha = false;
+    try { const px = ctx.getImageData(0, 0, w, h).data; for (let i = 3; i < px.length; i += 16) if (px[i] < 245) { alpha = true; break; } } catch {}
+    let data = c.toDataURL('image/webp', 0.85);
+    if (!data.startsWith('data:image/webp')) data = alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85); // Safari cannot write WebP
+    return { data, alpha };
+  } finally { URL.revokeObjectURL(src); }
+}
+async function uploadPicture(file) {
+  const m = S.modal; if (!m || m.kind !== 'edit' || !file) return;
+  if (!/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|heic)$/i.test(file.name)) return toast(t('imgFormat'), true);
+  readEditForm(); m.uploading = true; render();
+  try {
+    const { data, alpha } = await shrinkImage(file);
+    const r = await api('POST', 'images', { data });
+    m.item.image = r.image; m.item.imageFit = alpha ? 'contain' : 'cover';
+    toast(t('imgUploaded'));
+  } catch (e) { fail(e); }
+  m.uploading = false; render();
+}
+document.addEventListener('dragover', (e) => { if (e.target.closest?.('[data-imgdrop]')) { e.preventDefault(); e.target.closest('[data-imgdrop]').classList.add('drag'); } });
+document.addEventListener('dragleave', (e) => { e.target.closest?.('[data-imgdrop]')?.classList.remove('drag'); });
+document.addEventListener('drop', (e) => { const z = e.target.closest?.('[data-imgdrop]'); if (!z) return; e.preventDefault(); z.classList.remove('drag'); uploadPicture(e.dataTransfer.files[0]); });
 
 // ------------------------------------------------------------------ product import preview
 async function importPreview() {
@@ -1214,6 +1263,7 @@ const ACT = {
     const c = prompt(t('evConfirmDelete').replace('{n}', e.name)); if (!c) return;
     try { await api('DELETE', `fests/${d.id}`, { confirm: c }); S.fests = null; toast(t('saved')); await boot(); } catch (err) { fail(err); }
   },
+  imgRemove: () => { readEditForm(); S.modal.item.image = ''; render(); },
   prodImport: () => { S.modal = { kind: 'import', mode: 'merge' }; render(); },
   importRun: async () => {
     const m = S.modal; if (!m?.content) return;
@@ -1302,6 +1352,7 @@ document.addEventListener('change', async (e) => {
     try { const r = await api('POST', `products/${el.dataset.id}/stock`, { stock: v === '' ? null : Math.max(0, Math.round(Number(v.replace(',', '.'))) || 0) }); const p = prodById(el.dataset.id); if (p) p.stock = r.product.stock; toast(t('saved')); render(); } catch (e) { fail(e); }
   }
   else if (b === 'impMode') { S.modal.mode = el.value; importPreview(); }
+  else if (el.matches('[data-imgpick]') && el.files[0]) { uploadPicture(el.files[0]); }
   else if (el.id === 'importFile' && el.files[0]) {
     const f = el.files[0];
     S.modal.filename = f.name;

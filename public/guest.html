@@ -67,6 +67,14 @@
   .card .pic { aspect-ratio: 1.25; border-radius: 16px; display: grid; place-items: center; font-size: 64px; margin-bottom: 10px; background: var(--tint, #fdf1e7); }
   .card .pic span { filter: drop-shadow(0 6px 8px rgba(0,0,0,.15)); transition: transform .25s cubic-bezier(.3,1.6,.6,1); }
   .card.pop .pic span { transform: scale(1.25) rotate(-6deg); }
+  /* own pictures: photos fill the area, cut-out pictures (transparent) are shown whole */
+  .pic, .ic, .cat i { overflow: hidden; }
+  .pic img, .ic img, .cat i img { display: block; transition: transform .25s cubic-bezier(.3,1.6,.6,1); }
+  img.fit-cover { width: 100%; height: 100%; object-fit: cover; }
+  img.fit-contain { width: 84%; height: 84%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.15)); }
+  .card .pic.has-img { padding: 0; }
+  .card.pop .pic img { transform: scale(1.08); }
+  .cat i img.fit-contain { width: 80%; height: 80%; }
   .card .name { font-weight: 800; font-size: 16px; line-height: 1.2; flex: 1; }
   .card .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; gap: 6px; }
   .card .price { font-weight: 900; font-size: 18px; white-space: nowrap; }

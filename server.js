@@ -149,6 +149,54 @@ function save() { // debounce, but never lose more than ~300 ms
   if (saveTimer) return;
   saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 300);
 }
+// ---------------------------------------------------------------- images (product & category pictures)
+// Stored as files in DATA_DIR/images/<random>.<ext>; products/categories keep only the file name.
+const IMG_DIR = path.join(DATA_DIR, 'images');
+fs.mkdirSync(IMG_DIR, { recursive: true });
+const IMG_TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif' };
+const IMG_NAME = /^[a-f0-9]{24}\.(png|jpg|webp|gif)$/;
+function sniffImage(buf) { // only real raster images (no SVG/HTML), checked by their first bytes
+  if (buf.length > 8 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') return 'png';
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
+  if (buf.length > 12 && buf.toString('latin1', 0, 4) === 'RIFF' && buf.toString('latin1', 8, 12) === 'WEBP') return 'webp';
+  if (buf.length > 6 && buf.toString('latin1', 0, 4) === 'GIF8') return 'gif';
+  return null;
+}
+function saveImage(dataUrl, write = true) { // "data:image/...;base64,..." → file name
+  const m = /^data:image\/[a-z+.-]+;base64,([A-Za-z0-9+/=\s]+)$/i.exec(String(dataUrl || ''));
+  if (!m) throw new HttpError(400, 'Kein gültiges Bild / not an image');
+  const buf = Buffer.from(m[1], 'base64');
+  if (buf.length > 1.5 * 1024 * 1024) throw new HttpError(413, 'Bild zu groß (max. 1,5 MB) / image too large');
+  const ext = sniffImage(buf);
+  if (!ext) throw new HttpError(400, 'Nur PNG, JPG, WebP oder GIF / only PNG, JPG, WebP or GIF');
+  const name = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 24) + '.' + ext; // same picture → same file
+  const file = path.join(IMG_DIR, name);
+  if (write && !fs.existsSync(file)) fs.writeFileSync(file, buf);
+  return name;
+}
+const imgUrl = (name) => (name && IMG_NAME.test(name) ? `/img/${name}` : '');
+function imageDataUrl(name) {
+  if (!name || !IMG_NAME.test(name)) return '';
+  try { return `data:${IMG_TYPES[name.split('.').pop()]};base64,${fs.readFileSync(path.join(IMG_DIR, name)).toString('base64')}`; } catch { return ''; }
+}
+function usedImages() { // across all events
+  const used = new Set();
+  const scan = (cats, prods) => { for (const x of [...(cats || []), ...(prods || [])]) if (x.image) used.add(x.image); };
+  scan(db.categories, db.products);
+  for (const e of db.events || []) if (e.data) scan(e.data.categories, e.data.products);
+  return used;
+}
+function cleanImages() { // remove pictures nobody uses any more (keeps the last 2 days for undo)
+  try {
+    const used = usedImages();
+    for (const f of fs.readdirSync(IMG_DIR)) {
+      if (!IMG_NAME.test(f) || used.has(f)) continue;
+      const st = fs.statSync(path.join(IMG_DIR, f));
+      if (Date.now() - st.mtimeMs > 2 * 864e5) fs.unlinkSync(path.join(IMG_DIR, f));
+    }
+  } catch (e) { console.error('Image cleanup:', e.message); }
+}
+
 function backupDaily() {
   const d = new Date().toISOString().slice(0, 10);
   const f = path.join(DATA_DIR, `backup-${d}.json`);
@@ -561,9 +609,9 @@ async function guestApi(req, res, parts, q) {
     return send(res, 200, {
       festivalName: s.festivalName, welcome: s.guestWelcome, mode: s.guestMode, serve: s.guestServe, language: s.language,
       currency: { code: base().code, symbol: base().symbol, decimals: base().decimals ?? 2 },
-      categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon || '' })),
+      categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon || '', image: imgUrl(c.image), fit: c.imageFit || 'cover' })),
       products: db.products.filter((p) => p.active && p.price >= 0 && ids.has(p.categoryId)).sort((a, b) => a.sort - b.sort)
-        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId, icon: p.icon || '', left: tracked(p) ? p.stock : null })),
+        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId, icon: p.icon || '', image: imgUrl(p.image), fit: p.imageFit || 'cover', left: tracked(p) ? p.stock : null })),
     });
   }
   if (s.guestMode === 'off') throw new HttpError(403, 'Guest ordering is switched off');
@@ -647,6 +695,11 @@ function parseProductFile(content, filename) {
   });
   return { categories: [], products };
 }
+function importImage(v, dryRun) { // data URL from an export → stored file name ('' if missing/invalid)
+  if (!v) return '';
+  if (IMG_NAME.test(v)) return v;
+  try { return saveImage(v, !dryRun); } catch { return ''; }
+}
 const PALETTE = ['#c2410c', '#a16207', '#1d4ed8', '#15803d', '#7c3aed', '#be185d', '#0f766e', '#6b7280'];
 function importProducts(data, mode, dryRun) {
   const sum = { newProducts: [], updated: [], unchanged: 0, removed: [], newCategories: [], skipped: [] };
@@ -659,13 +712,17 @@ function importProducts(data, mode, dryRun) {
     if (!c) {
       const meta = (data.categories || []).find((x) => lc(x.name) === lc(name)) || {};
       c = { id: uid(), name, color: /^#[0-9a-f]{6}$/i.test(meta.color || '') ? meta.color : PALETTE[cats.length % PALETTE.length], sort: Number.isFinite(meta.sort) ? meta.sort : cats.length + 1,
-        printerId: '', icon: String(meta.icon || '').slice(0, 16), kitchen: meta.kitchen !== undefined ? meta.kitchen !== false : !/pfand/i.test(name), guest: meta.guest !== undefined ? meta.guest !== false : !/pfand/i.test(name) };
+        printerId: '', icon: String(meta.icon || '').slice(0, 16), image: meta.image ? importImage(meta.image, dryRun) || '' : '', imageFit: meta.imageFit === 'contain' ? 'contain' : 'cover', kitchen: meta.kitchen !== undefined ? meta.kitchen !== false : !/pfand/i.test(name), guest: meta.guest !== undefined ? meta.guest !== false : !/pfand/i.test(name) };
       cats.push(c); sum.newCategories.push(name);
     }
     return c;
   };
   // category colours/flags from a JSON export
-  for (const m of data.categories || []) { const c = catFor(m.name); if (!dryRun && /^#[0-9a-f]{6}$/i.test(m.color || '')) c.color = m.color; }
+  for (const m of data.categories || []) {
+    const c = catFor(m.name);
+    if (!dryRun && /^#[0-9a-f]{6}$/i.test(m.color || '')) c.color = m.color;
+    if (!dryRun && m.image) { const img = importImage(m.image, false); if (img) { c.image = img; c.imageFit = m.imageFit === 'contain' ? 'contain' : 'cover'; } }
+  }
   const seen = new Set();
   for (const ip of data.products) {
     const name = String(ip.name || '').trim();
@@ -673,15 +730,17 @@ function importProducts(data, mode, dryRun) {
     const c = catFor(ip.category);
     const next = { name, categoryId: c.id, price: ip.price, active: ip.active !== false, sort: Number.isFinite(ip.sort) ? ip.sort : 0,
       stock: ip.stock === null || ip.stock === undefined || ip.stock === '' ? null : Math.max(0, Math.round(Number(ip.stock)) || 0),
-      icon: ip.icon === undefined ? '' : String(ip.icon).slice(0, 16) };
+      icon: ip.icon === undefined ? '' : String(ip.icon).slice(0, 16),
+      image: ip.image === undefined ? undefined : importImage(ip.image, dryRun), imageFit: ip.imageFit === 'contain' ? 'contain' : 'cover' };
     const ex = prods.find((p) => lc(p.name) === lc(name) && !seen.has(p.id)) ;
     if (ex) {
       seen.add(ex.id);
       if (ip.icon === undefined) next.icon = ex.icon || ''; // CSV has no icon column: keep the current one
-      const diff = ['categoryId', 'price', 'active', 'sort', 'stock', 'icon'].some((k) => (ex[k] ?? null) !== (next[k] ?? null));
+      if (next.image === undefined) { next.image = ex.image || ''; next.imageFit = ex.imageFit || 'cover'; }
+      const diff = ['categoryId', 'price', 'active', 'sort', 'stock', 'icon', 'image'].some((k) => (ex[k] ?? '') !== (next[k] ?? '')); // missing = empty
       if (diff) { sum.updated.push(name); Object.assign(ex, next); } else sum.unchanged++;
     } else {
-      const p = { id: uid(), ...next }; prods.push(p); seen.add(p.id); sum.newProducts.push(name);
+      const p = { id: uid(), ...next, image: next.image || '' }; prods.push(p); seen.add(p.id); sum.newProducts.push(name);
     }
   }
   if (mode === 'replace') {
@@ -764,8 +823,10 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const int = (v) => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new HttpError(400, 'Invalid number'); return n; };
 const COLLECTIONS = {
   products: (b) => ({ name: req1(str(b.name)), categoryId: str(b.categoryId), price: int(b.price), active: b.active !== false, sort: int(b.sort ?? 0),
-    stock: b.stock === null || b.stock === undefined || b.stock === '' ? null : Math.max(0, int(b.stock)), icon: str(b.icon, 16) }),
-  categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false, icon: str(b.icon, 16) }),
+    stock: b.stock === null || b.stock === undefined || b.stock === '' ? null : Math.max(0, int(b.stock)), icon: str(b.icon, 16),
+    image: IMG_NAME.test(b.image || '') ? b.image : '', imageFit: b.imageFit === 'contain' ? 'contain' : 'cover' }),
+  categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false, icon: str(b.icon, 16),
+    image: IMG_NAME.test(b.image || '') ? b.image : '', imageFit: b.imageFit === 'contain' ? 'contain' : 'cover' }),
   printers: (b) => {
     const type = ['network', 'device', 'cups', 'browser'].includes(b.type) ? b.type : 'network';
     return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
@@ -1078,6 +1139,14 @@ async function api(req, res, url) {
     return send(res, 200, { settings: s });
   }
 
+  // ---- picture upload (admin): { data: 'data:image/png;base64,…' } → { image: name, url }
+  if (method === 'POST' && parts[0] === 'images') {
+    needAdmin();
+    const b = await readBody(req);
+    const name = saveImage(b.data);
+    return send(res, 200, { image: name, url: imgUrl(name) });
+  }
+
   // ---- drag & drop order (admin): { collection: 'products' | 'categories', ids: [...] in the new order }
   if (method === 'POST' && parts[0] === 'reorder') {
     needAdmin();
@@ -1118,8 +1187,8 @@ async function api(req, res, url) {
       return res.end('\ufeff' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n'));
     }
     const data = { festkassa: 'products', version: 1, exported: new Date().toISOString(), currency: base().code,
-      categories: db.categories.map(({ name, color, sort, kitchen, guest, icon }) => ({ name, color, sort, kitchen: kitchen !== false, guest: guest !== false, icon: icon || '' })),
-      products: prods.map((p) => ({ category: catName(p.categoryId), name: p.name, price: p.price, stock: tracked(p) ? p.stock : null, active: p.active, sort: p.sort, icon: p.icon || '' })) };
+      categories: db.categories.map(({ name, color, sort, kitchen, guest, icon, image, imageFit }) => ({ name, color, sort, kitchen: kitchen !== false, guest: guest !== false, icon: icon || '', image: imageDataUrl(image), imageFit: imageFit || 'cover' })),
+      products: prods.map((p) => ({ category: catName(p.categoryId), name: p.name, price: p.price, stock: tracked(p) ? p.stock : null, active: p.active, sort: p.sort, icon: p.icon || '', image: imageDataUrl(p.image), imageFit: p.imageFit || 'cover' })) };
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="produkte-${day}.json"` });
     return res.end(JSON.stringify(data, null, 2));
   }
@@ -1193,12 +1262,15 @@ async function api(req, res, url) {
   if (parts[0] === 'backup' && method === 'GET') {
     needAdmin();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="festkassa-backup-${new Date().toISOString().slice(0, 10)}.json"` });
-    return res.end(JSON.stringify(db, null, 1));
+    const images = {}; for (const n of usedImages()) { const d = imageDataUrl(n); if (d) images[n] = d; }
+    return res.end(JSON.stringify({ ...db, images }, null, 1));
   }
   if (parts[0] === 'restore' && method === 'POST') {
     needAdmin();
     const b = await readBody(req);
     if (!b || !Array.isArray(b.users) || !Array.isArray(b.products) || !b.settings) throw new HttpError(400, 'Not a Festkassa backup file');
+    for (const [n, d] of Object.entries(b.images || {})) { try { if (IMG_NAME.test(n)) { const saved = saveImage(d); if (saved !== n) console.warn('Image renamed on restore', n, saved); } } catch {} }
+    delete b.images;
     backupDaily(); db = b; migrate(); sessions.clear(); saveNow(); broadcast('config');
     return send(res, 200, { ok: true });
   }
@@ -1299,11 +1371,19 @@ async function runBridge() {
 if (BRIDGE_MODE) { runBridge(); } else {
 load();
 backupDaily();
-setInterval(backupDaily, 30 * 60 * 1000);
+cleanImages();
+setInterval(() => { backupDaily(); cleanImages(); }, 30 * 60 * 1000);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (url.pathname.startsWith('/img/')) {
+      const name = url.pathname.slice(5);
+      const file = path.join(IMG_DIR, name);
+      if (!IMG_NAME.test(name) || !fs.existsSync(file)) return send(res, 404, 'Not found', 'text/plain');
+      res.writeHead(200, { 'Content-Type': IMG_TYPES[name.split('.').pop()], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(file).pipe(res);
+    }
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(req, res, url.pathname);
   } catch (e) {
