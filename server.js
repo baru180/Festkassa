@@ -572,15 +572,19 @@ const kitchenSale = (s) => ({ id: s.id, no: s.no, ts: s.ts, userName: s.userName
 
 // ---------------------------------------------------------------- guest self-ordering
 function buildItems(lines, guestOnly) {
-  const items = [];
+  const items = [], unavailable = [];
   for (const line of lines || []) {
     const p = db.products.find((x) => x.id === line.productId);
     const qty = int(line.qty);
-    if (!p || qty === 0) continue;
+    if (qty === 0) continue;
+    if (!p) { if (guestOnly) unavailable.push('?'); continue; }
     const c = db.categories.find((x) => x.id === p.categoryId);
-    if (guestOnly && (!p.active || p.price < 0 || qty < 0 || qty > 30 || (c && c.guest === false))) continue;
+    if (guestOnly && (qty < 0 || qty > 30)) continue;
+    // guests may only order active products of categories switched on for guest orders
+    if (guestOnly && (!p.active || p.price < 0 || (c && c.guest === false))) { unavailable.push(p.name); continue; }
     items.push({ productId: p.id, name: p.name, categoryId: p.categoryId, category: c ? c.name : '-', price: p.price, qty });
   }
+  if (unavailable.length) throw new HttpError(409, `Gerade nicht bestellbar / not available right now: ${unavailable.join(', ')}`);
   return items;
 }
 // ---------------------------------------------------------------- stock (null = not counted)

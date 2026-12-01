@@ -15,7 +15,7 @@ const T = {
     s_pay: 'Bezahlen', s_sent: 'Bestellt', s_cook: 'Zubereitung', s_ready: 'Fertig',
     unpaid: 'Bei Übergabe zu bezahlen', cancel: 'Zurückziehen', newOrder: 'Neue Bestellung', confirmCancel: 'Bestellung wirklich zurückziehen?',
     keepOpen: 'Diese Seite aktualisiert sich von selbst.', empty: 'Gerade gibt es nichts zu bestellen.', soldOut: 'Ausverkauft', left: 'Nur noch',
-    offline: 'Keine Verbindung. Bist du im Fest-WLAN?', menu: 'Speisekarte', add: 'Hinzufügen',
+    offline: 'Keine Verbindung. Bist du im Fest-WLAN?', menu: 'Speisekarte', add: 'Hinzufügen', removed: 'Nicht mehr bestellbar und aus der Bestellung entfernt:',
     yourTable: 'Deine Tischnummer', tableReq: 'Bitte deine Tischnummer eingeben', tableRange: 'Tischnummer von 1 bis {n}', tableHint: 'Steht auf deinem Tisch.',
     payTable: 'Wir bringen deine Bestellung an Tisch {t}. Bezahlt wird bar bei der Lieferung.', s_way: 'Wird gebracht', s_paid: 'Bezahlt',
     st_ready_way: 'Fertig – kommt gleich an deinen Tisch 🎉', st_ready_way_sub: 'Bitte halte {a} bereit.', st_paid: 'Bezahlt – Guten Appetit! 😋', st_paid_sub: 'Danke für deine Bestellung.',
@@ -34,7 +34,7 @@ const T = {
     s_pay: 'Pay', s_sent: 'Ordered', s_cook: 'Preparing', s_ready: 'Ready',
     unpaid: 'Pay on hand-over', cancel: 'Withdraw', newOrder: 'New order', confirmCancel: 'Really withdraw this order?',
     keepOpen: 'This page updates by itself.', empty: 'Nothing to order right now.', soldOut: 'Sold out', left: 'Only',
-    offline: 'No connection. Are you on the festival Wi-Fi?', menu: 'Menu', add: 'Add',
+    offline: 'No connection. Are you on the festival Wi-Fi?', menu: 'Menu', add: 'Add', removed: 'No longer available and removed from your order:',
     yourTable: 'Your table number', tableReq: 'Please enter your table number', tableRange: 'Table number from 1 to {n}', tableHint: 'You find it on your table.',
     payTable: 'We bring your order to table {t}. Please pay in cash on delivery.', s_way: 'On its way', s_paid: 'Paid',
     st_ready_way: 'Ready – coming to your table now 🎉', st_ready_way_sub: 'Please have {a} ready.', st_paid: 'Paid – enjoy your meal! 😋', st_paid_sub: 'Thank you for your order.',
@@ -232,6 +232,21 @@ function syncCats() {
 let scrollTick = null;
 addEventListener('scroll', () => { if (G.view !== 'menu' || scrollTick) return; scrollTick = requestAnimationFrame(() => { scrollTick = null; syncCats(); }); }, { passive: true });
 
+// ---------------------------------------------------------------- keep the menu current (categories/products switched off, sold out)
+async function refreshMenu() {
+  try { G.menu = await call('GET', 'menu'); } catch { return; }
+  const gone = [];
+  for (const id of Object.keys(G.cart)) {
+    const p = G.menu.products.find((x) => x.id === id);
+    if (!p || isOut(p)) { if (G.cart[id] > 0) gone.push(G.lastNames?.[id] || '?'); delete G.cart[id]; }
+    else if (G.cart[id] > maxOf(p)) G.cart[id] = maxOf(p);
+  }
+  if (gone.length) showErr(`${t('removed')} ${gone.join(', ')}`);
+  if (G.view === 'review' && !cartCount()) G.view = 'menu';
+  if (['menu', 'review'].includes(G.view) && !document.activeElement?.matches?.('input')) render();
+}
+setInterval(() => { if (document.visibilityState === 'visible' && ['menu', 'review', 'welcome'].includes(G.view)) refreshMenu(); }, 30000);
+
 // ---------------------------------------------------------------- status polling
 let pollTimer = null, lastStatus = '';
 async function poll() {
@@ -257,7 +272,7 @@ function chime() {
     });
   } catch {}
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && G.view === 'status') poll(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (G.view === 'status') poll(); else refreshMenu(); });
 
 // ---------------------------------------------------------------- actions
 function readForm() {
@@ -268,6 +283,7 @@ function readForm() {
 }
 function addOne(id) {
   const p = G.menu.products.find((x) => x.id === id); if (!p || isOut(p)) return;
+  (G.lastNames = G.lastNames || {})[id] = p.name;
   if ((G.cart[id] || 0) >= maxOf(p)) { showErr(`${t('left')} ${leftOf(p)} × ${p.name}`); return; }
   G.cart[id] = (G.cart[id] || 0) + 1; G.pop = id; G.bump = true;
   try { navigator.vibrate && navigator.vibrate(12); } catch {}
@@ -298,7 +314,7 @@ document.addEventListener('click', async (e) => {
       localStorage.setItem('gOrder', JSON.stringify({ id: d.id, key: d.key }));
       localStorage.setItem('gName', G.name);
       G.order = d.order; lastStatus = d.order.status; G.cart = {}; G.note = ''; G.view = 'status'; G.busy = false; render(); scrollTo(0, 0); poll();
-    } catch (err) { G.busy = false; try { G.menu = await call('GET', 'menu'); } catch {} render(); showErr(err.message); }
+    } catch (err) { G.busy = false; await refreshMenu(); render(); showErr(err.message.split(' / ')[0]); }
   } else if (a === 'cancel') {
     if (!confirm(t('confirmCancel'))) return;
     const saved = JSON.parse(localStorage.getItem('gOrder') || 'null');
