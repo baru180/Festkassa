@@ -77,7 +77,48 @@ function load() {
     console.log('Created new database with sample products. Default login: Admin / PIN 1234');
   }
 }
+// ---------------------------------------------------------------- events (Veranstaltungen)
+// The ACTIVE event's data lives at the top level of db (categories, products, sales, …) so all
+// selling/printing code works unchanged. Stored events keep the same fields in event.data.
+const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'lowStock'];
+const activeEvent = () => db.events.find((e) => e.id === db.activeEventId);
+function stashActive() { // move the active event's data from the top level into its record
+  const ev = activeEvent();
+  const settings = {};
+  for (const k of EVENT_SETTINGS) settings[k] = db.settings[k] === undefined ? undefined : JSON.parse(JSON.stringify(db.settings[k]));
+  ev.name = db.settings.festivalName || ev.name;
+  ev.data = { categories: db.categories, products: db.products, sales: db.sales, guestOrders: db.guestOrders, seq: db.seq, settings };
+}
+function loadEventData(ev) { // make a stored event the active one
+  const d = ev.data;
+  db.categories = d.categories; db.products = d.products; db.sales = d.sales; db.guestOrders = d.guestOrders || []; db.seq = d.seq || 0;
+  for (const k of EVENT_SETTINGS) if (d.settings && d.settings[k] !== undefined) db.settings[k] = d.settings[k];
+  db.settings.festivalName = ev.name;
+  ev.data = null; db.activeEventId = ev.id;
+}
+function eventSales(id) { // sales of any event (active or stored)
+  if (!id || id === db.activeEventId) return db.sales;
+  const ev = db.events.find((e) => e.id === id);
+  if (!ev) throw new HttpError(404, 'Veranstaltung nicht gefunden / event not found');
+  return ev.data.sales;
+}
+const eventName = (id) => (!id || id === db.activeEventId ? db.settings.festivalName : db.events.find((e) => e.id === id)?.name) || 'Festkassa';
+function eventSummary(ev) {
+  const sales = ev.id === db.activeEventId ? db.sales : ev.data.sales;
+  const products = ev.id === db.activeEventId ? db.products : ev.data.products;
+  const ok = sales.filter((x) => !x.voided && !x.unpaid);
+  return { id: ev.id, name: ev.id === db.activeEventId ? db.settings.festivalName : ev.name, active: ev.id === db.activeEventId, created: ev.created,
+    activatedAt: ev.activatedAt || null, first: sales.length ? Math.min(...sales.map((x) => x.ts)) : null, last: sales.length ? Math.max(...sales.map((x) => x.ts)) : null,
+    sales: ok.length, total: ok.reduce((a, x) => a + x.total, 0), products: products.length };
+}
+
 function migrate() {
+  if (!Array.isArray(db.events) || !db.events.length) { // first start with events: the existing data becomes event #1
+    const id = uid();
+    db.events = [{ id, name: (db.settings && db.settings.festivalName) || 'Fest', created: Math.min(Date.now(), ...((db.sales || []).map((x) => x.ts))), activatedAt: Date.now(), data: null }];
+    db.activeEventId = id;
+  }
+  if (!activeEvent()) { const ev = db.events.find((e) => e.data); if (ev) loadEventData(ev); else db.activeEventId = db.events[0].id; }
   for (const c of db.categories) if (c.kitchen === undefined) c.kitchen = c.name !== 'Pfand';
   for (const s of db.sales) if (!s.done) s.done = {};
   for (const c of db.categories) if (c.guest === undefined) c.guest = c.name !== 'Pfand';
@@ -264,9 +305,9 @@ function ticketDocs(sale, items) {
   }
   return docs;
 }
-function reportDoc(rep, title) {
+function reportDoc(rep, title, name) {
   const d = [
-    { t: 'text', s: db.settings.festivalName || '', align: 'center', bold: true, big: true },
+    { t: 'text', s: name || db.settings.festivalName || '', align: 'center', bold: true, big: true },
     { t: 'text', s: title, align: 'center', bold: true },
     { t: 'text', s: `${localTime(rep.from)} – ${localTime(rep.to)}`, align: 'center' },
     { t: 'line' },
@@ -394,9 +435,9 @@ async function printSale(sale, stationPrinterId, what = 'auto') {
 }
 
 // ---------------------------------------------------------------- reports
-function buildReport({ from, to, userId }) {
+function buildReport({ from, to, userId, event }) {
   from = Number(from) || 0; to = Number(to) || Date.now();
-  const sales = db.sales.filter((s) => s.ts >= from && s.ts <= to && (!userId || s.userId === userId));
+  const sales = eventSales(event).filter((s) => s.ts >= from && s.ts <= to && (!userId || s.userId === userId));
   const rep = { from: from || (sales[0]?.ts ?? Date.now()), to, total: 0, count: 0, items: 0, voidCount: 0, voidTotal: 0, unpaidCount: 0, unpaidTotal: 0, byProduct: [], byCategory: [], byUser: [], byCurrency: [], byHour: [] };
   const P = new Map(), C = new Map(), U = new Map(), K = new Map(), H = new Map();
   const add = (m, k, init) => { if (!m.has(k)) m.set(k, init()); return m.get(k); };
@@ -428,7 +469,7 @@ function salesCsv(q) {
   const dec = base().decimals ?? 2;
   const money = (c) => (c / Math.pow(10, dec)).toFixed(dec).replace('.', ',');
   const rows = [['Bon', 'Datum', 'Zeit', 'Kassier', 'Produkt', 'Kategorie', 'Menge', 'Einzelpreis', 'Summe', 'Währung bezahlt', 'Storniert', 'Tisch', 'Offen']];
-  for (const s of db.sales) {
+  for (const s of eventSales(q.event)) {
     if (s.ts < from || s.ts > to || (q.userId && s.userId !== q.userId)) continue;
     const d = new Date(s.ts);
     for (const it of s.items) rows.push([s.no, d.toLocaleDateString('de-AT', { timeZone: tz() }), d.toLocaleTimeString('de-AT', { timeZone: tz() }), s.userName, it.name, it.category, it.qty, money(it.price), money(it.price * it.qty), s.currency, s.voided ? 'ja' : '', s.table || '', s.unpaid ? 'ja' : '']);
@@ -819,6 +860,7 @@ async function api(req, res, url) {
   }
   if (method === 'GET' && parts[0] === 'bootstrap') {
     return send(res, 200, {
+      event: { id: db.activeEventId, name: db.settings.festivalName }, events: isAdmin ? db.events.map((e) => ({ id: e.id, name: e.id === db.activeEventId ? db.settings.festivalName : e.name, active: e.id === db.activeEventId })) : [],
       me: { ...publicUser(me), defaultPin: me.role === 'admin' && hashPin('1234', me.salt) === me.pinHash },
       settings: isAdmin ? db.settings : { ...db.settings, bridgeKey: undefined }, currencies: db.currencies, categories: db.categories, products: db.products,
       printers: db.printers.map((p) => ({ ...p })), users: isAdmin ? db.users.map(publicUser) : [],
@@ -864,7 +906,8 @@ async function api(req, res, url) {
     if (method === 'GET' && parts.length === 1) {
       if (isKitchen) throw new HttpError(403, 'Forbidden');
       const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
-      let list = db.sales.filter((s) => s.ts >= from && s.ts <= to);
+      if (q.event && q.event !== db.activeEventId && !isAdmin) throw new HttpError(403, 'Admins only');
+      let list = eventSales(q.event).filter((s) => s.ts >= from && s.ts <= to);
       if (!isAdmin) list = list.filter((s) => s.userId === me.id);
       else if (q.userId) list = list.filter((s) => s.userId === q.userId);
       return send(res, 200, { sales: list.slice(-500).reverse() });
@@ -953,7 +996,7 @@ async function api(req, res, url) {
   // ---- reports
   if (parts[0] === 'report') {
     if (isKitchen) throw new HttpError(403, 'Forbidden');
-    if (!isAdmin) q.userId = me.id;
+    if (!isAdmin) { q.userId = me.id; delete q.event; } // cashiers only see their own sales of the running event
     if (method === 'GET' && parts[1] === 'csv') {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="verkaeufe-${new Date().toISOString().slice(0, 10)}.csv"` });
       return res.end(salesCsv(q));
@@ -961,9 +1004,9 @@ async function api(req, res, url) {
     if (method === 'GET' && parts[1] === 'pdf') {
       const rep = buildReport(q);
       const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
-      const sales = db.sales.filter((s) => s.ts >= from && s.ts <= to && (!q.userId || s.userId === q.userId));
+      const sales = eventSales(q.event).filter((s) => s.ts >= from && s.ts <= to && (!q.userId || s.userId === q.userId));
       const u = q.userId && (db.users.find((x) => x.id === q.userId) || { name: sales[0]?.userName });
-      const pdf = reportPdf({ rep, sales, lang: q.lang === 'en' ? 'en' : 'de', tz: tz(), festivalName: db.settings.festivalName,
+      const pdf = reportPdf({ rep, sales, lang: q.lang === 'en' ? 'en' : 'de', tz: tz(), festivalName: eventName(q.event),
         filterUser: u ? u.name : '', money: fmt, baseCode: base().code, now: Date.now() });
       const day = new Date().toLocaleDateString('sv-SE', { timeZone: tz() });
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `attachment; filename="bericht-${day}.pdf"`, 'Cache-Control': 'no-store' });
@@ -972,10 +1015,10 @@ async function api(req, res, url) {
     if (method === 'GET') return send(res, 200, buildReport(q));
     if (method === 'POST' && parts[1] === 'print') {
       const b = await readBody(req);
-      if (!isAdmin) b.userId = me.id;
+      if (!isAdmin) { b.userId = me.id; delete b.event; }
       const rep = buildReport(b);
       const u = b.userId && db.users.find((x) => x.id === b.userId);
-      const print = await printDocs(b.printerId || db.settings.defaultPrinterId, [reportDoc(rep, u ? `Bericht ${u.name}` : 'Tagesbericht')]);
+      const print = await printDocs(b.printerId || db.settings.defaultPrinterId, [reportDoc(rep, u ? `Bericht ${u.name}` : 'Tagesbericht', eventName(b.event))]);
       return send(res, 200, { print });
     }
   }
@@ -1003,7 +1046,8 @@ async function api(req, res, url) {
     needAdmin();
     const b = await readBody(req);
     const s = db.settings;
-    s.festivalName = str(b.festivalName ?? s.festivalName);
+    s.festivalName = str(b.festivalName ?? s.festivalName) || s.festivalName;
+    if (activeEvent()) activeEvent().name = s.festivalName;
     s.receiptHeader = str(b.receiptHeader ?? s.receiptHeader, 1000);
     s.receiptFooter = str(b.receiptFooter ?? s.receiptFooter, 1000);
     if (b.baseCurrency && cur(b.baseCurrency)) {
@@ -1084,6 +1128,63 @@ async function api(req, res, url) {
     const result = importProducts(parsed, b.mode === 'replace' ? 'replace' : 'merge', !!b.dryRun);
     if (!b.dryRun) { save(); broadcast('config'); }
     return send(res, 200, result);
+  }
+
+  // ---- events (Veranstaltungen): list, create, activate, rename, delete
+  if (parts[0] === 'fests') {
+    needAdmin();
+    if (method === 'GET' && parts.length === 1) return send(res, 200, { events: db.events.map(eventSummary).sort((a, b) => (b.active - a.active) || (b.created - a.created)), activeId: db.activeEventId });
+    if (method === 'POST' && parts.length === 1) {
+      const b = await readBody(req);
+      const name = req1(str(b.name, 80));
+      if (db.events.some((e) => (e.id === db.activeEventId ? db.settings.festivalName : e.name).toLowerCase() === name.toLowerCase())) throw new HttpError(400, 'Eine Veranstaltung mit diesem Namen gibt es schon / name exists');
+      // copy products, categories and print matrix from another event (or start empty)
+      let src = null;
+      if (b.copyFrom) {
+        if (b.copyFrom === db.activeEventId) src = { categories: db.categories, products: db.products, settings: Object.fromEntries(EVENT_SETTINGS.map((k) => [k, db.settings[k]])) };
+        else { const ev = db.events.find((e) => e.id === b.copyFrom); if (!ev) throw new HttpError(404, 'Vorlage nicht gefunden'); src = ev.data; }
+      }
+      const catMap = new Map();
+      const categories = src ? src.categories.map((c) => { const n = { ...JSON.parse(JSON.stringify(c)), id: uid() }; catMap.set(c.id, n.id); return n; }) : [];
+      const products = src ? src.products.map((p) => ({ ...JSON.parse(JSON.stringify(p)), id: uid(), categoryId: catMap.get(p.categoryId) || '', stock: b.keepStock ? (p.stock ?? null) : null })) : [];
+      const settings = {};
+      for (const k of EVENT_SETTINGS) settings[k] = src && src.settings && src.settings[k] !== undefined ? JSON.parse(JSON.stringify(src.settings[k])) : undefined;
+      if (settings.printMatrix) { const m = {}; for (const [cid, row] of Object.entries(settings.printMatrix)) if (catMap.has(cid)) m[catMap.get(cid)] = row; settings.printMatrix = m; }
+      else settings.printMatrix = {};
+      settings.festivalName = name;
+      // first line of the receipt header = event name, further lines (e.g. "Danke …") are kept
+      settings.receiptHeader = [name, ...String(settings.receiptHeader || '').split('\n').slice(1)].join('\n');
+      const ev = { id: uid(), name, created: Date.now(), activatedAt: null, data: { categories, products, sales: [], guestOrders: [], seq: 0, settings } };
+      db.events.push(ev);
+      if (b.activate) { stashActive(); loadEventData(ev); ev.activatedAt = Date.now(); }
+      backupDaily(); saveNow(); broadcast('config');
+      return send(res, 200, { event: eventSummary(ev) });
+    }
+    const ev = db.events.find((e) => e.id === parts[1]);
+    if (!ev) throw new HttpError(404, 'Veranstaltung nicht gefunden / event not found');
+    if (method === 'POST' && parts[2] === 'activate') {
+      if (ev.id !== db.activeEventId) {
+        if (db.guestOrders.some((g) => g.status === 'pending') && !(await readBody(req)).force) throw new HttpError(409, 'Es gibt noch offene Gastbestellungen. Trotzdem wechseln? / open guest orders');
+        backupDaily(); stashActive(); loadEventData(ev); ev.activatedAt = Date.now();
+        bridge.jobs = []; saveNow(); broadcast('config', { eventChanged: true });
+      }
+      return send(res, 200, { event: eventSummary(ev) });
+    }
+    if (method === 'PUT') {
+      const b = await readBody(req);
+      const name = req1(str(b.name, 80));
+      if (db.events.some((e) => e.id !== ev.id && (e.id === db.activeEventId ? db.settings.festivalName : e.name).toLowerCase() === name.toLowerCase())) throw new HttpError(400, 'Name schon vergeben / name exists');
+      if (ev.id === db.activeEventId) db.settings.festivalName = name; else ev.data.settings.festivalName = name;
+      ev.name = name; save(); broadcast('config');
+      return send(res, 200, { event: eventSummary(ev) });
+    }
+    if (method === 'DELETE') {
+      if (ev.id === db.activeEventId) throw new HttpError(400, 'Die aktive Veranstaltung kann nicht gelöscht werden – zuerst eine andere aktivieren / cannot delete the active event');
+      const b = await readBody(req);
+      if (String(b.confirm || '').trim().toLowerCase() !== ev.name.toLowerCase()) throw new HttpError(400, 'Zum Löschen den genauen Namen eingeben / type the exact name');
+      backupDaily(); db.events = db.events.filter((e) => e.id !== ev.id); saveNow();
+      return send(res, 200, { ok: true });
+    }
   }
 
   // ---- data management

@@ -102,7 +102,18 @@ Guests can withdraw their order as long as it hasn't been paid. The register can
 - **Seite drucken:** prints the full report on a normal printer or saves it as a PDF.
 - Cashiers only see their own sales. Admins see everyone's.
 
-## 7. Users, products, currencies
+## 7. Events (Veranstaltungen)
+
+Under *Verwaltung → Veranstaltungen* you manage separate events, such as *Pfarrfest 2026*, *Pfarrfest 2027* or *Adventmarkt*. Each event keeps its own products, prices, stock, print matrix, sales, receipt numbers and reports. Users, printers and currencies are shared.
+
+- **Neue Veranstaltung:** give it a name and choose whether to copy the products, categories and print matrix from an earlier event. Stock levels are copied only if you tick the box. Receipt numbers start again at 1.
+- **Aktivieren:** all cash desks, the kitchen monitors and the guest page switch over at once, and open carts are emptied. The previous event stays stored completely, and you can switch back to it any time.
+- **Bericht:** opens the reports of any event, including PDF, CSV and the receipt-printer summary. Stored events are view only. Admins choose the event at the top of *Berichte*. Cashiers see only their own sales of the running event.
+- **Löschen** works only for events that aren't active, and only after typing the exact name. A backup is made automatically first.
+
+Your data from before this update becomes the first event automatically.
+
+## 8. Users, products, currencies
 
 - **Benutzer:** add cashiers with a 4–8-digit PIN. Admins can manage everything. Kitchen users only see the kitchen monitor. Deleting a user keeps their past sales in the reports.
 - **Lagerstand (stock):** under *Produkte*, type the number on stock straight into the list (leave it empty for unlimited). Every sale counts down, and a voided sale gives the items back. When the stock falls below 5, all cash desks get a warning such as "Nur noch 4 × Bratwurst". You can change the limit under *Einstellungen*. At 0 the product is greyed out at every cash desk and on the guests' phones, and it can't be sold anymore.
@@ -110,7 +121,7 @@ Guests can withdraw their order as long as it hasn't been paid. The register can
 - **Produkte / Kategorien:** set the name, price and colour. To change the order, drag a row by its handle ⠿ to the new position, with the mouse or a finger. The new order shows at all cash desks straight away. Products are sorted within their category, and the order of the categories decides the order of the tabs at the cash desk. *Aktiv* hides a product without deleting it.
 - **Währungen:** the base currency is the one prices are entered in (EUR). For extra currencies, enter the rate as "1 EUR = x".
 
-## 8. Data & backups
+## 9. Data & backups
 
 Everything is stored in `data/db.json` next to `server.js`. A backup is written to `data/backup-YYYY-MM-DD.json` every 30 minutes. Under *Verwaltung → Daten* you can download or restore a backup, and delete all sales after the festival. The app makes a backup automatically before deleting.
 
