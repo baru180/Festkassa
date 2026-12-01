@@ -42,7 +42,7 @@ const I18N = {
     take: 'In Kassa übernehmen', collect: 'Kassieren', reject: 'Ablehnen', confirmReject: 'Diese Gastbestellung ablehnen?', noGuestOrders: 'Keine offenen Gastbestellungen.',
     newGuestOrder: 'Neue Gastbestellung', guestBanner: 'Gastbestellung', tableShort: 'Tisch', unpaidLbl: 'offen', unpaidKpi: 'Noch nicht kassiert',
     readyLbl: 'fertig', preparingLbl: 'in Zubereitung', onGuest: 'Für Gäste bestellbar', guestqr: 'Gäste-QR', guestSection: 'Bestellen per Handy (QR-Code)',
-    guestMode: 'Gäste-Bestellung', gmOff: 'Aus (Gäste sehen nur die Speisekarte)', gmCounter: 'Ein – Gäste bezahlen zuerst an der Kassa (mit Code)', gmDirect: 'Ein – direkt in die Küche, bezahlt wird bei Übergabe',
+    guestMode: 'Gäste-Bestellung', gmOff: 'Aus (Gäste sehen nur die Speisekarte)', gmCounter: 'Ein – Gäste bezahlen zuerst an der Kassa (mit Code)', gmDirect: 'Ein – Gast bestellt mit Tischnummer, Service-Bon wird gedruckt, Kellner/in liefert und kassiert am Tisch',
     guestServe: 'Übergabe', servePickup: 'Gäste holen an der Ausgabe ab', serveTable: 'Wir bringen es an den Tisch', guestWelcome: 'Begrüßungstext',
     wifiSsid: 'WLAN-Name für Gäste', wifiPassword: 'WLAN-Passwort für Gäste', publicUrl: 'Adresse für QR-Codes (leer = automatisch)',
     qrHint: 'Die Handys der Gäste müssen im selben WLAN sein wie dieser Computer. Darum hat jede Karte zusätzlich einen WLAN-QR-Code – den zuerst scannen.',
@@ -59,7 +59,11 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', imageLbl: 'Bild (Gäste-Seite)', imgChoose: 'Bild wählen oder Foto machen', imgChange: 'Anderes Bild', imgRemove: 'Bild entfernen',
+    restock: 'Lagerstand ändern', service: 'Service', waiterRole: 'Service (Kellner/in)', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
+    svToCollect: 'zu kassieren', svAll: 'Alle', svNone: 'Keine offenen Tisch-Bestellungen.', svNoneHint: 'Neue Bestellungen erscheinen hier automatisch.', svReadyMsg: 'ist fertig – bitte liefern',
+    svNewMsg: 'Neue Bestellung', svSlip: 'Bon', svMin: 'Min.', svOffHint: 'Tisch-Bestellung ist aus. Unter Verwaltung → Einstellungen → Gäste-Bestellung „Ein – Gast bestellt mit Tischnummer …“ wählen.',
+    guestPrinter: 'Drucker für Gästebestellungen (Service-Bon mit Tisch und Betrag)', guestTables: 'Anzahl Tische (Tischnummer 1 bis …, 0 = keine Prüfung)', samePrinter: 'wie Standard-Kassendrucker',
+    svCollected: 'Kassiert', imageLbl: 'Bild (Gäste-Seite)', imgChoose: 'Bild wählen oder Foto machen', imgChange: 'Anderes Bild', imgRemove: 'Bild entfernen',
     imgHint: 'Am besten quadratisch, ca. 512 × 512 px. Wird automatisch verkleinert. Bilder mit durchsichtigem Hintergrund werden ganz gezeigt, Fotos füllen die Kachel. Auch per Drag & Drop.',
     imgFormat: 'Dieses Bildformat kann der Browser nicht lesen – bitte als JPG oder PNG speichern.', imgUploaded: 'Bild übernommen – zum Speichern auf „Speichern“ tippen', iconLbl: 'Symbol für die Gäste-Seite (Emoji)', iconAuto: '(automatisch – leer lassen oder eigenes Emoji eintragen)', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
     evIntro: 'Jede Veranstaltung hat eigene Produkte, Preise, Lagerstände, Druck-Matrix, Verkäufe und Berichte. Die aktive Veranstaltung verwenden alle Kassen, die Küche und die Gäste-Seite. Benutzer, Drucker und Währungen gelten für alle.',
@@ -114,7 +118,7 @@ const I18N = {
     take: 'Take to register', collect: 'Collect', reject: 'Decline', confirmReject: 'Decline this guest order?', noGuestOrders: 'No open guest orders.',
     newGuestOrder: 'New guest order', guestBanner: 'Guest order', tableShort: 'Table', unpaidLbl: 'unpaid', unpaidKpi: 'Not yet collected',
     readyLbl: 'ready', preparingLbl: 'in preparation', onGuest: 'Guests can order', guestqr: 'Guest QR', guestSection: 'Ordering by phone (QR code)',
-    guestMode: 'Guest ordering', gmOff: 'Off (guests only see the menu)', gmCounter: 'On – guests pay at the register first (with code)', gmDirect: 'On – straight to the kitchen, paid on hand-over',
+    guestMode: 'Guest ordering', gmOff: 'Off (guests only see the menu)', gmCounter: 'On – guests pay at the register first (with code)', gmDirect: 'On – guest orders with table number, service slip is printed, waiter delivers and collects at the table',
     guestServe: 'Hand-over', servePickup: 'Guests pick up at the counter', serveTable: 'We bring it to the table', guestWelcome: 'Welcome text',
     wifiSsid: 'Guest Wi-Fi name', wifiPassword: 'Guest Wi-Fi password', publicUrl: 'Address for QR codes (empty = automatic)',
     qrHint: 'Guests\' phones must be on the same Wi-Fi as this computer. That is why every card also has a Wi-Fi QR code – scan that first.',
@@ -131,7 +135,11 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', imageLbl: 'Picture (guest page)', imgChoose: 'Choose picture or take photo', imgChange: 'Other picture', imgRemove: 'Remove picture',
+    restock: 'Change stock', service: 'Service', waiterRole: 'Service (waiter)', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
+    svToCollect: 'to collect', svAll: 'All', svNone: 'No open table orders.', svNoneHint: 'New orders appear here automatically.', svReadyMsg: 'is ready – please deliver',
+    svNewMsg: 'New order', svSlip: 'Slip', svMin: 'min', svOffHint: 'Table ordering is off. Choose “On – guest orders with table number …” under Admin → Settings → Guest ordering.',
+    guestPrinter: 'Printer for guest orders (service slip with table and amount)', guestTables: 'Number of tables (table number 1 to …, 0 = no check)', samePrinter: 'same as default register printer',
+    svCollected: 'Collected', imageLbl: 'Picture (guest page)', imgChoose: 'Choose picture or take photo', imgChange: 'Other picture', imgRemove: 'Remove picture',
     imgHint: 'Best square, about 512 × 512 px. Scaled down automatically. Pictures with a transparent background are shown whole, photos fill the tile. Drag & drop works too.',
     imgFormat: 'The browser cannot read this image format – please save it as JPG or PNG.', imgUploaded: 'Picture added – tap “Save” to keep it', iconLbl: 'Symbol for the guest page (emoji)', iconAuto: '(automatic – leave empty or enter your own emoji)', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
     evIntro: 'Each event has its own products, prices, stock, print matrix, sales and reports. The active event is used by all registers, the kitchen and the guest page. Users, printers and currencies are shared.',
@@ -288,6 +296,7 @@ async function boot() {
     Object.assign(S, { event: d.event, events: d.events, me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
     if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
     if (S.me.role === 'kitchen') S.view = 'kitchen';
+    else if (S.me.role === 'waiter' && S.view !== 'reports') S.view = 'service';
     else if (S.view === 'login' || (S.view === 'admin' && S.me.role !== 'admin')) S.view = 'pos';
     connectLive();
     if (S.me.role !== 'kitchen') loadGuests();
@@ -299,13 +308,17 @@ async function boot() {
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
   if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
-  const nav = S.me.role === 'kitchen' ? [['kitchen', t('kitchen')]] : [['pos', t('pos')], ['kitchen', t('kitchen')], ['reports', t('reports')]];
+  const svc = S.settings.guestMode === 'direct' || S.me.role === 'waiter';
+  const nav = S.me.role === 'kitchen' ? [['kitchen', t('kitchen')]]
+    : S.me.role === 'waiter' ? [['service', `🍽️ ${t('service')}`], ['reports', t('reports')]]
+    : [['pos', t('pos')], ...(svc ? [['service', `🍽️ ${t('service')}${S.guest.unpaid.length ? ` (${S.guest.unpaid.length})` : ''}`]] : []), ['kitchen', t('kitchen')], ['reports', t('reports')]];
   if (S.me.role === 'admin') nav.push(['admin', t('admin')]);
   let body = '';
   if (S.view === 'pos') body = renderPos();
   else if (S.view === 'reports') body = renderReports();
   else if (S.view === 'admin') body = renderAdmin();
   else if (S.view === 'kitchen') body = renderKitchen();
+  else if (S.view === 'service') body = renderService();
   $app.innerHTML = `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
@@ -451,7 +464,8 @@ async function completeSale(doPrint) {
     const d = m.saleId ? await api('POST', `sales/${m.saleId}/pay`, body)
       : await api('POST', 'sales', { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
     S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; } S.modal = null; render(); loadGuests();
-    toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
+    if (m.saleId) toast(`💶 ${t('svCollected')}: ${t('tableShort')} ${m.table || '?'} · ${money(d.sale.total)}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
+    if (!m.saleId) toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
     handlePrint(d.print);
   } catch (e) { m.busy = false; fail(e); }
 }
@@ -580,11 +594,11 @@ const SCHEMAS = {
     key: 'id',
     fields: (it, isNew) => [
       { k: 'name', l: t('name'), type: 'text' },
-      { k: 'role', l: t('role'), type: 'select', opts: [['cashier', t('cashier')], ['kitchen', t('kitchenRole')], ['admin', t('administrator')]] },
+      { k: 'role', l: t('role'), type: 'select', opts: [['cashier', t('cashier')], ['waiter', t('waiterRole')], ['kitchen', t('kitchenRole')], ['admin', t('administrator')]] },
       { k: 'pin', l: t('newPin'), type: 'pin', ph: isNew ? '' : t('pinKeep') },
       { k: 'active', l: t('active'), type: 'check' },
     ],
-    cols: [[t('name'), (u) => esc(u.name)], [t('role'), (u) => `<span class="pill ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? t('administrator') : u.role === 'kitchen' ? t('kitchenRole') : t('cashier')}</span>`],
+    cols: [[t('name'), (u) => esc(u.name)], [t('role'), (u) => `<span class="pill ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? t('administrator') : u.role === 'kitchen' ? t('kitchenRole') : u.role === 'waiter' ? t('waiterRole') : t('cashier')}</span>`],
       [t('active'), (u) => (u.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
     sort: (a, b) => a.name.localeCompare(b.name),
     blank: () => ({ name: '', role: 'cashier', pin: '', active: true }),
@@ -669,6 +683,8 @@ function renderSettings() {
     <div class="full"><h3>📱 ${t('guestSection')}</h3></div>
     <div class="full"><label>${t('guestMode')}</label>${sel('guestMode', [['off', t('gmOff')], ['counter', t('gmCounter')], ['direct', t('gmDirect')]])}</div>
     <div><label>${t('guestServe')}</label>${sel('guestServe', [['pickup', t('servePickup')], ['table', t('serveTable')]])}</div>
+    <div><label>${t('guestPrinter')}</label>${sel('guestPrinterId', [['', `${t('samePrinter')} (${printerName(s.defaultPrinterId)})`], ...S.printers.filter((p) => p.type !== 'browser').map((p) => [p.id, p.name])])}</div>
+    <div><label>${t('guestTables')}</label><input id="set_guestTables" inputmode="numeric" value="${esc(s.guestTables || 0)}"></div>
     <div><label>${t('guestWelcome')}</label><input id="set_guestWelcome" value="${esc(s.guestWelcome)}"></div>
     <div><label>${t('wifiSsid')}</label><input id="set_wifiSsid" value="${esc(s.wifiSsid)}" autocomplete="off"></div>
     <div><label>${t('wifiPassword')}</label><input id="set_wifiPassword" value="${esc(s.wifiPassword)}" autocomplete="off"></div>
@@ -793,11 +809,19 @@ async function loadGuests(notify) {
   if (!S.me || S.me.role === 'kitchen' || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
   try {
     const before = new Set([...S.guest.pending.map((g) => g.id), ...S.guest.unpaid.map((g) => g.id)]);
+    const wasReady = new Set(S.guest.unpaid.filter((g) => g.ready).map((g) => g.id));
+    const first = !S.guest.loaded;
     const d = await api('GET', 'guest-orders');
-    S.guest = d;
+    S.guest = { ...d, loaded: true };
     const fresh = [...d.pending, ...d.unpaid].filter((g) => !before.has(g.id));
-    if (notify && fresh.length && S.view === 'pos') { toast(`📱 ${t('newGuestOrder')}`); beep(); }
-    if (S.view === 'pos' && (!S.modal || S.modal.kind === 'guests')) render();
+    const nowReady = d.unpaid.filter((g) => g.ready && !wasReady.has(g.id) && before.has(g.id));
+    if (notify && !first && S.view === 'pos' && fresh.length) { toast(`📱 ${t('newGuestOrder')}`); beep(); }
+    if (notify && !first && S.view === 'service') {
+      for (const g of fresh) toast(`🆕 ${t('svNewMsg')}: ${t('tableShort')} ${g.table || '?'}`);
+      for (const g of nowReady) toast(`🍽️ ${t('tableShort')} ${g.table || '?'} ${t('svReadyMsg')}`);
+      if (fresh.length || nowReady.length) { beep(); try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch {} }
+    }
+    if ((S.view === 'pos' || S.view === 'service') && (!S.modal || S.modal.kind === 'guests')) render();
   } catch (e) { if (e.message !== '401') console.warn(e); }
 }
 function renderGuestInbox() {
@@ -1010,6 +1034,38 @@ function renderBridgePanel() {
   </details>`;
 }
 
+// ------------------------------------------------------------------ service view (waiters deliver table orders and collect the money)
+function renderService() {
+  if (S.settings.guestMode !== 'direct' && !S.guest.unpaid.length) return `<div class="page"><div class="card"><h2>🍽️ ${t('service')}</h2><p class="muted">${t('svOffHint')}</p></div></div>`;
+  if (!S.guest.loaded) { setTimeout(() => loadGuests()); }
+  const now = Date.now(), locale = LANG === 'de' ? 'de-AT' : 'en-GB';
+  const f = S.svFilter || 'all';
+  const all = [...S.guest.unpaid].sort((a, b) => (b.ready - a.ready) || a.ts - b.ts);
+  const list = all.filter((g) => f === 'all' || (f === 'ready' ? g.ready : !g.ready));
+  const sum = all.reduce((a, g) => a + g.total, 0);
+  const card = (g) => {
+    const mins = Math.floor((now - g.ts) / 60000);
+    return `<div class="svcard ${g.ready ? 'ready' : ''}">
+      <div class="svtop"><div class="svtable"><small>${t('tableShort')}</small>${esc(g.table || '?')}</div>
+        <div class="svmeta"><b>#${g.no}</b><br>${new Date(g.ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · ${mins} ${t('svMin')}</div></div>
+      <div class="svstate">${g.ready ? `✅ ${t('svReady')}` : `👨‍🍳 ${t('svPrep')}`}</div>
+      ${g.guestName ? `<div class="svname">👤 ${esc(g.guestName)}</div>` : ''}
+      <div class="svitems">${g.items.map((i) => `<div><b>${i.qty}×</b> ${esc(i.name)}</div>`).join('')}</div>
+      ${g.note ? `<div class="knote" style="margin:0">✎ ${esc(g.note)}</div>` : ''}
+      <div class="svfoot"><div class="svamount">${money(g.total)}<small>${t('svToCollect')}</small></div>
+        <button class="ok svpay" data-act="collectGuest" data-id="${g.id}">💶 ${t('collect')}</button></div>
+      <div class="row" style="justify-content:flex-end"><button class="small" data-act="svReprint" data-id="${g.id}">🖨️ ${t('svSlip')}</button>
+        ${S.me.role !== 'waiter' ? `<button class="small danger" data-act="void" data-id="${g.id}">${t('voidSale')}</button>` : ''}</div>
+    </div>`;
+  };
+  const chip = (k, l, n) => `<button class="${f === k ? 'active' : ''}" data-act="svFilter" data-v="${k}">${l} <b>${n}</b></button>`;
+  return `<div class="page">
+    <div class="svhead"><h2>🍽️ ${t('service')}</h2><div class="svsum">${t('svOpen')}: <b>${all.length}</b> · ${t('svToCollect')}: <b>${money(sum)}</b></div></div>
+    <div class="tabs">${chip('all', t('svAll'), all.length)}${chip('ready', t('svReady'), all.filter((g) => g.ready).length)}${chip('prep', t('svPrep'), all.filter((g) => !g.ready).length)}</div>
+    ${list.length ? `<div class="svgrid">${list.map(card).join('')}</div>` : `<div class="card" style="text-align:center"><div style="font-size:2.4em">🍽️</div><b>${t('svNone')}</b><p class="muted">${t('svNoneHint')}</p></div>`}
+  </div>`;
+}
+
 // ------------------------------------------------------------------ guest QR cards (admin)
 function qrSvg(text) {
   if (!window.qrcode) return '';
@@ -1129,7 +1185,7 @@ function connectLive() {
     if (S.kds.online) { S.kds.online = false; if (S.view === 'kitchen' && !S.modal) render(); }
     if (es.readyState === 2) { S.es = null; setTimeout(() => S.token && connectLive(), 3000); }
   });
-  const onOrders = () => { if (S.view === 'kitchen') loadKitchen(); };
+  const onOrders = () => { if (S.view === 'kitchen') loadKitchen(); else if (S.view === 'service' || S.view === 'pos') loadGuests(true); };
   es.addEventListener('order', onOrders);
   es.addEventListener('change', onOrders);
   es.addEventListener('guest', () => loadGuests(true));
@@ -1159,7 +1215,7 @@ function connectLive() {
   });
 }
 // refresh the "minutes waiting" display and poll as a safety net
-setInterval(() => { if (S.view === 'kitchen' && S.me) loadKitchen(); else if (S.view === 'pos' && S.me) loadGuests(true); }, 20000);
+setInterval(() => { if (S.view === 'kitchen' && S.me) loadKitchen(); else if ((S.view === 'pos' || S.view === 'service') && S.me) loadGuests(true); }, 20000);
 // sound (iPad needs one tap before audio may play)
 let audioCtx = null;
 function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {} }
@@ -1177,7 +1233,7 @@ function beep() {
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'kitchen') { keepAwake(); loadKitchen(); } });
-document.addEventListener('pointerdown', () => { if (S.me) unlockAudio(); if (S.view === 'kitchen') keepAwake(); }, { passive: true });
+document.addEventListener('pointerdown', () => { if (S.me) unlockAudio(); if (S.view === 'kitchen' || S.view === 'service') keepAwake(); }, { passive: true });
 
 // ------------------------------------------------------------------ events
 const ACT = {
@@ -1279,6 +1335,8 @@ const ACT = {
   },
   kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
   kdsReady: (d) => markReady(d.id, false),
+  svFilter: (d) => { S.svFilter = d.v; render(); },
+  svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
   newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
   copyText: async (d) => { try { await navigator.clipboard.writeText(d.v); toast(t('copied')); } catch { prompt('', d.v); } },
@@ -1311,7 +1369,7 @@ const ACT = {
     const v = (k) => document.getElementById('set_' + k);
     const body = { festivalName: v('festivalName').value, language: v('language').value, baseCurrency: v('baseCurrency').value, defaultPrinterId: v('defaultPrinterId').value,
       timeZone: v('timeZone').value.trim() || 'Europe/Vienna', lowStock: Number(v('lowStock').value) || 0,
-      guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
+      guestMode: v('guestMode').value, guestServe: v('guestServe').value, guestPrinterId: v('guestPrinterId').value, guestTables: Number(v('guestTables').value) || 0, guestWelcome: v('guestWelcome').value, wifiSsid: v('wifiSsid').value, wifiPassword: v('wifiPassword').value, publicUrl: v('publicUrl').value.trim(), receiptHeader: v('receiptHeader').value, receiptFooter: v('receiptFooter').value };
     try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },
   backup: async () => {

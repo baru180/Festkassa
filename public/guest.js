@@ -16,6 +16,9 @@ const T = {
     unpaid: 'Bei Übergabe zu bezahlen', cancel: 'Zurückziehen', newOrder: 'Neue Bestellung', confirmCancel: 'Bestellung wirklich zurückziehen?',
     keepOpen: 'Diese Seite aktualisiert sich von selbst.', empty: 'Gerade gibt es nichts zu bestellen.', soldOut: 'Ausverkauft', left: 'Nur noch',
     offline: 'Keine Verbindung. Bist du im Fest-WLAN?', menu: 'Speisekarte', add: 'Hinzufügen',
+    yourTable: 'Deine Tischnummer', tableReq: 'Bitte deine Tischnummer eingeben', tableRange: 'Tischnummer von 1 bis {n}', tableHint: 'Steht auf deinem Tisch.',
+    payTable: 'Wir bringen deine Bestellung an Tisch {t}. Bezahlt wird bar bei der Lieferung.', s_way: 'Wird gebracht', s_paid: 'Bezahlt',
+    st_ready_way: 'Fertig – kommt gleich an deinen Tisch 🎉', st_ready_way_sub: 'Bitte halte {a} bereit.', st_paid: 'Bezahlt – Guten Appetit! 😋', st_paid_sub: 'Danke für deine Bestellung.',
   },
   en: {
     start: 'Start your order', viewMenu: 'View the menu', tapToOrder: 'Tap, choose, done – we take care of the rest.', table: 'Table',
@@ -32,6 +35,9 @@ const T = {
     unpaid: 'Pay on hand-over', cancel: 'Withdraw', newOrder: 'New order', confirmCancel: 'Really withdraw this order?',
     keepOpen: 'This page updates by itself.', empty: 'Nothing to order right now.', soldOut: 'Sold out', left: 'Only',
     offline: 'No connection. Are you on the festival Wi-Fi?', menu: 'Menu', add: 'Add',
+    yourTable: 'Your table number', tableReq: 'Please enter your table number', tableRange: 'Table number from 1 to {n}', tableHint: 'You find it on your table.',
+    payTable: 'We bring your order to table {t}. Please pay in cash on delivery.', s_way: 'On its way', s_paid: 'Paid',
+    st_ready_way: 'Ready – coming to your table now 🎉', st_ready_way_sub: 'Please have {a} ready.', st_paid: 'Paid – enjoy your meal! 😋', st_paid_sub: 'Thank you for your order.',
   },
 };
 const params = new URLSearchParams(location.search);
@@ -68,6 +74,9 @@ const cartLines = () => Object.entries(G.cart).filter(([, q]) => q > 0).map(([id
 const cartTotal = () => cartLines().reduce((a, l) => a + l.p.price * l.qty, 0);
 const cartCount = () => cartLines().reduce((a, l) => a + l.qty, 0);
 const stickyH = () => (document.querySelector('.head')?.offsetHeight || 64) + (innerWidth < 820 ? (document.getElementById('cats')?.offsetHeight || 0) : 0);
+const tableMode = () => G.menu && G.menu.mode === 'direct';
+const tableOk = (v) => { const n = Number(String(v || '').trim()); return Number.isInteger(n) && n >= 1 && (!G.menu.tables || n <= G.menu.tables); };
+const tableMsg = () => (G.menu.tables ? t('tableRange').replace('{n}', G.menu.tables) : t('tableReq'));
 const visibleCats = () => G.menu.categories.filter((c) => G.menu.products.some((p) => p.categoryId === c.id));
 const langToggle = (cls = 'iconbtn') => `<button class="${cls}" data-a="lang" aria-label="Language">${LANG === 'de' ? 'EN' : 'DE'}</button>`;
 
@@ -93,7 +102,9 @@ function renderWelcome() {
       <h1>${esc(m.festivalName || t('menu'))}</h1>
       <p>${esc(m.welcome || t('tapToOrder'))}</p>
     </div>
-    <div class="cta"><button class="bigbtn" data-a="startOrder">${off ? t('viewMenu') : t('start')}<span class="arrow">➜</span></button></div>
+    <div class="cta">
+      ${tableMode() && !params.get('t') ? `<label class="field wtable"><span>🪑 ${t('yourTable')}</span><input id="wTable" inputmode="numeric" pattern="[0-9]*" value="${esc(G.table)}" maxlength="4" placeholder="${t('tableHint')}"></label>` : ''}
+      <button class="bigbtn" data-a="startOrder">${off ? t('viewMenu') : t('start')}<span class="arrow">➜</span></button></div>
   </div>`;
 }
 
@@ -159,10 +170,12 @@ function renderReview() {
         <div class="totalrow"><span>${t('total')}</span><span>${money(cartTotal())}</span></div></div>
       ${sugg.length ? `<div class="sugg"><h3>✨ ${t('goesWith')}</h3><div class="row">${sugg.map((p) => `<button class="mini" data-a="inc" data-id="${p.id}" style="--tint:${tintOf(p)}">
         <div class="pic">${pic(p, icon(p))}</div><b>${esc(p.name)}</b><div class="foot"><span>${money(p.price)}</span><span class="plus">+</span></div></button>`).join('')}</div></div>` : ''}
-      ${params.get('t') ? '' : `<label class="field"><span>${t('tableQ')} · ${t('optional')}</span><input id="gTable" inputmode="numeric" value="${esc(G.table)}" maxlength="20" placeholder="7"></label>`}
+      ${params.get('t') ? '' : tableMode()
+        ? `<label class="field ${G.tableErr ? 'err' : ''}"><span>🪑 ${t('yourTable')} *</span><input id="gTable" inputmode="numeric" pattern="[0-9]*" value="${esc(G.table)}" maxlength="4" placeholder="${t('tableHint')}">${G.tableErr ? `<em>${tableMsg()}</em>` : ''}</label>`
+        : `<label class="field"><span>${t('tableQ')} · ${t('optional')}</span><input id="gTable" inputmode="numeric" value="${esc(G.table)}" maxlength="20" placeholder="7"></label>`}
       <label class="field"><span>${t('name')} · ${t('optional')}</span><input id="gName" value="${esc(G.name)}" maxlength="40" autocomplete="given-name"></label>
       <label class="field"><span>${t('note')} · ${t('optional')}</span><input id="gNote" value="${esc(G.note)}" maxlength="200" placeholder="${t('notePh')}"></label>
-      <div class="payhint"><i>${m.mode === 'direct' ? '💶' : '🧾'}</i><span>${m.mode === 'direct' ? t('payDirect') : t('payCounter')}</span></div>
+      <div class="payhint"><i>${m.mode === 'direct' ? '💶' : '🧾'}</i><span>${m.mode === 'direct' ? (tableOk(G.table) ? t('payTable').replace('{t}', esc(G.table)) : t('payDirect')) : t('payCounter')}</span></div>
     </div>
     <div class="bottomcta"><button class="bigbtn" data-a="send" ${G.busy ? 'disabled' : ''}><span>${t('send')}</span><span>${money(cartTotal())}</span></button></div>`;
 }
@@ -170,13 +183,16 @@ function renderReview() {
 function renderStatus() {
   const o = G.order, m = G.menu;
   const bad = ['cancelled', 'rejected'].includes(o.status);
-  const ready = o.status === 'ready';
-  const step = { pending: 0, preparing: 1, ready: 2 }[o.status] ?? -1;
+  const paid = o.status === 'paid';
+  const ready = o.status === 'ready' || paid;
   const counter = (o.mode || m.mode) !== 'direct' || o.status === 'pending';
-  const steps = [[counter ? '🧾' : '📨', counter ? t('s_pay') : t('s_sent')], ['👨‍🍳', t('s_cook')], ['✅', t('s_ready')]];
+  const toTable = !counter; // ordered at the table: waiter brings it and collects the money
+  const step = toTable ? ({ preparing: 1, ready: 2, paid: 4 }[o.status] ?? -1) : ({ pending: 0, preparing: 1, ready: 2 }[o.status] ?? -1);
+  const steps = toTable ? [['📨', t('s_sent')], ['👨‍🍳', t('s_cook')], ['🚶', t('s_way')], ['✅', t('s_paid')]]
+    : [[counter ? '🧾' : '📨', counter ? t('s_pay') : t('s_sent')], ['👨‍🍳', t('s_cook')], ['✅', t('s_ready')]];
   const table = o.serve === 'table' && o.table;
-  const msg = bad ? t('st_' + o.status) : ready ? t(table ? 'st_ready_table' : 'st_ready_pickup') : t('st_' + o.status);
-  const sub = bad ? t('st_bad_sub') : ready ? t(table ? 'st_ready_table_sub' : 'st_ready_pickup_sub') : t('st_' + o.status + '_sub');
+  const msg = bad ? t('st_' + o.status) : paid ? t('st_paid') : ready ? t(toTable ? 'st_ready_way' : table ? 'st_ready_table' : 'st_ready_pickup') : t('st_' + o.status);
+  const sub = bad ? t('st_bad_sub') : paid ? t('st_paid_sub') : ready ? (toTable ? t('st_ready_way_sub').replace('{a}', money(o.total)) : t(table ? 'st_ready_table_sub' : 'st_ready_pickup_sub')) : t('st_' + o.status + '_sub');
   const showCode = o.status === 'pending' || !o.no;
   const colors = ['#f8b93c', '#ffffff', '#fde68a', '#bbf7d0', '#fca5a5'];
   $.innerHTML = `<div class="status ${ready ? 'ready' : ''} ${bad ? 'bad' : ''}">
@@ -188,7 +204,7 @@ function renderStatus() {
       <div class="msg">${msg}</div>
       <div class="sub">${sub}</div>
     </div>
-    ${bad ? '' : `<div class="steps">${steps.map(([ic, l], i) => `<div class="step ${i < step || (ready && i === 2) ? 'done' : i === step ? 'now' : ''}"><span class="dot">${ic}</span>${l}</div>`).join('')}</div>`}
+    ${bad ? '' : `<div class="steps">${steps.map(([ic, l], i) => `<div class="step ${i < step || (!toTable && ready && i === 2) ? 'done' : i === step ? 'now' : ''}"><span class="dot">${ic}</span>${l}</div>`).join('')}</div>`}
     <div class="body">
       <div class="panel">
         ${o.items.map((i) => { const p = m.products.find((x) => x.name === i.name) || { name: i.name }; return `<div class="line" style="--tint:${p.categoryId ? tintOf(p) : '#fdf1e7'}"><div class="ic">${pic(p, icon(p))}</div><div class="txt"><b>${i.qty}× ${esc(i.name)}</b></div><div class="sum">${money(i.price * i.qty)}</div></div>`; }).join('')}
@@ -229,7 +245,7 @@ async function poll() {
     lastStatus = d.order.status;
     if (G.view === 'status') render();
   } catch (e) { if (/not found/i.test(e.message)) { localStorage.removeItem('gOrder'); G.order = null; G.view = 'menu'; render(); return; } }
-  if (G.order && !['cancelled', 'rejected'].includes(G.order.status)) pollTimer = setTimeout(poll, G.order.status === 'ready' ? 15000 : 4000);
+  if (G.order && !['cancelled', 'rejected', 'paid'].includes(G.order.status)) pollTimer = setTimeout(poll, G.order.status === 'ready' && !G.order.unpaid ? 15000 : 4000);
 }
 let actx = null;
 function chime() {
@@ -261,7 +277,10 @@ document.addEventListener('click', async (e) => {
   const a = el.dataset.a, id = el.dataset.id;
   if (a === 'lang') { LANG = LANG === 'de' ? 'en' : 'de'; localStorage.setItem('gLang', LANG); render(); }
   else if (a === 'setLang') { LANG = el.dataset.l; localStorage.setItem('gLang', LANG); render(); }
-  else if (a === 'startOrder') { G.view = 'menu'; sessionStorage.setItem('gStarted', '1'); scrollTo(0, 0); render(); }
+  else if (a === 'startOrder') {
+    const w = document.getElementById('wTable');
+    if (w) { G.table = w.value.trim(); if (!tableOk(G.table)) { showErr(tableMsg()); w.focus(); return; } }
+    G.view = 'menu'; sessionStorage.setItem('gStarted', '1'); scrollTo(0, 0); render(); }
   else if (a === 'home') { G.view = 'welcome'; render(); scrollTo(0, 0); }
   else if (a === 'cardAdd') { if (e.target.closest('.stepper')) return; addOne(id); render(); }
   else if (a === 'inc') { e.stopPropagation(); readForm(); addOne(id); render(); }
@@ -270,7 +289,9 @@ document.addEventListener('click', async (e) => {
   else if (a === 'review') { if (!cartCount()) return; G.view = 'review'; render(); scrollTo(0, 0); }
   else if (a === 'back') { readForm(); G.view = 'menu'; render(); }
   else if (a === 'send') {
-    readForm(); G.busy = true; render();
+    readForm();
+    if (tableMode() && !tableOk(G.table)) { G.tableErr = true; render(); showErr(tableMsg()); document.getElementById('gTable')?.focus(); return; }
+    G.tableErr = false; G.busy = true; render();
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
     try {
       const d = await call('POST', 'orders', { items: cartLines().map((l) => ({ productId: l.p.id, qty: l.qty })), table: G.table, name: G.name, note: G.note });

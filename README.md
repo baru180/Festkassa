@@ -96,6 +96,17 @@ Guests scan a QR code on the table or on a menu card or poster, choose from the 
 
 Guests can withdraw their order as long as it hasn't been paid. The register can **Ablehnen** (decline) guest orders, for example joke orders. Each phone can send at most 8 orders in 10 minutes.
 
+### Table service: order at the table, waiter delivers and collects
+
+Under *Einstellungen → Gäste-Bestellung*, choose **"Ein – Gast bestellt mit Tischnummer …"**. Then it works like this:
+
+1. **The guest orders on the phone.** The table number is required. With a table QR code (*Gäste-QR*, cards per table) it's filled in automatically, otherwise the guest types it in on the start screen. With **Anzahl Tische** (e.g. 30), only numbers from 1 to 30 are accepted.
+2. **The order is sent** and goes straight to the kitchen. A **service slip** with a large table number, the items and **"ZU KASSIEREN € …"** is printed at the **Drucker für Gästebestellungen**. Kitchen and bar slips come from the *Druck-Matrix* as usual. This printer must be a network, USB or bridge printer, not browser print.
+3. **Waiters** log in with the role **"Service (Kellner/in)"** and see the **Service** screen. It lists all open table orders, and a notification with a sound appears as soon as the kitchen marks an order ready (*"Tisch 12 ist fertig – bitte liefern"*).
+4. **At the table**, the waiter taps **Kassieren**, types in the amount received and sees the change. The order disappears from the list, and the guest's phone shows *"Bezahlt – Guten Appetit!"*.
+
+In the reports, the revenue counts for the waiter who collected it. Orders not yet collected appear separately as *"Noch nicht kassiert"*. Cashiers and admins also see the **Service** tab at the register.
+
 ## 6. Reports
 
 **Berichte** shows revenue, number of sales, and totals by cashier, category, product, payment currency and hour. You can choose *Heute*, *Gestern*, *Letzte 24 Std.*, *Gesamt* or a custom date range, and filter by cashier.

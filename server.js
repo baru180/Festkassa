@@ -80,7 +80,7 @@ function load() {
 // ---------------------------------------------------------------- events (Veranstaltungen)
 // The ACTIVE event's data lives at the top level of db (categories, products, sales, …) so all
 // selling/printing code works unchanged. Stored events keep the same fields in event.data.
-const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'lowStock'];
+const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'lowStock', 'guestPrinterId', 'guestTables'];
 const activeEvent = () => db.events.find((e) => e.id === db.activeEventId);
 function stashActive() { // move the active event's data from the top level into its record
   const ev = activeEvent();
@@ -137,7 +137,7 @@ function migrate() {
   if (db.settings.customerReceipt === undefined) db.settings.customerReceipt = true;
   if (db.settings.lowStock === undefined) db.settings.lowStock = 5;
   for (const p of db.products) if (p.stock === undefined) p.stock = null; // null = not counted
-  const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '' };
+  const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '', guestPrinterId: '', guestTables: 0 };
   for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
 }
 function saveNow() {
@@ -328,7 +328,6 @@ function orderSlipDoc(sale, items, printerName) {
   d.push({ t: 'line' });
   for (const it of items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), bold: true });
   if (items.length > 1) { d.push({ t: 'line' }); d.push({ t: 'lr', l: 'Summe', r: fmt(items.reduce((a, i) => a + i.price * i.qty, 0)) }); }
-  if (sale.unpaid) d.push({ t: 'text', s: '*** NOCH NICHT BEZAHLT ***', align: 'center', bold: true });
   d.push({ t: 'cut' });
   return d;
 }
@@ -444,6 +443,42 @@ function mergeResults(results) {
 //   'station' = the printer of the register device that made the sale
 //   receipt → one order slip per printer listing the items · voucher → one slip per item unit
 // settings.customerReceipt → full customer receipt (with prices, given, change) at the register printer.
+// service slip for table orders: the waiter takes it to the table and collects the amount
+function serviceSlipDoc(sale) {
+  const d = [
+    { t: 'text', s: 'SERVICE', align: 'center', bold: true },
+    { t: 'text', s: `TISCH ${sale.table || '?'}`, align: 'center', bold: true, big: true },
+    { t: 'lr', l: `Nr. ${sale.no}`, r: localTime(sale.ts) },
+  ];
+  if (sale.guestName) d.push({ t: 'text', s: sale.guestName, bold: true });
+  if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
+  d.push({ t: 'line' });
+  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty) });
+  d.push({ t: 'line' });
+  d.push({ t: 'lr', l: sale.unpaid ? 'ZU KASSIEREN' : 'BEZAHLT', r: fmt(sale.total), bold: true, big: true });
+  d.push({ t: 'feed', n: 1 }, { t: 'text', s: db.settings.festivalName || '', align: 'center' }, { t: 'cut' });
+  return d;
+}
+async function printTableOrder(sale) { // service slip at the guest-order printer + kitchen/bar slips from the print matrix
+  const s = db.settings;
+  const station = s.guestPrinterId || s.defaultPrinterId;
+  const jobs = new Map();
+  const add = (pid, docs) => { if (pid && docs.length) jobs.set(pid, [...(jobs.get(pid) || []), ...docs]); };
+  add(station, [serviceSlipDoc(sale)]);
+  for (const [pid, docs] of matrixJobs(sale, station)) add(pid, docs);
+  const results = await Promise.all([...jobs].map(([pid, docs]) => printDocs(pid, docs)));
+  const r = mergeResults(results);
+  for (const e of r.errors) { console.error('Print:', e); broadcast('printerror', { message: e }); }
+  if (r.browserDocs.length) broadcast('printerror', { message: 'Gästebestellungen brauchen einen Netzwerk-, USB- oder Brücken-Drucker (kein Browser-Druck) / guest orders need a network, USB or bridge printer' });
+  return r;
+}
+const validTable = (v) => { // tables are numbered 1 … guestTables (0 = any number)
+  const n = Number(String(v || '').trim());
+  if (!Number.isInteger(n) || n < 1) return false;
+  const max = Number(db.settings.guestTables) || 0;
+  return !max || n <= max;
+};
+
 // what: 'auto' (new sale) | 'receipt' (customer receipt only) | 'kitchen' (matrix only)
 function matrixJobs(sale, station) {
   const per = new Map(); // printerId -> { slip: Set(item index), vouchers: Set(item index) }
@@ -580,7 +615,8 @@ function guestStatus(go) {
   if (go.status !== 'paid') return { ...out, status: go.status }; // pending | rejected | cancelled
   const sale = db.sales.find((x) => x.id === go.saleId);
   if (!sale || sale.voided) return { ...out, status: 'cancelled' };
-  return { ...out, status: saleReady(sale) ? 'ready' : 'preparing', no: sale.no, unpaid: !!sale.unpaid,
+  const paidAtTable = sale.source === 'guest' && !sale.unpaid && !!sale.paidTs;
+  return { ...out, status: paidAtTable ? 'paid' : saleReady(sale) ? 'ready' : 'preparing', no: sale.no, unpaid: !!sale.unpaid,
     total: sale.total, items: sale.items.filter((i) => i.price >= 0).map((i) => ({ name: i.name, qty: i.qty, price: i.price })) };
 }
 const guestHits = new Map(); // ip -> timestamps (simple rate limit)
@@ -607,7 +643,7 @@ async function guestApi(req, res, parts, q) {
     const cats = db.categories.filter((c) => c.guest !== false).sort((a, b) => a.sort - b.sort);
     const ids = new Set(cats.map((c) => c.id));
     return send(res, 200, {
-      festivalName: s.festivalName, welcome: s.guestWelcome, mode: s.guestMode, serve: s.guestServe, language: s.language,
+      festivalName: s.festivalName, welcome: s.guestWelcome, mode: s.guestMode, serve: s.guestServe, language: s.language, tables: Number(s.guestTables) || 0,
       currency: { code: base().code, symbol: base().symbol, decimals: base().decimals ?? 2 },
       categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon || '', image: imgUrl(c.image), fit: c.imageFit || 'cover' })),
       products: db.products.filter((p) => p.active && p.price >= 0 && ids.has(p.categoryId)).sort((a, b) => a.sort - b.sort)
@@ -620,18 +656,22 @@ async function guestApi(req, res, parts, q) {
     const b = await readBody(req);
     const items = buildItems((b.items || []).slice(0, 40), true);
     if (!items.length) throw new HttpError(400, 'Cart is empty');
+    if (s.guestMode === 'direct' && !validTable(b.table)) {
+      const max = Number(s.guestTables) || 0;
+      throw new HttpError(400, max ? `Bitte eine Tischnummer von 1 bis ${max} eingeben / please enter a table number 1–${max}` : 'Bitte die Tischnummer eingeben / please enter your table number');
+    }
     checkStock(items);
     if (db.guestOrders.filter((g) => g.status === 'pending').length > 300) throw new HttpError(503, 'Too many open orders – please order at the register');
     let code;
     do code = String(1000 + crypto.randomInt(9000)); while (db.guestOrders.some((g) => g.code === code && g.status === 'pending'));
-    const go = { id: uid(), key: crypto.randomBytes(12).toString('hex'), code, ts: Date.now(), table: str(b.table, 20), name: str(b.name, 40), note: str(b.note, 200),
+    const go = { id: uid(), key: crypto.randomBytes(12).toString('hex'), code, ts: Date.now(), table: s.guestMode === 'direct' ? String(Number(String(b.table).trim())) : str(b.table, 20), name: str(b.name, 40), note: str(b.note, 200),
       items, total: items.reduce((a, i) => a + i.price * i.qty, 0), status: 'pending', saleId: '' };
     db.guestOrders.push(go);
-    if (s.guestMode === 'direct') { // straight to the kitchen, paid on pickup / delivery
+    if (s.guestMode === 'direct') { // straight to the kitchen; the waiter delivers and collects at the table
       const sale = { id: uid(), no: ++db.seq, ts: go.ts, userId: 'guest', userName: 'Gast', items, total: go.total, currency: base().code, rate: 1, paid: null, change: null,
         voided: false, note: go.note, done: {}, table: go.table, guestName: go.name, source: 'guest', unpaid: true };
       db.sales.push(sale); go.status = 'paid'; go.saleId = sale.id; applyStock(items, -1);
-      printSale(sale, '', 'kitchen').then((r) => r.errors.forEach((e) => console.error('Print:', e))); // kitchen slips per print matrix
+      printTableOrder(sale);
       broadcast('order', { id: sale.id });
     }
     save(); broadcast('guest');
@@ -837,7 +877,7 @@ const COLLECTIONS = {
     rate: (() => { const r = Number(b.rate); if (!(r > 0)) throw new HttpError(400, 'Rate must be > 0'); return r; })(),
     decimals: Math.min(3, Math.max(0, int(b.decimals ?? 2))), active: b.active !== false }),
   users: (b, existing) => {
-    const u = { name: req1(str(b.name, 60)), role: ['admin', 'kitchen'].includes(b.role) ? b.role : 'cashier', active: b.active !== false };
+    const u = { name: req1(str(b.name, 60)), role: ['admin', 'kitchen', 'waiter'].includes(b.role) ? b.role : 'cashier', active: b.active !== false };
     if (b.pin) {
       if (!/^\d{4,8}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be 4–8 digits');
       u.salt = crypto.randomBytes(8).toString('hex'); u.pinHash = hashPin(b.pin, u.salt);
@@ -914,6 +954,7 @@ async function api(req, res, url) {
   const me = authUser(req);
   if (!me) throw new HttpError(401, 'Not logged in');
   const isKitchen = me.role === 'kitchen';
+  const isWaiter = me.role === 'waiter';
   const isAdmin = me.role === 'admin';
   const needAdmin = () => { if (!isAdmin) throw new HttpError(403, 'Admins only'); };
 
@@ -942,7 +983,7 @@ async function api(req, res, url) {
   if (parts[0] === 'sales') {
     if (method === 'POST' && parts.length === 1) {
       const b = await readBody(req);
-      if (isKitchen) throw new HttpError(403, 'Kitchen users cannot sell');
+      if (isKitchen || isWaiter) throw new HttpError(403, 'Kitchen and service users cannot sell at the register');
       if (!Array.isArray(b.items) || !b.items.length) throw new HttpError(400, 'Cart is empty');
       const items = buildItems(b.items, false);
       if (!items.length) throw new HttpError(400, 'Cart is empty');
@@ -1014,8 +1055,9 @@ async function api(req, res, url) {
       return send(res, 200, { sale: kitchenSale(sale) });
     }
     if (method === 'POST' && parts[2] === 'reprint') {
-      if (!isAdmin && sale.userId !== me.id) throw new HttpError(403, 'Forbidden');
+      if (!isAdmin && sale.userId !== me.id && !(sale.source === 'guest' && !isKitchen)) throw new HttpError(403, 'Forbidden');
       const b = await readBody(req);
+      if (b.what === 'service') { const r = await printTableOrder(sale); return send(res, 200, { print: { ...r, browserDocs: [] } }); }
       const print = await printSale(sale, b.printerId, b.what === 'kitchen' || b.what === 'tickets' ? 'kitchen' : 'receipt');
       return send(res, 200, { print });
     }
@@ -1133,6 +1175,8 @@ async function api(req, res, url) {
     if (b.lowStock !== undefined) s.lowStock = Math.max(0, Math.min(1000, int(b.lowStock)));
     if (b.timeZone !== undefined) { if (!validTz(b.timeZone)) throw new HttpError(400, 'Unknown time zone, e.g. Europe/Vienna'); s.timeZone = b.timeZone; }
     if (['off', 'counter', 'direct'].includes(b.guestMode)) s.guestMode = b.guestMode;
+    if (b.guestPrinterId !== undefined) s.guestPrinterId = str(b.guestPrinterId);
+    if (b.guestTables !== undefined) s.guestTables = Math.max(0, Math.min(9999, int(b.guestTables || 0)));
     if (['pickup', 'table'].includes(b.guestServe)) s.guestServe = b.guestServe;
     for (const k of ['guestWelcome', 'wifiSsid', 'wifiPassword', 'publicUrl']) if (b[k] !== undefined) s[k] = str(b[k], 300);
     save(); broadcast('config');
@@ -1321,6 +1365,7 @@ async function api(req, res, url) {
       if (name === 'categories' && db.products.some((p) => p.categoryId === item.id)) throw new HttpError(400, 'Category still has products');
       if (name === 'printers') {
         if (db.settings.defaultPrinterId === item.id) db.settings.defaultPrinterId = '';
+        if (db.settings.guestPrinterId === item.id) db.settings.guestPrinterId = '';
         for (const c of db.categories) if (c.printerId === item.id) c.printerId = '';
         for (const row of Object.values(db.settings.printMatrix || {})) delete row[item.id];
       }
