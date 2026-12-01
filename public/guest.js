@@ -57,6 +57,8 @@ async function call(method, url, body) {
 function showErr(msg) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
 const catOf = (p) => G.menu.categories.find((c) => c.id === p.categoryId);
 const icon = (p) => window.festIcon.product(p, catOf(p));
+// own picture if uploaded, otherwise the emoji
+const pic = (x, emoji) => (x && x.image ? `<img class="fit-${x.fit === 'contain' ? 'contain' : 'cover'}" src="${esc(x.image)}" alt="" loading="lazy" decoding="async">` : `<span>${emoji}</span>`);
 function tint(hex, a = 0.16) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return '#fdf1e7'; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; }
 const tintOf = (p) => tint(catOf(p)?.color);
 const leftOf = (p) => (p.left === null || p.left === undefined ? null : p.left);
@@ -103,7 +105,7 @@ function card(p) {
   return `<div class="card ${q ? 'inCart' : ''} ${out ? 'out' : ''} ${G.pop === p.id ? 'pop' : ''}" ${off || out ? '' : `data-a="cardAdd" data-id="${p.id}" role="button" tabindex="0" aria-label="${esc(p.name)} ${t('add')}"`} style="--tint:${tintOf(p)}">
     ${out ? `<span class="tag">${t('soldOut')}</span>` : left !== null && left < 5 ? `<span class="tag">${t('left')} ${left}</span>` : ''}
     ${q ? `<span class="qbadge">${q}</span>` : ''}
-    <div class="pic"><span>${icon(p)}</span></div>
+    <div class="pic ${p.image ? 'has-img' : ''}">${pic(p, icon(p))}</div>
     <div class="name">${esc(p.name)}</div>
     <div class="foot"><span class="price">${money(p.price)}</span>${ctl}</div>
   </div>`;
@@ -122,7 +124,7 @@ function renderMenu() {
       ${off ? `<div class="notice">${t('off')}</div>` : ''}
     </div>
     <div class="layout">
-      <nav class="cats" id="cats">${cats.map((c, i) => `<button class="cat ${i === 0 ? 'on' : ''}" data-a="jump" data-id="${c.id}"><i>${window.festIcon.category(c)}</i>${esc(c.name)}</button>`).join('')}</nav>
+      <nav class="cats" id="cats">${cats.map((c, i) => `<button class="cat ${i === 0 ? 'on' : ''}" data-a="jump" data-id="${c.id}"><i>${pic(c, window.festIcon.category(c))}</i>${esc(c.name)}</button>`).join('')}</nav>
       <main>${cats.length ? cats.map((c) => `<section><h2 id="c${c.id}">${esc(c.name)}</h2>
         <div class="grid">${m.products.filter((p) => p.categoryId === c.id).map(card).join('')}</div></section>`).join('') : `<div class="empty">${t('empty')}</div>`}</main>
     </div>
@@ -150,13 +152,13 @@ function renderReview() {
     </div></div>
     <div class="page">
       <div class="panel">${lines.map((l) => `<div class="line" style="--tint:${tintOf(l.p)}">
-        <div class="ic">${icon(l.p)}</div>
+        <div class="ic">${pic(l.p, icon(l.p))}</div>
         <div class="txt"><b>${esc(l.p.name)}</b><small>${money(l.p.price)}</small><br>
           <div class="stepper light"><button data-a="dec" data-id="${l.p.id}" aria-label="−">${l.qty === 1 ? '🗑' : '−'}</button><b>${l.qty}</b><button data-a="inc" data-id="${l.p.id}" aria-label="+" ${l.qty >= maxOf(l.p) ? 'disabled' : ''}>+</button></div></div>
         <div class="sum">${money(l.p.price * l.qty)}</div></div>`).join('')}
         <div class="totalrow"><span>${t('total')}</span><span>${money(cartTotal())}</span></div></div>
       ${sugg.length ? `<div class="sugg"><h3>✨ ${t('goesWith')}</h3><div class="row">${sugg.map((p) => `<button class="mini" data-a="inc" data-id="${p.id}" style="--tint:${tintOf(p)}">
-        <div class="pic">${icon(p)}</div><b>${esc(p.name)}</b><div class="foot"><span>${money(p.price)}</span><span class="plus">+</span></div></button>`).join('')}</div></div>` : ''}
+        <div class="pic">${pic(p, icon(p))}</div><b>${esc(p.name)}</b><div class="foot"><span>${money(p.price)}</span><span class="plus">+</span></div></button>`).join('')}</div></div>` : ''}
       ${params.get('t') ? '' : `<label class="field"><span>${t('tableQ')} · ${t('optional')}</span><input id="gTable" inputmode="numeric" value="${esc(G.table)}" maxlength="20" placeholder="7"></label>`}
       <label class="field"><span>${t('name')} · ${t('optional')}</span><input id="gName" value="${esc(G.name)}" maxlength="40" autocomplete="given-name"></label>
       <label class="field"><span>${t('note')} · ${t('optional')}</span><input id="gNote" value="${esc(G.note)}" maxlength="200" placeholder="${t('notePh')}"></label>
@@ -189,7 +191,7 @@ function renderStatus() {
     ${bad ? '' : `<div class="steps">${steps.map(([ic, l], i) => `<div class="step ${i < step || (ready && i === 2) ? 'done' : i === step ? 'now' : ''}"><span class="dot">${ic}</span>${l}</div>`).join('')}</div>`}
     <div class="body">
       <div class="panel">
-        ${o.items.map((i) => { const p = m.products.find((x) => x.name === i.name) || { name: i.name }; return `<div class="line" style="--tint:${p.categoryId ? tintOf(p) : '#fdf1e7'}"><div class="ic">${icon(p)}</div><div class="txt"><b>${i.qty}× ${esc(i.name)}</b></div><div class="sum">${money(i.price * i.qty)}</div></div>`; }).join('')}
+        ${o.items.map((i) => { const p = m.products.find((x) => x.name === i.name) || { name: i.name }; return `<div class="line" style="--tint:${p.categoryId ? tintOf(p) : '#fdf1e7'}"><div class="ic">${pic(p, icon(p))}</div><div class="txt"><b>${i.qty}× ${esc(i.name)}</b></div><div class="sum">${money(i.price * i.qty)}</div></div>`; }).join('')}
         <div class="totalrow"><span>${t('total')}</span><span>${money(o.total)}</span></div>
         ${o.unpaid && !bad ? `<div class="payhint" style="margin:6px 0 10px"><i>💶</i><span>${t('unpaid')}: <b>${money(o.total)}</b></span></div>` : ''}
         ${o.table || o.name || o.note ? `<div class="line"><div class="txt"><small>${[o.table && `🪑 ${t('table')} ${esc(o.table)}`, o.name && `👤 ${esc(o.name)}`, o.note && `✎ ${esc(o.note)}`].filter(Boolean).join(' · ')}</small></div></div>` : ''}
