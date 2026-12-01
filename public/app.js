@@ -59,7 +59,7 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern',
+    restock: 'Lagerstand ändern', dragHint: 'Zum Umsortieren am Griff ziehen – die Reihenfolge gilt sofort an allen Kassen.', orderSaved: 'Reihenfolge gespeichert',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
@@ -122,7 +122,7 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock',
+    restock: 'Change stock', dragHint: 'Drag the handle to reorder – the order applies to all registers right away.', orderSaved: 'Order saved',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
@@ -278,6 +278,7 @@ async function boot() {
 
 // ------------------------------------------------------------------ shell
 function render() {
+  if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
   if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
   const nav = S.me.role === 'kitchen' ? [['kitchen', t('kitchen')]] : [['pos', t('pos')], ['kitchen', t('kitchen')], ['reports', t('reports')]];
   if (S.me.role === 'admin') nav.push(['admin', t('admin')]);
@@ -525,26 +526,28 @@ const SCHEMAS = {
       { k: 'categoryId', l: t('category'), type: 'select', opts: cats().map((c) => [c.id, c.name]) },
       { k: 'price', l: `${t('price')} (${baseCur().symbol})`, type: 'money' },
       { k: 'stock', l: t('stock'), type: 'stock', ph: t('stockPh') },
-      { k: 'sort', l: t('sort'), type: 'number' },
       { k: 'active', l: t('active'), type: 'check' },
     ],
     cols: [[t('name'), (p) => esc(p.name)], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
       [t('price'), (p) => `<span class="num">${money(p.price)}</span>`],
       [t('stock'), (p) => { const st = stockOf(p); return `<input class="stockin ${st === 0 ? 'out' : st !== null && st < lowLimit() ? 'low' : ''}" inputmode="numeric" data-bind="stockInline" data-id="${p.id}" value="${st === null ? '' : st}" placeholder="∞" title="${t('restock')} (${t('stockPh')})">`; }],
       [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
-    sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort,
+    sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort || a.name.localeCompare(b.name),
+    drag: (p) => p.categoryId,
+    groupHead: (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; },
     blank: () => ({ name: '', categoryId: S.cat || cats()[0]?.id || '', price: 0, stock: null, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
   },
   categories: {
     key: 'id',
     fields: () => [
-      { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' }, { k: 'sort', l: t('sort'), type: 'number' },
+      { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' },
       { k: 'kitchen', l: t('onKitchen'), type: 'check' },
       { k: 'guest', l: t('onGuest'), type: 'check' },
     ],
     cols: [[t('name'), (c) => `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}`], [t('products'), (c) => S.products.filter((p) => p.categoryId === c.id).length],
       [t('kitchen'), (c) => (c.kitchen !== false ? '✓' : '–')], [t('guests'), (c) => (c.guest !== false ? '✓' : '–')]],
-    sort: (a, b) => a.sort - b.sort,
+    sort: (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
+    drag: () => 'all',
     blank: () => ({ name: '', color: '#2563eb', sort: S.categories.length + 1, printerId: '', kitchen: true, guest: true }),
   },
   users: {
@@ -610,10 +613,15 @@ function renderAdmin() {
       ${tab === 'products' ? `<button class="small" data-act="prodExport" data-f="json">⬇ ${t('exportJson')}</button><button class="small" data-act="prodExport" data-f="csv">⬇ ${t('exportCsv2')}</button><button class="small" data-act="prodImport">⬆ ${t('importBtn')}</button>` : ''}
       <button class="primary" data-act="editNew">+ ${t('add')}</button></span></div>
       ${sc.hint ? `<div class="hint">${esc(sc.hint())}</div>` : ''}${tab === 'printers' ? renderBridgePanel() : ''}
-      <table><tr>${sc.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr>
-      ${list.map((it) => `<tr>${sc.cols.map((c) => `<td>${c[1](it)}</td>`).join('')}<td class="num">${sc.extraActions ? sc.extraActions(it) : ''}
+      ${sc.drag ? `<div class="muted draghint">⠿ ${t('dragHint')}</div>` : ''}
+      <table class="${sc.drag ? 'sortable' : ''}"><tr>${sc.drag ? '<th></th>' : ''}${sc.cols.map((c) => `<th>${c[0]}</th>`).join('')}<th></th></tr>
+      ${list.map((it, i) => {
+        const g = sc.drag ? sc.drag(it) : '';
+        const head = sc.groupHead && (i === 0 || sc.drag(list[i - 1]) !== g) ? `<tr class="grouphead"><td colspan="${sc.cols.length + 2}">${sc.groupHead(it)}</td></tr>` : '';
+        return `${head}<tr ${sc.drag ? `data-row="${esc(it[sc.key])}" data-group="${esc(g)}"` : ''}>${sc.drag ? `<td class="draghandle" data-drag title="${t('dragHint')}">⠿</td>` : ''}${sc.cols.map((c) => `<td>${c[1](it)}</td>`).join('')}<td class="num">${sc.extraActions ? sc.extraActions(it) : ''}
         <button class="small" data-act="edit" data-id="${esc(it[sc.key])}">${t('edit')}</button>
-        <button class="small danger" data-act="del" data-id="${esc(it[sc.key])}">${t('delete')}</button></td></tr>`).join('')}</table></div>`;
+        <button class="small danger" data-act="del" data-id="${esc(it[sc.key])}">${t('delete')}</button></td></tr>`;
+      }).join('')}</table></div>`;
   }
   return `<div class="page"><div class="tabs">${tabs.map((k) => `<button data-act="adminTab" data-v="${k}" class="${tab === k ? 'active' : ''}">${t(k)}</button>`).join('')}</div>${body}</div>`;
 }
@@ -769,6 +777,69 @@ function renderGuestInbox() {
       <div class="gact"><b class="num">${money(g.total)}</b><button class="ok small" data-act="collectGuest" data-id="${g.id}">${t('collect')}</button><button class="danger small" data-act="void" data-id="${g.id}">${t('voidSale')}</button></div></div>`).join('')}` : ''}
   </div>`;
 }
+
+// ------------------------------------------------------------------ drag & drop reordering (admin lists)
+let DRAG = null;
+document.addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('[data-drag]');
+  if (!h || e.button > 0) return;
+  const row = h.closest('tr[data-row]'); if (!row) return;
+  e.preventDefault();
+  const rows = [...row.parentNode.querySelectorAll(`tr[data-group="${CSS.escape(row.dataset.group)}"]`)];
+  DRAG = { row, rows, startY: e.clientY, lastY: e.clientY, target: rows.indexOf(row), from: rows.indexOf(row), coll: S.adminTab, scroller: document.querySelector('.main') };
+  row.classList.add('dragging');
+  rows.forEach((r) => r !== row && r.classList.add('shifting'));
+  document.body.classList.add('is-dragging');
+  try { h.setPointerCapture(e.pointerId); } catch {}
+});
+function dragMove(y) {
+  const d = DRAG; if (!d) return;
+  d.lastY = y;
+  d.row.style.transform = `translateY(${y - d.startY + (d.scrolled || 0)}px)`;
+  // new position = number of other rows whose middle is above the pointer
+  const others = d.rows.filter((r) => r !== d.row);
+  let idx = 0;
+  for (const r of others) { const b = r.getBoundingClientRect(); if (y > b.top + b.height / 2) idx++; }
+  d.target = idx;
+  // the other rows slide aside to make room where the row will land
+  const order = [...others]; order.splice(idx, 0, d.row);
+  const h = d.row.getBoundingClientRect().height;
+  for (const r of others) r.style.transform = `translateY(${(order.indexOf(r) - d.rows.indexOf(r)) * h}px)`;
+}
+document.addEventListener('pointermove', (e) => { if (DRAG) { e.preventDefault(); dragMove(e.clientY); } }, { passive: false });
+// scroll the list when dragging near the top or bottom edge
+setInterval(() => {
+  const d = DRAG; if (!d || !d.scroller) return;
+  const b = d.scroller.getBoundingClientRect(), edge = 60;
+  const dy = d.lastY < b.top + edge ? -12 : d.lastY > b.bottom - edge ? 12 : 0;
+  if (!dy) return;
+  const before = d.scroller.scrollTop; d.scroller.scrollTop += dy;
+  d.scrolled = (d.scrolled || 0) + (d.scroller.scrollTop - before); dragMove(d.lastY);
+}, 30);
+async function dragEnd(cancel) {
+  const d = DRAG; if (!d) return;
+  DRAG = null;
+  document.body.classList.remove('is-dragging');
+  d.row.classList.remove('dragging'); d.row.style.transform = '';
+  d.rows.forEach((r) => { r.style.transform = ''; r.classList.remove('shifting'); });
+  const ids = d.rows.map((r) => r.dataset.row);
+  const moved = ids.splice(d.from, 1)[0];
+  ids.splice(d.target, 0, moved);
+  const changed = !cancel && d.target !== d.from;
+  if (changed) { // show the new order right away, then save
+    const list = S[d.coll];
+    const slots = ids.map((id) => list.find((x) => x.id === id)?.sort ?? 0).sort((a, b) => a - b);
+    const distinct = new Set(slots).size === slots.length;
+    ids.forEach((id, i) => { const it = list.find((x) => x.id === id); if (it) it.sort = distinct ? slots[i] : (slots[0] || 0) + i; });
+  }
+  render();
+  if (changed) {
+    try { await api('POST', 'reorder', { collection: d.coll, ids }); toast(`✓ ${t('orderSaved')}`); } catch (e) { fail(e); await boot(); }
+  }
+}
+document.addEventListener('pointerup', () => dragEnd(false));
+document.addEventListener('pointercancel', () => dragEnd(true));
+document.addEventListener('keydown', (e) => { if (DRAG && e.key === 'Escape') dragEnd(true); });
 
 // ------------------------------------------------------------------ product import preview
 async function importPreview() {

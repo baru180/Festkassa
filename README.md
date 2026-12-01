@@ -107,7 +107,7 @@ Guests can withdraw their order as long as it hasn't been paid. The register can
 - **Benutzer:** add cashiers with a 4–8-digit PIN. Admins can manage everything. Kitchen users only see the kitchen monitor. Deleting a user keeps their past sales in the reports.
 - **Lagerstand (stock):** under *Produkte*, type the number on stock straight into the list (leave it empty for unlimited). Every sale counts down, and a voided sale gives the items back. When the stock falls below 5, all cash desks get a warning such as "Nur noch 4 × Bratwurst". You can change the limit under *Einstellungen*. At 0 the product is greyed out at every cash desk and on the guests' phones, and it can't be sold anymore.
 - **Import / Export:** *Produkte → Export (Sicherung)* saves all products with prices, stock and categories as a file. *Export (Excel/CSV)* gives you a list you can edit in Excel. Load either file again with *Import*. Choose **Zusammenführen** to update and add products, or **Ersetzen** to remove everything that isn't in the file. A preview shows what will change before anything is saved.
-- **Produkte / Kategorien:** set the name, price, colour and order. *Aktiv* hides a product without deleting it.
+- **Produkte / Kategorien:** set the name, price and colour. To change the order, drag a row by its handle ⠿ to the new position, with the mouse or a finger. The new order shows at all cash desks straight away. Products are sorted within their category, and the order of the categories decides the order of the tabs at the cash desk. *Aktiv* hides a product without deleting it.
 - **Währungen:** the base currency is the one prices are entered in (EUR). For extra currencies, enter the rate as "1 EUR = x".
 
 ## 8. Data & backups

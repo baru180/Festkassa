@@ -256,3 +256,13 @@ input.stockin.low { background: #fef3c7; border-color: #f59e0b; }
 input.stockin.out { background: #fee2e2; border-color: #dc2626; }
 .grid { padding-top: .75em; }
 input[type=radio] { width: auto; transform: scale(1.25); margin: .2em .6em 0 .1em; flex-shrink: 0; }
+
+/* drag & drop reordering */
+.draghint { font-size: .85em; margin: -.2em 0 .5em; }
+td.draghandle { width: 2.2em; text-align: center; cursor: grab; color: #a8998a; font-size: 1.25em; user-select: none; touch-action: none; padding: .3em .2em; }
+td.draghandle:hover { color: var(--brand); background: #faf3ea; }
+tr.dragging { position: relative; z-index: 5; background: #fff; box-shadow: 0 6px 20px rgba(60,40,20,.22); opacity: .97; }
+tr.dragging td.draghandle { cursor: grabbing; color: var(--brand); }
+tr.shifting { transition: transform .15s ease; }
+tr.grouphead td { background: #f6efe5; font-weight: 700; font-size: .9em; padding: .45em .6em; }
+body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none !important; }
