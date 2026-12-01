@@ -86,6 +86,8 @@ Guests scan a QR code on the table or on a menu card or poster, choose from the 
 - **WLAN-Name / -Passwort:** used for the Wi-Fi QR code on the cards.
 - **Kategorien → Für Gäste bestellbar:** untick categories guests shouldn't order themselves (Pfand is off by default).
 
+**What guests see:** a start screen with the festival name and table number, then a menu in self-order-kiosk style with large tiles, a category bar and a floating cart button. Before ordering, a "Passt gut dazu" row suggests items from other categories. After sending, a status screen with large progress steps (pay → preparing → ready) appears. On tablets the categories sit on the left. Every product and category gets an emoji, which is picked automatically from the name. To choose a different one, enter it under *Produkte / Kategorien → Symbol*.
+
 **Printing the cards:** under *Verwaltung → Gäste-QR*, choose the table numbers and click **Karten drucken**. That gives six cards per A4 page, plus one optional card without a table number for menus and posters.
 
 ⚠️ **Give the Festkassa computer a fixed IP address in your router before printing the cards.** The QR codes contain that address, and if it changes later, the printed cards stop working. In your router this is usually called something like "DHCP reservation" or "always assign the same IP address".

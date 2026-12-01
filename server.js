@@ -561,9 +561,9 @@ async function guestApi(req, res, parts, q) {
     return send(res, 200, {
       festivalName: s.festivalName, welcome: s.guestWelcome, mode: s.guestMode, serve: s.guestServe, language: s.language,
       currency: { code: base().code, symbol: base().symbol, decimals: base().decimals ?? 2 },
-      categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color })),
+      categories: cats.map((c) => ({ id: c.id, name: c.name, color: c.color, icon: c.icon || '' })),
       products: db.products.filter((p) => p.active && p.price >= 0 && ids.has(p.categoryId)).sort((a, b) => a.sort - b.sort)
-        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId, left: tracked(p) ? p.stock : null })),
+        .map((p) => ({ id: p.id, name: p.name, price: p.price, categoryId: p.categoryId, icon: p.icon || '', left: tracked(p) ? p.stock : null })),
     });
   }
   if (s.guestMode === 'off') throw new HttpError(403, 'Guest ordering is switched off');
@@ -659,7 +659,7 @@ function importProducts(data, mode, dryRun) {
     if (!c) {
       const meta = (data.categories || []).find((x) => lc(x.name) === lc(name)) || {};
       c = { id: uid(), name, color: /^#[0-9a-f]{6}$/i.test(meta.color || '') ? meta.color : PALETTE[cats.length % PALETTE.length], sort: Number.isFinite(meta.sort) ? meta.sort : cats.length + 1,
-        printerId: '', kitchen: meta.kitchen !== undefined ? meta.kitchen !== false : !/pfand/i.test(name), guest: meta.guest !== undefined ? meta.guest !== false : !/pfand/i.test(name) };
+        printerId: '', icon: String(meta.icon || '').slice(0, 16), kitchen: meta.kitchen !== undefined ? meta.kitchen !== false : !/pfand/i.test(name), guest: meta.guest !== undefined ? meta.guest !== false : !/pfand/i.test(name) };
       cats.push(c); sum.newCategories.push(name);
     }
     return c;
@@ -672,11 +672,13 @@ function importProducts(data, mode, dryRun) {
     if (!name || !Number.isFinite(ip.price) || Math.abs(ip.price) > 1e8) { sum.skipped.push(name || '?'); continue; }
     const c = catFor(ip.category);
     const next = { name, categoryId: c.id, price: ip.price, active: ip.active !== false, sort: Number.isFinite(ip.sort) ? ip.sort : 0,
-      stock: ip.stock === null || ip.stock === undefined || ip.stock === '' ? null : Math.max(0, Math.round(Number(ip.stock)) || 0) };
+      stock: ip.stock === null || ip.stock === undefined || ip.stock === '' ? null : Math.max(0, Math.round(Number(ip.stock)) || 0),
+      icon: ip.icon === undefined ? '' : String(ip.icon).slice(0, 16) };
     const ex = prods.find((p) => lc(p.name) === lc(name) && !seen.has(p.id)) ;
     if (ex) {
       seen.add(ex.id);
-      const diff = ['categoryId', 'price', 'active', 'sort', 'stock'].some((k) => (ex[k] ?? null) !== (next[k] ?? null));
+      if (ip.icon === undefined) next.icon = ex.icon || ''; // CSV has no icon column: keep the current one
+      const diff = ['categoryId', 'price', 'active', 'sort', 'stock', 'icon'].some((k) => (ex[k] ?? null) !== (next[k] ?? null));
       if (diff) { sum.updated.push(name); Object.assign(ex, next); } else sum.unchanged++;
     } else {
       const p = { id: uid(), ...next }; prods.push(p); seen.add(p.id); sum.newProducts.push(name);
@@ -762,8 +764,8 @@ const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 const int = (v) => { const n = Math.round(Number(v)); if (!Number.isFinite(n)) throw new HttpError(400, 'Invalid number'); return n; };
 const COLLECTIONS = {
   products: (b) => ({ name: req1(str(b.name)), categoryId: str(b.categoryId), price: int(b.price), active: b.active !== false, sort: int(b.sort ?? 0),
-    stock: b.stock === null || b.stock === undefined || b.stock === '' ? null : Math.max(0, int(b.stock)) }),
-  categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false }),
+    stock: b.stock === null || b.stock === undefined || b.stock === '' ? null : Math.max(0, int(b.stock)), icon: str(b.icon, 16) }),
+  categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false, icon: str(b.icon, 16) }),
   printers: (b) => {
     const type = ['network', 'device', 'cups', 'browser'].includes(b.type) ? b.type : 'network';
     return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
@@ -1116,8 +1118,8 @@ async function api(req, res, url) {
       return res.end('\ufeff' + rows.map((r) => r.map(csvCell).join(';')).join('\r\n'));
     }
     const data = { festkassa: 'products', version: 1, exported: new Date().toISOString(), currency: base().code,
-      categories: db.categories.map(({ name, color, sort, kitchen, guest }) => ({ name, color, sort, kitchen: kitchen !== false, guest: guest !== false })),
-      products: prods.map((p) => ({ category: catName(p.categoryId), name: p.name, price: p.price, stock: tracked(p) ? p.stock : null, active: p.active, sort: p.sort })) };
+      categories: db.categories.map(({ name, color, sort, kitchen, guest, icon }) => ({ name, color, sort, kitchen: kitchen !== false, guest: guest !== false, icon: icon || '' })),
+      products: prods.map((p) => ({ category: catName(p.categoryId), name: p.name, price: p.price, stock: tracked(p) ? p.stock : null, active: p.active, sort: p.sort, icon: p.icon || '' })) };
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': `attachment; filename="produkte-${day}.json"` });
     return res.end(JSON.stringify(data, null, 2));
   }
