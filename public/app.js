@@ -59,7 +59,14 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', dragHint: 'Zum Umsortieren am Griff ziehen – die Reihenfolge gilt sofort an allen Kassen.', orderSaved: 'Reihenfolge gespeichert',
+    restock: 'Lagerstand ändern', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
+    evIntro: 'Jede Veranstaltung hat eigene Produkte, Preise, Lagerstände, Druck-Matrix, Verkäufe und Berichte. Die aktive Veranstaltung verwenden alle Kassen, die Küche und die Gäste-Seite. Benutzer, Drucker und Währungen gelten für alle.',
+    evActivate: 'Aktivieren', evReport: 'Bericht', evRename: 'Umbenennen', evSales: 'Verkäufe', evRevenue: 'Umsatz', evPeriod: 'Zeitraum', evProducts: 'Produkte', evNoSales: 'noch keine Verkäufe',
+    evName: 'Name der Veranstaltung', evNamePh: 'z. B. Pfarrfest 2027', evCopy: 'Produkte, Kategorien & Druck-Matrix übernehmen von', evCopyNone: '– nichts, leer beginnen –',
+    evKeepStock: 'Lagerstände mit übernehmen (sonst leer = unbegrenzt)', evActivateNow: 'Gleich aktivieren (alle Kassen wechseln sofort)', evCreate: 'Anlegen',
+    evConfirmActivate: 'Zu „{n}“ wechseln? Alle Kassen, die Küche und die Gäste-Seite arbeiten dann mit dieser Veranstaltung. Die aktuelle bleibt vollständig gespeichert.',
+    evConfirmDelete: 'Zum endgültigen Löschen von „{n}“ den Namen genau eintippen. Vorher wird automatisch eine Sicherung angelegt.', evSwitched: 'Veranstaltung gewechselt', evCreated: 'Veranstaltung angelegt',
+    evOpenGuests: 'Es gibt noch offene Gastbestellungen – trotzdem wechseln?', evPastHint: 'Gespeicherte Veranstaltung – nur ansehen', evCurrent: 'aktuelle', dragHint: 'Zum Umsortieren am Griff ziehen – die Reihenfolge gilt sofort an allen Kassen.', orderSaved: 'Reihenfolge gespeichert',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
@@ -122,7 +129,14 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', dragHint: 'Drag the handle to reorder – the order applies to all registers right away.', orderSaved: 'Order saved',
+    restock: 'Change stock', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
+    evIntro: 'Each event has its own products, prices, stock, print matrix, sales and reports. The active event is used by all registers, the kitchen and the guest page. Users, printers and currencies are shared.',
+    evActivate: 'Activate', evReport: 'Report', evRename: 'Rename', evSales: 'Sales', evRevenue: 'Revenue', evPeriod: 'Period', evProducts: 'Products', evNoSales: 'no sales yet',
+    evName: 'Event name', evNamePh: 'e.g. Pfarrfest 2027', evCopy: 'Copy products, categories & print matrix from', evCopyNone: '– nothing, start empty –',
+    evKeepStock: 'Also copy stock levels (otherwise empty = unlimited)', evActivateNow: 'Activate right away (all registers switch immediately)', evCreate: 'Create',
+    evConfirmActivate: 'Switch to “{n}”? All registers, the kitchen and the guest page will then use this event. The current one stays fully stored.',
+    evConfirmDelete: 'To delete “{n}” permanently, type its exact name. A backup is made automatically first.', evSwitched: 'Event switched', evCreated: 'Event created',
+    evOpenGuests: 'There are still open guest orders – switch anyway?', evPastHint: 'Stored event – view only', evCurrent: 'current', dragHint: 'Drag the handle to reorder – the order applies to all registers right away.', orderSaved: 'Order saved',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
@@ -142,7 +156,8 @@ const S = {
   kds: { sales: [], showDone: false, seen: null, online: true },
   bridge: null,
   guest: { pending: [], unpaid: [] }, guestOrder: null, qr: { urls: [], url: '', from: 1, to: 20, general: true },
-  rep: { range: 'today', from: '', to: '', userId: '', data: null, sales: [] },
+  fests: null,
+  rep: { eventId: '', range: 'today', from: '', to: '', userId: '', data: null, sales: [] },
 };
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -266,7 +281,7 @@ async function doLogin() {
 async function boot() {
   try {
     const d = await api('GET', 'bootstrap');
-    Object.assign(S, { me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
+    Object.assign(S, { event: d.event, events: d.events, me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
     if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
     if (S.me.role === 'kitchen') S.view = 'kitchen';
     else if (S.view === 'login' || (S.view === 'admin' && S.me.role !== 'admin')) S.view = 'pos';
@@ -447,9 +462,11 @@ function rangeTimes() {
   if (r.range === 'custom') return { from: r.from ? new Date(r.from).getTime() : 0, to: r.to ? new Date(r.to).getTime() : Date.now() };
   return { from: 0, to: Date.now() };
 }
+const pastEvent = () => !!S.rep.eventId && S.rep.eventId !== S.event?.id;
+const evQ = () => (pastEvent() ? `&event=${S.rep.eventId}` : '');
 async function loadReport() {
   const { from, to } = rangeTimes();
-  const qs = `from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`;
+  const qs = `from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}${evQ()}`;
   try {
     const [rep, sales] = await Promise.all([api('GET', 'report?' + qs), api('GET', 'sales?' + qs)]);
     S.rep.data = rep; S.rep.sales = sales.sales; render();
@@ -464,6 +481,7 @@ function renderReports() {
   const tbl = (head, rows) => `<table><tr>${head.map((h, i) => `<th class="${i ? 'num' : ''}">${h}</th>`).join('')}</tr>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">${t('noData')}</td></tr>`}</table>`;
   return `<div class="page">
     <div class="card noprint"><div class="row">
+      ${S.me.role === 'admin' && (S.events || []).length > 1 ? `<select data-bind="repEvent" style="width:auto;font-weight:700">${S.events.map((e) => `<option value="${e.id}" ${(S.rep.eventId || S.event?.id) === e.id ? 'selected' : ''}>${esc(e.name)}${e.active ? ` (${t('evActive')})` : ''}</option>`).join('')}</select>` : ''}
       <select data-bind="repRange" style="width:auto">${['today', 'yesterday', 'last24', 'allTime', 'custom'].map((k) => `<option value="${k}" ${r.range === k ? 'selected' : ''}>${t(k)}</option>`).join('')}</select>
       ${r.range === 'custom' ? `<input type="datetime-local" style="width:auto" data-bind="repFrom" value="${esc(r.from)}" title="${t('from')}"><input type="datetime-local" style="width:auto" data-bind="repTo" value="${esc(r.to)}" title="${t('to')}">` : ''}
       ${isAdmin ? `<select data-bind="repUser" style="width:auto"><option value="">${t('allUsers')}</option>${S.users.map((u) => `<option value="${u.id}" ${r.userId === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select>` : ''}
@@ -494,14 +512,14 @@ function renderReports() {
       <td>#${s.no}</td><td class="num">${new Date(s.ts).toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td class="num">${esc(s.userName)}</td>
       <td class="num muted" style="white-space:normal;text-align:left">${s.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
       <td class="num"><b>${money(s.total)}</b>${s.unpaid ? ` <span class="pill" style="color:#b91c1c">${t('unpaidLbl')}</span>` : ''}${s.table ? `<div class="muted">${t('tableShort')} ${esc(s.table)}</div>` : ''}${s.currency !== baseCur().code ? `<div class="muted">${esc(s.currency)}</div>` : ''}</td>
-      <td class="num noprint"><button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> <button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button></td></tr>`))}</div>
+      <td class="num noprint">${pastEvent() ? '' : `<button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> <button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button>`}</td></tr>`))}</div>
   </div>`;
 }
 async function downloadPdf() {
   const { from, to } = rangeTimes();
   try {
     toast('📄 …');
-    const blob = await api('GET', `report/pdf?from=${from}&to=${to}&lang=${LANG}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`);
+    const blob = await api('GET', `report/pdf?from=${from}&to=${to}&lang=${LANG}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}${evQ()}`);
     const file = `bericht-${new Date().toISOString().slice(0, 10)}.pdf`;
     const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
     const a = document.createElement('a'); a.href = url; a.download = file; document.body.appendChild(a); a.click(); a.remove();
@@ -511,7 +529,7 @@ async function downloadPdf() {
 async function downloadCsv() {
   const { from, to } = rangeTimes();
   try {
-    const blob = await api('GET', `report/csv?from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}`);
+    const blob = await api('GET', `report/csv?from=${from}&to=${to}${S.rep.userId ? `&userId=${S.rep.userId}` : ''}${evQ()}`);
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
     a.download = `verkaeufe-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   } catch (e) { fail(e); }
@@ -599,13 +617,14 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['products', 'categories', 'users', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
+  const tabs = ['events', 'products', 'categories', 'users', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
   else if (tab === 'data') body = renderData();
   else if (tab === 'guestqr') body = renderGuestQr();
   else if (tab === 'printmatrix') body = renderPrintMatrix();
+  else if (tab === 'events') body = renderEvents();
   else {
     const sc = SCHEMAS[tab];
     const list = [...S[tab]].sort(sc.sort);
@@ -712,6 +731,7 @@ function renderModal() {
   let inner = '';
   if (m.kind === 'pay') inner = renderPay(m);
   else if (m.kind === 'guests') inner = renderGuestInbox();
+  else if (m.kind === 'evNew') inner = renderEvNew(m);
   else if (m.kind === 'edit') inner = renderEdit(m);
   else if (m.kind === 'station') {
     inner = `<div class="modal"><h2>${t('station')}</h2><p class="muted">${t('stationHint')}</p>
@@ -840,6 +860,38 @@ async function dragEnd(cancel) {
 document.addEventListener('pointerup', () => dragEnd(false));
 document.addEventListener('pointercancel', () => dragEnd(true));
 document.addEventListener('keydown', (e) => { if (DRAG && e.key === 'Escape') dragEnd(true); });
+
+// ------------------------------------------------------------------ events (Veranstaltungen)
+async function loadFests() { try { S.fests = (await api('GET', 'fests')).events; render(); } catch (e) { fail(e); } }
+function renderEvents() {
+  if (!S.fests) { setTimeout(loadFests); return `<div class="card muted">…</div>`; }
+  const locale = LANG === 'de' ? 'de-AT' : 'en-GB';
+  const day = (ts) => new Date(ts).toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🎪 ${t('events')}</h2><button class="primary" data-act="evNew">+ ${t('evNew')}</button></div>
+    <p class="muted">${t('evIntro')}</p>
+    <div class="evlist">${S.fests.map((e) => `<div class="evcard ${e.active ? 'active' : ''}">
+      <div class="evhead"><b class="evname">${esc(e.name)}</b><span class="pill ${e.active ? 'ok' : ''}">${e.active ? '● ' + t('evActive') : t('evStored')}</span></div>
+      <div class="evstats">
+        <div><span class="muted">${t('evPeriod')}</span><b>${e.first ? (day(e.first) === day(e.last) ? day(e.first) : `${day(e.first)} – ${day(e.last)}`) : t('evNoSales')}</b></div>
+        <div><span class="muted">${t('evSales')}</span><b>${e.sales}</b></div>
+        <div><span class="muted">${t('evRevenue')}</span><b>${money(e.total)}</b></div>
+        <div><span class="muted">${t('evProducts')}</span><b>${e.products}</b></div>
+      </div>
+      <div class="row">
+        ${e.active ? '' : `<button class="small primary" data-act="evActivate" data-id="${e.id}">▶ ${t('evActivate')}</button>`}
+        <button class="small" data-act="evReport" data-id="${e.id}">📊 ${t('evReport')}</button>
+        <button class="small" data-act="evRename" data-id="${e.id}">✏️ ${t('evRename')}</button>
+        ${e.active ? '' : `<button class="small danger" data-act="evDelete" data-id="${e.id}">${t('delete')}</button>`}
+      </div></div>`).join('')}</div></div>`;
+}
+function renderEvNew(m) {
+  return `<div class="modal"><h2>🎪 ${t('evNew')}</h2><div class="form">
+    <div class="full"><label>${t('evName')}</label><input id="evName" value="${esc(m.name)}" placeholder="${t('evNamePh')}" autofocus></div>
+    <div class="full"><label>${t('evCopy')}</label><select id="evCopy"><option value="">${t('evCopyNone')}</option>${(S.fests || []).map((e) => `<option value="${e.id}" ${e.active ? 'selected' : ''}>${esc(e.name)}${e.active ? ` (${t('evCurrent')})` : ''}</option>`).join('')}</select></div>
+    <div class="full"><label class="row" style="flex-wrap:nowrap;align-items:flex-start;color:var(--ink);font-size:1em"><input type="checkbox" id="evKeepStock">${t('evKeepStock')}</label></div>
+    <div class="full"><label class="row" style="flex-wrap:nowrap;align-items:flex-start;color:var(--ink);font-size:1em"><input type="checkbox" id="evActivateNow" checked>${t('evActivateNow')}</label></div>
+  </div><div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="evCreate">${t('evCreate')}</button></div></div>`;
+}
 
 // ------------------------------------------------------------------ product import preview
 async function importPreview() {
@@ -1041,7 +1093,14 @@ function connectLive() {
     if (!S.modal && (S.view === 'pos' || (S.view === 'admin' && S.adminTab === 'products' && !document.activeElement?.dataset?.bind))) render();
   });
   es.addEventListener('printerror', (ev) => { if (S.me && S.me.role !== 'kitchen') { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
-  es.addEventListener('config', async () => {
+  es.addEventListener('config', async (ev) => {
+    let info = {}; try { info = JSON.parse(ev.data || '{}'); } catch {}
+    if (info.eventChanged) { // another event was activated: start fresh everywhere
+      S.cart = []; S.guestOrder = null; S.modal = null; S.rep.eventId = ''; S.rep.data = null; S.fests = null; S.pm = null;
+      await boot(); toast(`🎪 ${t('evSwitched')}: ${S.settings.festivalName}`);
+      if (S.view === 'kitchen') loadKitchen();
+      return;
+    }
     if (S.view === 'kitchen' || S.view === 'pos') {
       try { const d = await api('GET', 'bootstrap'); Object.assign(S, { settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users }); } catch {}
       if (S.view === 'kitchen') loadKitchen(); else { loadGuests(); if (!S.modal) render(); }
@@ -1114,15 +1173,44 @@ const ACT = {
   printReport: () => { if (!S.printers.length) return toast(t('noPrinter'), true); S.modal = { kind: 'pickPrinter' }; render(); },
   doPrintReport: async () => {
     const { from, to } = rangeTimes();
-    try { const r = await api('POST', 'report/print', { from, to, userId: S.rep.userId, printerId: document.getElementById('pickPrinterSel').value }); S.modal = null; render(); handlePrint(r.print); } catch (e) { fail(e); }
+    try { const r = await api('POST', 'report/print', { from, to, userId: S.rep.userId, event: S.rep.eventId || undefined, printerId: document.getElementById('pickPrinterSel').value }); S.modal = null; render(); handlePrint(r.print); } catch (e) { fail(e); }
   },
-  adminTab: (d, el, e) => { if (e) e.preventDefault(); if (S.pm?.dirty && S.adminTab === 'printmatrix' && d.v !== 'printmatrix' && !confirm(t('pmUnsaved') + ' – OK?')) return; S.adminTab = d.v; S.pm = null; if (d.v === 'printers') S.bridge = null; render(); },
+  adminTab: (d, el, e) => { if (e) e.preventDefault(); if (S.pm?.dirty && S.adminTab === 'printmatrix' && d.v !== 'printmatrix' && !confirm(t('pmUnsaved') + ' – OK?')) return; S.adminTab = d.v; S.pm = null; if (d.v === 'printers') S.bridge = null; if (d.v === 'events') S.fests = null; render(); },
   prodExport: async (d) => {
     try {
       const blob = await api('GET', `products-export?format=${d.f}`);
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob instanceof Blob ? blob : new Blob([JSON.stringify(blob, null, 2)], { type: 'application/json' }));
       a.download = `produkte-${new Date().toISOString().slice(0, 10)}.${d.f}`; document.body.appendChild(a); a.click(); a.remove();
     } catch (e) { fail(e); }
+  },
+  evNew: () => { const y = new Date().getFullYear(); const base = (S.settings.festivalName || 'Fest').replace(/\s*\d{4}\s*$/, ''); S.modal = { kind: 'evNew', name: `${base} ${S.fests?.some((e) => e.name.includes(String(y))) ? y + 1 : y}` }; render(); },
+  evCreate: async () => {
+    const v = (id) => document.getElementById(id);
+    try {
+      await api('POST', 'fests', { name: v('evName').value, copyFrom: v('evCopy').value, keepStock: v('evKeepStock').checked, activate: v('evActivateNow').checked });
+      S.modal = null; S.fests = null; toast(`🎪 ${t('evCreated')}`); await boot();
+    } catch (e) { fail(e); }
+  },
+  evActivate: async (d) => {
+    const e = S.fests.find((x) => x.id === d.id);
+    if (!confirm(t('evConfirmActivate').replace('{n}', e.name))) return;
+    try { await api('POST', `fests/${d.id}/activate`); }
+    catch (err) {
+      if (/Gastbestellungen|guest orders/.test(err.message) && confirm(t('evOpenGuests'))) { try { await api('POST', `fests/${d.id}/activate`, { force: true }); } catch (e2) { return fail(e2); } }
+      else return fail(err);
+    }
+    S.fests = null; S.cart = []; S.guestOrder = null; S.rep.eventId = ''; await boot();
+  },
+  evReport: (d) => { S.rep.eventId = d.id === S.event?.id ? '' : d.id; S.rep.range = pastEvent() ? 'allTime' : 'today'; S.rep.data = null; S.view = 'reports'; render(); },
+  evRename: async (d) => {
+    const e = S.fests.find((x) => x.id === d.id);
+    const name = prompt(t('evName'), e.name); if (!name || name.trim() === e.name) return;
+    try { await api('PUT', `fests/${d.id}`, { name: name.trim() }); S.fests = null; await boot(); } catch (err) { fail(err); }
+  },
+  evDelete: async (d) => {
+    const e = S.fests.find((x) => x.id === d.id);
+    const c = prompt(t('evConfirmDelete').replace('{n}', e.name)); if (!c) return;
+    try { await api('DELETE', `fests/${d.id}`, { confirm: c }); S.fests = null; toast(t('saved')); await boot(); } catch (err) { fail(err); }
   },
   prodImport: () => { S.modal = { kind: 'import', mode: 'merge' }; render(); },
   importRun: async () => {
@@ -1201,7 +1289,8 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', async (e) => {
   const el = e.target; const b = el.dataset.bind;
-  if (b === 'repRange') { S.rep.range = el.value; S.rep.data = null; render(); }
+  if (b === 'repEvent') { S.rep.eventId = el.value === S.event?.id ? '' : el.value; S.rep.range = pastEvent() ? 'allTime' : 'today'; S.rep.data = null; render(); }
+  else if (b === 'repRange') { S.rep.range = el.value; S.rep.data = null; render(); }
   else if (b === 'repFrom') { S.rep.from = el.value; loadReport(); }
   else if (b === 'repTo') { S.rep.to = el.value; loadReport(); }
   else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }

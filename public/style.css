@@ -266,3 +266,13 @@ tr.dragging td.draghandle { cursor: grabbing; color: var(--brand); }
 tr.shifting { transition: transform .15s ease; }
 tr.grouphead td { background: #f6efe5; font-weight: 700; font-size: .9em; padding: .45em .6em; }
 body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select: none !important; }
+
+/* events */
+.evlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: .8em; }
+.evcard { border: 1px solid var(--line); border-radius: 14px; padding: .9em 1em; background: #fff; display: grid; gap: .7em; }
+.evcard.active { border: 2px solid var(--ok); background: #f3fbf5; }
+.evhead { display: flex; justify-content: space-between; align-items: center; gap: .5em; }
+.evname { font-size: 1.15em; }
+.evstats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4em .8em; }
+.evstats div { display: flex; flex-direction: column; font-size: .92em; }
+.evstats .muted { font-size: .8em; }
