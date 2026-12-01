@@ -84,7 +84,7 @@ Guests scan a QR code on the table or on a menu card or poster, choose from the 
   - *Aus:* the QR codes still work, but only show the menu.
 - **Übergabe:** guests pick up at the counter, or you bring it to the table. This only changes the text guests see when the order is ready.
 - **WLAN-Name / -Passwort:** used for the Wi-Fi QR code on the cards.
-- **Kategorien → Für Gäste bestellbar:** untick categories guests shouldn't order themselves (Pfand is off by default).
+- **Which categories guests can order:** use the switch in the **📱 Gäste-Bestellung** column under *Verwaltung → Kategorien*, or under *Einstellungen → Bestellen per Handy*, which lists all categories. Categories you switch off disappear from guest phones within 30 seconds, and items already in a guest's cart are removed with a note. The cash desk can still sell everything. Pfand is off by default. The **Küche** switch next to it decides whether a category shows on the kitchen monitor.
 
 **What guests see:** a start screen with the festival name and table number, then a menu in self-order-kiosk style with large tiles, a category bar and a floating cart button. Before ordering, a "Passt gut dazu" row suggests items from other categories. After sending, a status screen with large progress steps (pay → preparing → ready) appears. On tablets the categories sit on the left. Every product and category gets an emoji, which is picked automatically from the name. To choose a different one, enter it under *Produkte / Kategorien → Symbol*.
 

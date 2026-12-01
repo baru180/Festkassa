@@ -59,7 +59,8 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', service: 'Service', waiterRole: 'Service (Kellner/in)', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
+    restock: 'Lagerstand ändern', swOn: 'ein', swOff: 'aus', guestOrderCol: 'Gäste-Bestellung', guestCats: 'Welche Kategorien können Gäste bestellen?',
+    guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
     svToCollect: 'zu kassieren', svAll: 'Alle', svNone: 'Keine offenen Tisch-Bestellungen.', svNoneHint: 'Neue Bestellungen erscheinen hier automatisch.', svReadyMsg: 'ist fertig – bitte liefern',
     svNewMsg: 'Neue Bestellung', svSlip: 'Bon', svMin: 'Min.', svOffHint: 'Tisch-Bestellung ist aus. Unter Verwaltung → Einstellungen → Gäste-Bestellung „Ein – Gast bestellt mit Tischnummer …“ wählen.',
     guestPrinter: 'Drucker für Gästebestellungen (Service-Bon mit Tisch und Betrag)', guestTables: 'Anzahl Tische (Tischnummer 1 bis …, 0 = keine Prüfung)', samePrinter: 'wie Standard-Kassendrucker',
@@ -135,7 +136,8 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', service: 'Service', waiterRole: 'Service (waiter)', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
+    restock: 'Change stock', swOn: 'on', swOff: 'off', guestOrderCol: 'Guest orders', guestCats: 'Which categories can guests order?',
+    guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
     svToCollect: 'to collect', svAll: 'All', svNone: 'No open table orders.', svNoneHint: 'New orders appear here automatically.', svReadyMsg: 'is ready – please deliver',
     svNewMsg: 'New order', svSlip: 'Slip', svMin: 'min', svOffHint: 'Table ordering is off. Choose “On – guest orders with table number …” under Admin → Settings → Guest ordering.',
     guestPrinter: 'Printer for guest orders (service slip with table and amount)', guestTables: 'Number of tables (table number 1 to …, 0 = no check)', samePrinter: 'same as default register printer',
@@ -567,7 +569,7 @@ const SCHEMAS = {
       { k: 'active', l: t('active'), type: 'check' },
     ],
     cols: [[t('name'), (p) => `<span class="pico">${p.image ? `<img class="pthumb" src="/img/${encodeURIComponent(p.image)}" alt="" loading="lazy">` : window.festIcon ? window.festIcon.product(p, catById(p.categoryId)) : ''}</span>${esc(p.name)}`], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
-      [t('price'), (p) => `<span class="num">${money(p.price)}</span>`],
+      [t('price'), (p) => `<span class="num">${money(p.price)}</span>${S.settings.guestMode !== 'off' && catById(p.categoryId)?.guest === false ? ` <span class="pill off" title="${t('notForGuests')}">📱✕</span>` : ''}`],
       [t('stock'), (p) => { const st = stockOf(p); return `<input class="stockin ${st === 0 ? 'out' : st !== null && st < lowLimit() ? 'low' : ''}" inputmode="numeric" data-bind="stockInline" data-id="${p.id}" value="${st === null ? '' : st}" placeholder="∞" title="${t('restock')} (${t('stockPh')})">`; }],
       [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
     sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort || a.name.localeCompare(b.name),
@@ -585,7 +587,7 @@ const SCHEMAS = {
       { k: 'guest', l: t('onGuest'), type: 'check' },
     ],
     cols: [[t('name'), (c) => `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}`], [t('products'), (c) => S.products.filter((p) => p.categoryId === c.id).length],
-      [t('kitchen'), (c) => (c.kitchen !== false ? '✓' : '–')], [t('guests'), (c) => (c.guest !== false ? '✓' : '–')]],
+      [t('kitchen'), (c) => catSwitch(c, 'kitchen')], [`📱 ${t('guestOrderCol')}`, (c) => catSwitch(c, 'guest')]],
     sort: (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
     drag: () => 'all',
     blank: () => ({ name: '', color: '#2563eb', sort: S.categories.length + 1, printerId: '', kitchen: true, guest: true }),
@@ -682,6 +684,8 @@ function renderSettings() {
     <div><label>${t('receiptFooter')}</label><textarea id="set_receiptFooter" rows="3">${esc(s.receiptFooter)}</textarea></div>
     <div class="full"><h3>📱 ${t('guestSection')}</h3></div>
     <div class="full"><label>${t('guestMode')}</label>${sel('guestMode', [['off', t('gmOff')], ['counter', t('gmCounter')], ['direct', t('gmDirect')]])}</div>
+    <div class="full"><label>${t('guestCats')}</label><div class="catswitches">${cats().map((c) => `<div class="catsw"><span><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</span>${catSwitch(c, 'guest')}</div>`).join('')}</div>
+      <small class="muted">${t('guestCatsHint')}</small></div>
     <div><label>${t('guestServe')}</label>${sel('guestServe', [['pickup', t('servePickup')], ['table', t('serveTable')]])}</div>
     <div><label>${t('guestPrinter')}</label>${sel('guestPrinterId', [['', `${t('samePrinter')} (${printerName(s.defaultPrinterId)})`], ...S.printers.filter((p) => p.type !== 'browser').map((p) => [p.id, p.name])])}</div>
     <div><label>${t('guestTables')}</label><input id="set_guestTables" inputmode="numeric" value="${esc(s.guestTables || 0)}"></div>
@@ -1034,6 +1038,20 @@ function renderBridgePanel() {
   </details>`;
 }
 
+// ------------------------------------------------------------------ on/off switches for categories (guest orders, kitchen monitor)
+const catSwitch = (c, f) => { const on = c[f] !== false; return `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-act="catToggle" data-id="${c.id}" data-f="${f}" title="${f === 'guest' ? t('onGuest') : t('onKitchen')}"><i></i><span>${on ? t('swOn') : t('swOff')}</span></button>`; };
+async function toggleCategory(id, f) {
+  const c = S.categories.find((x) => x.id === id); if (!c) return;
+  const next = { ...c, [f]: c[f] === false };
+  // update only the switches on screen, so unsaved input elsewhere (e.g. in the settings form) stays
+  const paint = () => document.querySelectorAll(`[data-act="catToggle"][data-id="${CSS.escape(id)}"][data-f="${f}"]`).forEach((b) => { b.outerHTML = catSwitch(c, f); });
+  c[f] = next[f]; paint();
+  try {
+    await api('PUT', `categories/${encodeURIComponent(id)}`, next);
+    toast(`${c.name}: ${f === 'guest' ? t('onGuest') : t('onKitchen')} – ${next[f] ? t('swOn') : t('swOff')}`);
+  } catch (e) { c[f] = !next[f]; paint(); fail(e); }
+}
+
 // ------------------------------------------------------------------ service view (waiters deliver table orders and collect the money)
 function renderService() {
   if (S.settings.guestMode !== 'direct' && !S.guest.unpaid.length) return `<div class="page"><div class="card"><h2>🍽️ ${t('service')}</h2><p class="muted">${t('svOffHint')}</p></div></div>`;
@@ -1336,6 +1354,7 @@ const ACT = {
   kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
   kdsReady: (d) => markReady(d.id, false),
   svFilter: (d) => { S.svFilter = d.v; render(); },
+  catToggle: (d) => toggleCategory(d.id, d.f),
   svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
   newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
