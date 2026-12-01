@@ -276,3 +276,5 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .evstats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .4em .8em; }
 .evstats div { display: flex; flex-direction: column; font-size: .92em; }
 .evstats .muted { font-size: .8em; }
+
+.pico { display: inline-block; width: 1.6em; text-align: center; margin-right: .3em; font-size: 1.1em; }

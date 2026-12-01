@@ -59,7 +59,7 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
+    restock: 'Lagerstand ändern', iconLbl: 'Symbol für die Gäste-Seite (Emoji)', iconAuto: '(automatisch – leer lassen oder eigenes Emoji eintragen)', events: 'Veranstaltungen', event: 'Veranstaltung', evActive: 'aktiv', evStored: 'gespeichert', evNew: 'Neue Veranstaltung',
     evIntro: 'Jede Veranstaltung hat eigene Produkte, Preise, Lagerstände, Druck-Matrix, Verkäufe und Berichte. Die aktive Veranstaltung verwenden alle Kassen, die Küche und die Gäste-Seite. Benutzer, Drucker und Währungen gelten für alle.',
     evActivate: 'Aktivieren', evReport: 'Bericht', evRename: 'Umbenennen', evSales: 'Verkäufe', evRevenue: 'Umsatz', evPeriod: 'Zeitraum', evProducts: 'Produkte', evNoSales: 'noch keine Verkäufe',
     evName: 'Name der Veranstaltung', evNamePh: 'z. B. Pfarrfest 2027', evCopy: 'Produkte, Kategorien & Druck-Matrix übernehmen von', evCopyNone: '– nichts, leer beginnen –',
@@ -129,7 +129,7 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
+    restock: 'Change stock', iconLbl: 'Symbol for the guest page (emoji)', iconAuto: '(automatic – leave empty or enter your own emoji)', events: 'Events', event: 'Event', evActive: 'active', evStored: 'stored', evNew: 'New event',
     evIntro: 'Each event has its own products, prices, stock, print matrix, sales and reports. The active event is used by all registers, the kitchen and the guest page. Users, printers and currencies are shared.',
     evActivate: 'Activate', evReport: 'Report', evRename: 'Rename', evSales: 'Sales', evRevenue: 'Revenue', evPeriod: 'Period', evProducts: 'Products', evNoSales: 'no sales yet',
     evName: 'Event name', evNamePh: 'e.g. Pfarrfest 2027', evCopy: 'Copy products, categories & print matrix from', evCopyNone: '– nothing, start empty –',
@@ -539,14 +539,15 @@ async function downloadCsv() {
 const SCHEMAS = {
   products: {
     key: 'id',
-    fields: () => [
+    fields: (it) => [
       { k: 'name', l: t('name'), type: 'text', full: true },
       { k: 'categoryId', l: t('category'), type: 'select', opts: cats().map((c) => [c.id, c.name]) },
       { k: 'price', l: `${t('price')} (${baseCur().symbol})`, type: 'money' },
       { k: 'stock', l: t('stock'), type: 'stock', ph: t('stockPh') },
+      { k: 'icon', l: t('iconLbl'), type: 'text', ph: `${window.festIcon ? window.festIcon.guessProduct(it.name) || window.festIcon.category(catById(it.categoryId)) : ''} ${t('iconAuto')}` },
       { k: 'active', l: t('active'), type: 'check' },
     ],
-    cols: [[t('name'), (p) => esc(p.name)], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
+    cols: [[t('name'), (p) => `<span class="pico">${window.festIcon ? window.festIcon.product(p, catById(p.categoryId)) : ''}</span>${esc(p.name)}`], [t('category'), (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; }],
       [t('price'), (p) => `<span class="num">${money(p.price)}</span>`],
       [t('stock'), (p) => { const st = stockOf(p); return `<input class="stockin ${st === 0 ? 'out' : st !== null && st < lowLimit() ? 'low' : ''}" inputmode="numeric" data-bind="stockInline" data-id="${p.id}" value="${st === null ? '' : st}" placeholder="∞" title="${t('restock')} (${t('stockPh')})">`; }],
       [t('active'), (p) => (p.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
@@ -557,8 +558,9 @@ const SCHEMAS = {
   },
   categories: {
     key: 'id',
-    fields: () => [
+    fields: (it) => [
       { k: 'name', l: t('name'), type: 'text' }, { k: 'color', l: t('color'), type: 'color' },
+      { k: 'icon', l: t('iconLbl'), type: 'text', ph: `${window.festIcon ? window.festIcon.guessCategory(it.name) : ''} ${t('iconAuto')}` },
       { k: 'kitchen', l: t('onKitchen'), type: 'check' },
       { k: 'guest', l: t('onGuest'), type: 'check' },
     ],
