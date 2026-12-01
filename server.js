@@ -837,7 +837,18 @@ function noteLoginFail(key, max, windowMs, lockMs) {
   if (++f.n >= max) { f.until = now + lockMs; f.n = 0; f.first = now; }
   loginFails.set(key, f);
 }
-const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, active: u.active !== false });
+// ---------------------------------------------------------------- menu access (which user sees which menu item)
+const VIEWS = ['pos', 'service', 'kitchen', 'reports'];
+function roleViews(role) {
+  if (role === 'kitchen') return ['kitchen'];
+  if (role === 'waiter') return ['service', 'reports'];
+  return ['pos', ...(db.settings.guestMode === 'direct' ? ['service'] : []), 'kitchen', 'reports'];
+}
+function userViews(u) {
+  if (u.role === 'admin') return [...roleViews('cashier'), 'admin']; // admins always see everything (Service only with table service)
+  return Array.isArray(u.views) ? VIEWS.filter((v) => u.views.includes(v)) : roleViews(u.role);
+}
+const publicUser = (u) => ({ id: u.id, name: u.name, role: u.role, active: u.active !== false, views: userViews(u), customViews: u.role !== 'admin' && Array.isArray(u.views) });
 
 // ---------------------------------------------------------------- http helpers
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -957,10 +968,11 @@ async function api(req, res, url) {
   }
   const me = authUser(req);
   if (!me) throw new HttpError(401, 'Not logged in');
-  const isKitchen = me.role === 'kitchen';
-  const isWaiter = me.role === 'waiter';
   const isAdmin = me.role === 'admin';
   const needAdmin = () => { if (!isAdmin) throw new HttpError(403, 'Admins only'); };
+  const myViews = userViews(me);
+  const can = (...v) => v.some((x) => myViews.includes(x));
+  const needView = (...v) => { if (!can(...v)) throw new HttpError(403, 'This menu item is not enabled for your user'); };
 
   if (method === 'POST' && parts[0] === 'logout') {
     sessions.delete((req.headers.authorization || '').slice(7));
@@ -987,7 +999,7 @@ async function api(req, res, url) {
   if (parts[0] === 'sales') {
     if (method === 'POST' && parts.length === 1) {
       const b = await readBody(req);
-      if (isKitchen || isWaiter) throw new HttpError(403, 'Kitchen and service users cannot sell at the register');
+      needView('pos');
       if (!Array.isArray(b.items) || !b.items.length) throw new HttpError(400, 'Cart is empty');
       const items = buildItems(b.items, false);
       if (!items.length) throw new HttpError(400, 'Cart is empty');
@@ -1012,7 +1024,7 @@ async function api(req, res, url) {
       return send(res, 200, { sale, print });
     }
     if (method === 'GET' && parts.length === 1) {
-      if (isKitchen) throw new HttpError(403, 'Forbidden');
+      needView('pos', 'service', 'reports');
       const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
       if (q.event && q.event !== db.activeEventId && !isAdmin) throw new HttpError(403, 'Admins only');
       let list = eventSales(q.event).filter((s) => s.ts >= from && s.ts <= to);
@@ -1023,7 +1035,7 @@ async function api(req, res, url) {
     const sale = db.sales.find((s) => s.id === parts[1]);
     if (!sale) throw new HttpError(404, 'Sale not found');
     if (method === 'POST' && parts[2] === 'void') {
-      const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && !isKitchen);
+      const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && can('pos', 'service'));
       if (!isAdmin && !own) throw new HttpError(403, 'Only admins can cancel older or other people\'s sales');
       sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now();
       applyStock(sale.items, sale.voided ? +1 : -1); // voiding gives the items back to stock
@@ -1032,7 +1044,7 @@ async function api(req, res, url) {
       return send(res, 200, { sale });
     }
     if (method === 'POST' && parts[2] === 'pay') { // collect money for a guest order that went straight to the kitchen
-      if (isKitchen) throw new HttpError(403, 'Forbidden');
+      needView('pos', 'service');
       if (!sale.unpaid || sale.voided) throw new HttpError(400, 'This order is already paid');
       const b = await readBody(req);
       const currency = cur(b.currency) ? b.currency : base().code; const c = cur(currency);
@@ -1048,6 +1060,7 @@ async function api(req, res, url) {
       return send(res, 200, { sale, print });
     }
     if (method === 'POST' && parts[2] === 'ready') { // kitchen monitor: mark categories of this order as ready (or undo)
+      needView('kitchen', 'service');
       const b = await readBody(req);
       const ids = Array.isArray(b.categoryIds) ? b.categoryIds : [];
       sale.done = sale.done || {};
@@ -1059,7 +1072,7 @@ async function api(req, res, url) {
       return send(res, 200, { sale: kitchenSale(sale) });
     }
     if (method === 'POST' && parts[2] === 'reprint') {
-      if (!isAdmin && sale.userId !== me.id && !(sale.source === 'guest' && !isKitchen)) throw new HttpError(403, 'Forbidden');
+      if (!isAdmin && sale.userId !== me.id && !(sale.source === 'guest' && can('pos', 'service'))) throw new HttpError(403, 'Forbidden');
       const b = await readBody(req);
       if (b.what === 'service') { const r = await printTableOrder(sale); return send(res, 200, { print: { ...r, browserDocs: [] } }); }
       const print = await printSale(sale, b.printerId, b.what === 'kitchen' || b.what === 'tickets' ? 'kitchen' : 'receipt');
@@ -1069,7 +1082,7 @@ async function api(req, res, url) {
 
   // ---- guest orders waiting at the register
   if (parts[0] === 'guest-orders') {
-    if (isKitchen) throw new HttpError(403, 'Forbidden');
+    needView('pos', 'service');
     if (method === 'GET') {
       const since = Date.now() - 18 * 3600 * 1000;
       return send(res, 200, {
@@ -1098,13 +1111,14 @@ async function api(req, res, url) {
 
   // ---- kitchen monitor: orders of the last 18 hours
   if (method === 'GET' && parts[0] === 'kitchen') {
+    needView('kitchen', 'service');
     const since = Date.now() - 18 * 3600 * 1000;
     return send(res, 200, { sales: db.sales.filter((s) => s.ts >= since && !s.voided).map(kitchenSale), now: Date.now() });
   }
 
   // ---- reports
   if (parts[0] === 'report') {
-    if (isKitchen) throw new HttpError(403, 'Forbidden');
+    needView('reports');
     if (!isAdmin) { q.userId = me.id; delete q.event; } // cashiers only see their own sales of the running event
     if (method === 'GET' && parts[1] === 'csv') {
       res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="verkaeufe-${new Date().toISOString().slice(0, 10)}.csv"` });
@@ -1331,6 +1345,17 @@ async function api(req, res, url) {
   }
 
   // ---- admin CRUD
+  // ---- menu access matrix: PUT /api/users/:id/views { views: ['pos', …] | null (= standard of the role) }
+  if (method === 'PUT' && parts[0] === 'users' && parts[2] === 'views') {
+    needAdmin();
+    const u = db.users.find((x) => x.id === parts[1]);
+    if (!u) throw new HttpError(404, 'Not found');
+    if (u.role === 'admin') throw new HttpError(400, 'Admins always see every menu item');
+    const b = await readBody(req);
+    u.views = Array.isArray(b.views) ? VIEWS.filter((v) => b.views.includes(v)) : null;
+    save(); broadcast('config');
+    return send(res, 200, { item: publicUser(u) });
+  }
   if (COLLECTIONS[parts[0]]) {
     needAdmin();
     const name = parts[0];
@@ -1355,6 +1380,7 @@ async function api(req, res, url) {
         if (upd.code === db.settings.baseCurrency) { upd.rate = 1; upd.active = true; }
       }
       if (name === 'users' && list[idx].id === me.id && (upd.role !== 'admin' || !upd.active)) throw new HttpError(400, 'You cannot remove your own admin rights');
+      if (name === 'users' && upd.role !== list[idx].role) upd.views = null; // new role → its standard menu
       Object.assign(list[idx], upd); save(); broadcast('config');
       return send(res, 200, { item: name === 'users' ? publicUser(list[idx]) : list[idx] });
     }
