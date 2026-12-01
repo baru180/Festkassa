@@ -212,6 +212,15 @@ async function api(method, url, body) {
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
 }
+// download a file from the API as it is (no JSON parsing – the backup is JSON but must stay a file)
+async function apiDownload(url, filename) {
+  const r = await fetch('/api/' + url, { headers: { Authorization: 'Bearer ' + S.token } });
+  if (r.status === 401) { S.me = null; S.token = ''; localStorage.removeItem('token'); toast(t('sessionExpired'), true); showLogin(); throw new Error('401'); }
+  if (!r.ok) { let m = r.statusText; try { m = (await r.json()).error || m; } catch {} throw new Error(m); }
+  const blob = await r.blob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
 function toast(msg, err) {
   const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err';
   document.getElementById('toast').appendChild(d);
@@ -1493,7 +1502,7 @@ const ACT = {
     try { await api('PUT', 'settings', body); LANG = body.language; localStorage.setItem('lang', LANG); toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },
   backup: async () => {
-    try { const blob = await api('GET', 'backup'); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `festkassa-backup-${new Date().toISOString().slice(0, 10)}.json`; a.click(); } catch (e) { fail(e); }
+    try { await apiDownload('backup', `festkassa-backup-${new Date().toISOString().slice(0, 10)}.json`); } catch (e) { fail(e); }
   },
   clearSales: async () => {
     const c = prompt(t('clearConfirm')); if (!c) return;
