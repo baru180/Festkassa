@@ -59,7 +59,7 @@ const I18N = {
     modeMerge: 'Zusammenführen – gleiche Namen aktualisieren, neue hinzufügen, nichts löschen', modeReplace: 'Ersetzen – Produkte, die nicht in der Datei sind, werden gelöscht',
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
-    restock: 'Lagerstand ändern', swOn: 'ein', swOff: 'aus', guestOrderCol: 'Gäste-Bestellung', guestCats: 'Welche Kategorien können Gäste bestellen?',
+    restock: 'Lagerstand ändern', undo: 'Rückgängig', typeAmount: 'Betrag eintippen', exactNoChange: 'Passt genau – kein Retourgeld', swOn: 'ein', swOff: 'aus', guestOrderCol: 'Gäste-Bestellung', guestCats: 'Welche Kategorien können Gäste bestellen?',
     guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
     svToCollect: 'zu kassieren', svAll: 'Alle', svNone: 'Keine offenen Tisch-Bestellungen.', svNoneHint: 'Neue Bestellungen erscheinen hier automatisch.', svReadyMsg: 'ist fertig – bitte liefern',
     svNewMsg: 'Neue Bestellung', svSlip: 'Bon', svMin: 'Min.', svOffHint: 'Tisch-Bestellung ist aus. Unter Verwaltung → Einstellungen → Gäste-Bestellung „Ein – Gast bestellt mit Tischnummer …“ wählen.',
@@ -136,7 +136,7 @@ const I18N = {
     modeMerge: 'Merge – update same names, add new ones, delete nothing', modeReplace: 'Replace – products not in the file are deleted',
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
-    restock: 'Change stock', swOn: 'on', swOff: 'off', guestOrderCol: 'Guest orders', guestCats: 'Which categories can guests order?',
+    restock: 'Change stock', undo: 'Undo', typeAmount: 'Type amount', exactNoChange: 'Exact – no change', swOn: 'on', swOff: 'off', guestOrderCol: 'Guest orders', guestCats: 'Which categories can guests order?',
     guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
     svToCollect: 'to collect', svAll: 'All', svNone: 'No open table orders.', svNoneHint: 'New orders appear here automatically.', svReadyMsg: 'is ready – please deliver',
     svNewMsg: 'New order', svSlip: 'Slip', svMin: 'min', svOffHint: 'Table ordering is off. Choose “On – guest orders with table number …” under Admin → Settings → Guest ordering.',
@@ -410,16 +410,25 @@ function renderPay(m) {
   const totalC = inCur(total, c.code);
   const given = parseMoney(m.given);
   const change = Number.isFinite(given) ? Math.round(given / c.rate * 10 ** baseDec()) - total : null;
-  const notes = [...new Set([Math.ceil(totalC), Math.ceil(totalC / 5) * 5, Math.ceil(totalC / 10) * 10, 20, 50, 100, 200])].filter((n) => n > totalC).sort((a, b) => a - b).slice(0, 3);
   const active = S.currencies.filter((x) => x.active);
   return `<div class="modal">
     ${active.length > 1 ? `<div class="curpick">${active.map((x) => `<button class="small ${x.code === c.code ? 'sel' : ''}" data-act="payCur" data-code="${esc(x.code)}">${esc(x.code)}</button>`).join('')}</div>` : ''}
     <div class="pay-total">${money(total, c.code)}</div>
     <label>${t('given')} (${esc(c.symbol || c.code)})</label>
     <div class="bigin givenbox ${m.given ? '' : 'ph'}">${esc(m.given || totalC.toFixed(c.decimals ?? 2).replace('.', decSep()))}</div>
-    <div class="keypad">${['7', '8', '9', 'del', '4', '5', '6', 'C', '1', '2', '3', 'sep', '0', '00'].map((k) =>
-      `<button data-act="padKey" data-k="${k}" class="${k === '0' || k === '00' ? 'wide' : ''} ${k === 'del' || k === 'C' ? 'fn' : ''}">${k === 'del' ? '⌫' : k === 'sep' ? decSep() : k}</button>`).join('')}</div>
-    <div class="quick"><button data-act="given" data-v="${totalC}">${t('exact')}</button>${notes.map((n) => `<button data-act="given" data-v="${n}">${n}</button>`).join('')}</div>
+    <div class="tally">${m.cashMode && m.hist?.length ? m.hist.map((v) => cashLabel(v, c)).join(' + ') : '&nbsp;'}</div>
+    <div class="cashtray">
+      <div class="coins">${COINS.map((v) => cashBtn(v, c, m, 'coin')).join('')}</div>
+      <div class="notes">${NOTES.map((v) => cashBtn(v, c, m, 'note')).join('')}</div>
+    </div>
+    <div class="payrow">
+      <button data-act="given" data-v="${totalC}">✓ ${t('exact')}</button>
+      <button data-act="cashUndo" ${m.cashMode && m.hist?.length ? '' : 'disabled'}>↶ ${t('undo')}</button>
+      <button data-act="cashClear" ${m.given ? '' : 'disabled'}>C</button>
+      <button data-act="padToggle" class="${padOpen() ? 'on' : ''}" title="${t('typeAmount')}">⌨ 123</button>
+    </div>
+    ${padOpen() ? `<div class="keypad">${['7', '8', '9', 'del', '4', '5', '6', 'C', '1', '2', '3', 'sep', '0', '00'].map((k) =>
+      `<button data-act="padKey" data-k="${k}" class="${k === '0' || k === '00' ? 'wide' : ''} ${k === 'del' || k === 'C' ? 'fn' : ''}">${k === 'del' ? '⌫' : k === 'sep' ? decSep() : k}</button>`).join('')}</div>` : ''}
     <div id="changeBox">${changeHtml(change)}</div>
     ${m.saleId ? `<div class="muted" style="text-align:center;margin-top:.5em">#${m.no}${m.table ? ` · ${t('tableShort')} ${esc(m.table)}` : ''}</div>` : ''}
     ${!m.saleId && S.categories.some((x) => x.kitchen !== false) ? `<label style="margin-top:.7em">${t('note')}</label><input data-bind="note" maxlength="200" value="${esc(m.note)}" placeholder="${t('notePh')}">` : ''}
@@ -429,14 +438,53 @@ function renderPay(m) {
       <button class="ok" data-act="completeSale" data-print="1">${t('complete')}</button>
     </div></div>`;
 }
+// cash counter: coins and notes add up to the amount given; change is broken down into notes and coins
+const COINS = [50, 100, 200];                  // in cents: 50 c, 1, 2
+const NOTES = [500, 1000, 2000, 5000, 10000];  // 5, 10, 20, 50, 100
+const CHANGE_UNITS = [10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1];
+const padOpen = () => localStorage.getItem('payPad') === '1';
+function cashLabel(cents, c) {
+  const sym = (c && c.symbol) || '€';
+  if (cents >= 100) return `${cents / 100} ${sym}`;
+  return sym === '€' ? `${cents} c` : `0${decSep()}${String(cents).padStart(2, '0')} ${sym}`;
+}
+function cashBtn(v, c, m, kind) {
+  const n = (m.cashMode && m.counts && m.counts[v]) || 0;
+  return `<button class="${kind} d${v}" data-act="cash" data-v="${v}" aria-label="${cashLabel(v, c)}"><span>${cashLabel(v, c)}</span>${n ? `<b class="cnt">${n}</b>` : ''}</button>`;
+}
+const givenCents = (m) => { const g = parseMoney(m.given); return Number.isFinite(g) ? Math.round(g * 100) : 0; };
+const centsStr = (cents, c) => (cents / 100).toFixed((c && c.decimals) ?? 2).replace('.', decSep());
+function addCash(v) {
+  const m = S.modal; if (!m || m.kind !== 'pay') return;
+  const c = curBy(m.currency) || baseCur();
+  if (!m.cashMode) { m.counts = {}; m.hist = []; m.given = ''; } // start counting from zero after typing / "Passend"
+  m.cashMode = true; m.fresh = false;
+  m.counts[v] = (m.counts[v] || 0) + 1; m.hist.push(v);
+  m.given = centsStr(givenCents(m) + v, c);
+  try { navigator.vibrate && navigator.vibrate(8); } catch {}
+  render();
+}
+function undoCash() {
+  const m = S.modal; if (!m || !m.cashMode || !m.hist?.length) return;
+  const c = curBy(m.currency) || baseCur();
+  const v = m.hist.pop(); m.counts[v]--;
+  m.given = m.hist.length ? centsStr(givenCents(m) - v, c) : '';
+  render();
+}
+function changeBreakdown(cents) { // greedy split into the usual notes and coins
+  const out = [];
+  for (const u of CHANGE_UNITS) { const n = Math.floor(cents / u); if (n) { out.push([u, n]); cents -= n * u; } }
+  return out;
+}
+
 // on-screen keypad for the amount given: avoids the iPhone keyboard and its toolbar
 const decSep = () => (LANG === 'de' ? ',' : '.');
 function padKey(k) {
   const m = S.modal; if (!m || m.kind !== 'pay') return;
   const c = curBy(m.currency) || baseCur(); const dec = c.decimals ?? 2;
   // after a quick-amount button, typing a digit starts a new amount; ⌫ edits the shown one
-  let g = m.fresh && k !== 'del' ? '' : String(m.given || '').replace(/[.,]/, decSep());
-  m.fresh = false;
+  let g = (m.fresh || m.cashMode) && k !== 'del' ? '' : String(m.given || '').replace(/[.,]/, decSep());
+  m.fresh = false; m.cashMode = false; m.hist = []; m.counts = {};
   if (k === 'del') g = g.slice(0, -1);
   else if (k === 'C') g = '';
   else if (k === 'sep') { if (dec > 0 && !g.includes(decSep())) g = (g || '0') + decSep(); }
@@ -453,7 +501,10 @@ function padKey(k) {
 function changeHtml(change) {
   if (change === null) return `<div class="change">${t('change')}: –</div>`;
   if (change < 0) return `<div class="change short">${t('missing')}: ${money(-change)}</div>`;
-  return `<div class="change">${t('change')}: ${money(change)}</div>`;
+  if (change === 0) return `<div class="change">${t('exactNoChange')}</div>`;
+  const parts = baseDec() === 2 ? changeBreakdown(change) : [];
+  return `<div class="change">${t('change')}: ${money(change)}
+    ${parts.length ? `<div class="breakdown">${parts.map(([u, n]) => `<span class="${u >= 500 ? 'bn' : 'bc'} d${u}">${n > 1 ? `${n} × ` : ''}${cashLabel(u, baseCur())}</span>`).join('')}</div>` : ''}</div>`;
 }
 async function completeSale(doPrint) {
   const m = S.modal; if (!m || m.busy) return;
@@ -1271,8 +1322,12 @@ const ACT = {
   qty: (d) => addToCart(d.id, Number(d.d)),
   clearCart: () => { S.cart = []; S.guestOrder = null; render(); },
   openPay,
-  payCur: (d) => { S.modal.currency = d.code; S.modal.given = ''; render(); },
-  given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', decSep()); S.modal.fresh = true; render(); },
+  payCur: (d) => { Object.assign(S.modal, { currency: d.code, given: '', hist: [], counts: {}, cashMode: false }); render(); },
+  given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', decSep()); S.modal.fresh = true; S.modal.cashMode = false; render(); },
+  cash: (d) => addCash(Number(d.v)),
+  cashUndo: () => undoCash(),
+  cashClear: () => { const m = S.modal; m.given = ''; m.hist = []; m.counts = {}; m.cashMode = false; render(); },
+  padToggle: () => { localStorage.setItem('payPad', padOpen() ? '0' : '1'); render(); },
   padKey: (d) => padKey(d.k),
   completeSale: (d) => completeSale(d.print === '1'),
   closeModal: () => { S.modal = null; render(); },
