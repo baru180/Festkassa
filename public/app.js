@@ -50,6 +50,7 @@ const I18N = {
     printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
     guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
     timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
+    access: 'Menü-Rechte', acIntro: 'Lege fest, welche Benutzer welche Menüpunkte sehen. Ohne Anpassung gilt der Standard der Rolle. Der Server prüft die Rechte mit – ein ausgeblendeter Bereich ist also auch über einen Link nicht erreichbar.', acStd: 'Standard', acCustom: 'Angepasst', acReset: 'Standard', acResetTitle: 'Auf den Standard der Rolle zurücksetzen', acAdminAll: 'Admins sehen immer alles', acUser: 'Benutzer', acNone: 'Für deinen Benutzer ist noch kein Menüpunkt freigeschaltet. Bitte eine/n Admin fragen (Verwaltung → Menü-Rechte).', acServiceHint: 'Service zeigt offene Tisch-Bestellungen – sinnvoll, wenn bei der Gäste-Bestellung „Tischservice“ eingestellt ist.', acRoleChange: 'Wenn du die Rolle eines Benutzers änderst, gilt wieder der Standard der neuen Rolle.', acSaved: 'Gespeichert – gilt sofort, auch auf bereits angemeldeten Geräten.',
     printmatrix: 'Druck-Matrix', pmIntro: 'Lege fest, welche Kategorie auf welchem Drucker was druckt. „Bon“ = ein Zettel pro Bestellung mit allen Artikeln dieser Kategorien (z. B. für Küche oder Schank). „Einzelbons“ = ein Zettel pro Artikel (z. B. zum Abholen an der Ausgabe).',
     pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
@@ -127,6 +128,7 @@ const I18N = {
     printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
     guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
     timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
+    access: 'Menu access', acIntro: 'Choose which users see which menu items. Without changes, the standard of the role applies. The server checks these rights too – a hidden area can’t be reached via a link either.', acStd: 'Standard', acCustom: 'Custom', acReset: 'Standard', acResetTitle: 'Reset to the standard of the role', acAdminAll: 'Admins always see everything', acUser: 'User', acNone: 'No menu item is enabled for your user yet. Please ask an admin (Admin → Menu access).', acServiceHint: 'Service shows open table orders – useful when guest ordering is set to “table service”.', acRoleChange: 'If you change a user’s role, the standard of the new role applies again.', acSaved: 'Saved – applies immediately, also on devices already logged in.',
     printmatrix: 'Print matrix', pmIntro: 'Choose which category prints what on which printer. “Slip” = one slip per order listing all items of these categories (e.g. for kitchen or bar). “Vouchers” = one slip per item (e.g. to collect at the counter).',
     pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
@@ -291,17 +293,20 @@ async function doLogin() {
   } catch (e) { S.login.pin = ''; render(); toast(t('wrongPin'), true); }
 }
 
+// ------------------------------------------------------------------ menu access
+const VIEW_ORDER = ['pos', 'service', 'kitchen', 'reports', 'admin'];
+const canView = (v) => !!S.me && (S.me.views || []).includes(v);
+const firstView = () => VIEW_ORDER.find(canView) || 'none';
+
 // ------------------------------------------------------------------ boot
 async function boot() {
   try {
     const d = await api('GET', 'bootstrap');
     Object.assign(S, { event: d.event, events: d.events, me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
     if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
-    if (S.me.role === 'kitchen') S.view = 'kitchen';
-    else if (S.me.role === 'waiter' && S.view !== 'reports') S.view = 'service';
-    else if (S.view === 'login' || (S.view === 'admin' && S.me.role !== 'admin')) S.view = 'pos';
+    if (!canView(S.view)) S.view = firstView();
     connectLive();
-    if (S.me.role !== 'kitchen') loadGuests();
+    if (canView('pos') || canView('service')) loadGuests();
     if (S.view === 'kitchen') await loadKitchen(); else render();
   } catch (e) { if (e.message !== '401') { toast(e.message, true); showLogin(); } }
 }
@@ -310,12 +315,9 @@ async function boot() {
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
   if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
-  const svc = S.settings.guestMode === 'direct' || S.me.role === 'waiter';
-  const nav = S.me.role === 'kitchen' ? [['kitchen', t('kitchen')]]
-    : S.me.role === 'waiter' ? [['service', `🍽️ ${t('service')}`], ['reports', t('reports')]]
-    : [['pos', t('pos')], ...(svc ? [['service', `🍽️ ${t('service')}${S.guest.unpaid.length ? ` (${S.guest.unpaid.length})` : ''}`]] : []), ['kitchen', t('kitchen')], ['reports', t('reports')]];
-  if (S.me.role === 'admin') nav.push(['admin', t('admin')]);
-  let body = '';
+  const label = { pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
+  const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
+  let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
   if (S.view === 'pos') body = renderPos();
   else if (S.view === 'reports') body = renderReports();
   else if (S.view === 'admin') body = renderAdmin();
@@ -692,13 +694,14 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['events', 'products', 'categories', 'users', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
+  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
   else if (tab === 'data') body = renderData();
   else if (tab === 'guestqr') body = renderGuestQr();
   else if (tab === 'printmatrix') body = renderPrintMatrix();
+  else if (tab === 'access') body = renderAccess();
   else if (tab === 'events') body = renderEvents();
   else {
     const sc = SCHEMAS[tab];
@@ -861,7 +864,7 @@ function renderModal() {
 // ------------------------------------------------------------------ guest orders at the register
 const guestCount = () => S.guest.pending.length + S.guest.unpaid.length;
 async function loadGuests(notify) {
-  if (!S.me || S.me.role === 'kitchen' || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
+  if (!S.me || !(canView('pos') || canView('service')) || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
   try {
     const before = new Set([...S.guest.pending.map((g) => g.id), ...S.guest.unpaid.map((g) => g.id)]);
     const wasReady = new Set(S.guest.unpaid.filter((g) => g.ready).map((g) => g.id));
@@ -1036,6 +1039,37 @@ function pmDraft() {
   if (!S.pm) S.pm = { matrix: JSON.parse(JSON.stringify(S.settings.printMatrix || {})), customer: S.settings.customerReceipt !== false, drawer: !!S.settings.openDrawer, dirty: false };
   return S.pm;
 }
+function renderAccess() {
+  const cols = ['pos', 'service', 'kitchen', 'reports'];
+  const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
+  const roleName = (r) => r === 'admin' ? t('administrator') : r === 'kitchen' ? t('kitchenRole') : r === 'waiter' ? t('waiterRole') : t('cashier');
+  const order = { admin: 0, cashier: 1, waiter: 2, kitchen: 3 };
+  const users = [...S.users].sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || a.name.localeCompare(b.name));
+  const sw = (u, v) => {
+    const on = u.views.includes(v), lock = u.role === 'admin';
+    return `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" ${lock ? 'disabled' : `data-act="viewToggle" data-id="${u.id}" data-v="${v}"`}><i></i><span>${on ? t('swOn') : t('swOff')}</span></button>`;
+  };
+  return `<div class="card"><h2>🔐 ${t('access')}</h2>
+    <p class="muted">${t('acIntro')}</p>
+    <div class="pmwrap"><table class="pm access"><tr><th>${t('acUser')}</th>${cols.map((c) => `<th>${head[c]}</th>`).join('')}<th>⚙️ ${t('admin')}</th><th></th></tr>
+      ${users.map((u) => `<tr class="${u.active ? '' : 'inactive'}"><td><b>${esc(u.name)}</b><div class="muted small">${roleName(u.role)}</div></td>
+        ${cols.map((c) => `<td>${sw(u, c)}</td>`).join('')}
+        <td>${u.role === 'admin' ? '✅' : '<span class="muted">—</span>'}</td>
+        <td class="num">${u.role === 'admin' ? `<span class="muted small">${t('acAdminAll')}</span>`
+          : u.customViews ? `<span class="pill" style="background:#fff3c4">${t('acCustom')}</span> <button class="small" data-act="viewReset" data-id="${u.id}" title="${t('acResetTitle')}">↺ ${t('acReset')}</button>`
+          : `<span class="pill">${t('acStd')}</span>`}</td></tr>`).join('')}
+    </table></div>
+    <p class="muted small">ℹ️ ${t('acServiceHint')} ${t('acRoleChange')}</p>
+  </div>`;
+}
+async function saveViews(id, views) {
+  try {
+    const r = await api('PUT', `users/${id}/views`, { views });
+    const i = S.users.findIndex((u) => u.id === id); if (i >= 0) S.users[i] = r.item;
+    render(); toast(t('acSaved'));
+  } catch (e) { fail(e); }
+}
+
 function renderPrintMatrix() {
   const d = pmDraft();
   const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
@@ -1262,13 +1296,13 @@ function connectLive() {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
     for (const c of d.changes) {
       const p = prodById(c.id); if (p) p.stock = c.stock;
-      if (d.silent || !S.me || S.me.role === 'kitchen' || c.stock === null) continue;
+      if (d.silent || !canView('pos') || c.stock === null) continue;
       if (c.stock <= 0) toast(`⛔ ${c.name} ${t('soldOutWarn')}`, true);
       else if (c.stock < (d.low ?? lowLimit())) toast(`⚠️ ${t('lowWarn')} ${c.stock} × ${c.name}`, true);
     }
     if (!S.modal && (S.view === 'pos' || (S.view === 'admin' && S.adminTab === 'products' && !document.activeElement?.dataset?.bind))) render();
   });
-  es.addEventListener('printerror', (ev) => { if (S.me && S.me.role !== 'kitchen') { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
+  es.addEventListener('printerror', (ev) => { if (canView('pos') || canView('service')) { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
   es.addEventListener('config', async (ev) => {
     let info = {}; try { info = JSON.parse(ev.data || '{}'); } catch {}
     if (info.eventChanged) { // another event was activated: start fresh everywhere
@@ -1277,8 +1311,18 @@ function connectLive() {
       if (S.view === 'kitchen') loadKitchen();
       return;
     }
+    const before = (S.me?.views || []).join();
+    let fresh = null; try { fresh = await api('GET', 'bootstrap'); } catch {}
+    if (fresh && fresh.me && fresh.me.views.join() !== before) { // an admin changed my menu items
+      Object.assign(S, { me: fresh.me, settings: fresh.settings, users: fresh.users, events: fresh.events });
+      if (!canView(S.view)) { S.modal = null; S.view = firstView(); if (S.view === 'kitchen') { loadKitchen(); return; } }
+      if (canView('pos') || canView('service')) loadGuests();
+      if (!S.modal) render();
+      return;
+    }
+    if (S.view === 'admin' && S.adminTab === 'access' && fresh) { S.users = fresh.users; if (!S.modal) render(); }
     if (S.view === 'kitchen' || S.view === 'pos') {
-      try { const d = await api('GET', 'bootstrap'); Object.assign(S, { settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users }); } catch {}
+      const d = fresh; if (d) Object.assign(S, { settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users });
       if (S.view === 'kitchen') loadKitchen(); else { loadGuests(); if (!S.modal) render(); }
     }
   });
@@ -1410,6 +1454,8 @@ const ACT = {
   kdsReady: (d) => markReady(d.id, false),
   svFilter: (d) => { S.svFilter = d.v; render(); },
   catToggle: (d) => toggleCategory(d.id, d.f),
+  viewToggle: (d) => { const u = S.users.find((x) => x.id === d.id); if (!u) return; saveViews(u.id, u.views.includes(d.v) ? u.views.filter((v) => v !== d.v) : [...u.views, d.v]); },
+  viewReset: (d) => saveViews(d.id, null),
   svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
   newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
