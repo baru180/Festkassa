@@ -360,7 +360,7 @@ function displayState() {
   }
   if (!m && !lines.length) {
     const d = S.dispDone;
-    return d && Date.now() - d.ts < 15000 ? { ...base, mode: 'done', total: d.total, given: d.given, change: d.change } : { ...base, mode: 'idle' };
+    return d && Date.now() - d.ts < 4000 ? { ...base, mode: 'done', total: d.total, given: d.given, change: d.change } : { ...base, mode: 'idle' };
   }
   const total = m ? payTotal(m) : cartTotal();
   const st = { ...base, mode: m ? 'pay' : 'cart', lines: lines.map((l) => ({ name: l.name, qty: l.qty, amount: money(l.cents) })),
@@ -675,7 +675,7 @@ async function completeSale(doPrint) {
       : await api('POST', 'sales', { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
     { const c = curBy(m.currency) || baseCur(), tot = payTotal(m), gb = Number.isFinite(g) ? Math.round(g / c.rate * 10 ** baseDec()) : null;
       S.dispDone = { ts: Date.now(), total: money(tot), given: gb !== null ? money(gb) : '', change: gb !== null && gb > tot ? money(gb - tot) : '' };
-      setTimeout(() => syncDisplay(), 15500); }
+      setTimeout(() => syncDisplay(), 4500); }
     S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; S.cartOpen = false; } S.modal = null; render(); loadGuests();
     if (m.saleId) toast(`💶 ${t('svCollected')}: ${t('tableShort')} ${m.table || '?'} · ${money(d.sale.total)}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
     if (!m.saleId) toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);

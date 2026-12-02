@@ -145,7 +145,7 @@ Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
 
 ## Customer display (e.g. iPad mini at the main register)
 
-A second screen facing the guest shows live what is entered at a register: the products, the total, and when paying the amount given and the change. After the payment it says *Vielen Dank!*, and after 15 seconds it shows the welcome screen again.
+A second screen facing the guest shows live what is entered at a register: the products, the total, and when paying the amount given and the change. After the payment it says *Vielen Dank!*, and after 4 seconds it shows the welcome screen again.
 
 1. At the register, tap **🖥️** (above the order) and tick **Kundenanzeige für diese Kassa einschalten**. Every register device has its own 6-character code.
 2. On the iPad: scan the QR code, or open `https://<your server>/display` and enter the code. No login is needed. The display remembers the code.

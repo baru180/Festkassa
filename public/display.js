@@ -52,9 +52,9 @@
     if (!state) { app.innerHTML = header() + '<main><div class="center"><div class="small">…</div></div></main>'; return; }
     clearTimeout(idleTimer);
     var mode = state.mode;
-    // the thank-you screen stays for 15 seconds, then the welcome screen returns
-    if (mode === 'done' && Date.now() - state.recv > 15000) mode = 'idle';
-    else if (mode === 'done') idleTimer = setTimeout(render, 15000 - (Date.now() - state.recv) + 50);
+    // the thank-you screen stays for 4 seconds, then the welcome screen returns
+    if (mode === 'done' && Date.now() - state.recv > 4000) mode = 'idle';
+    else if (mode === 'done') idleTimer = setTimeout(render, 4000 - (Date.now() - state.recv) + 50);
     var html = header() + '<main>';
     if (mode === 'idle') {
       html += '<div class="center"><div class="big">' + t('welcome') + '</div><div class="small">' + t('hint') + '</div></div>';
