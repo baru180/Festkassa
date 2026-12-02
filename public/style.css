@@ -362,3 +362,10 @@ table.access td:first-child .small { font-size: .8em; }
 table.access tr.inactive td { opacity: .5; }
 table.access .switch[disabled] { opacity: .65; cursor: default; }
 p.muted.small, span.muted.small { font-size: .85em; }
+/* devices (handheld app) */
+.devgrid { display: flex; gap: 1.2em; align-items: flex-start; flex-wrap: wrap; margin: .6em 0 1em; }
+.devqr { width: 190px; text-align: center; }
+.devqr svg { width: 100%; height: auto; display: block; margin-bottom: .4em; }
+.devsteps { flex: 1; min-width: 240px; margin: 0; padding-left: 1.2em; line-height: 1.5; }
+.devsteps li { margin-bottom: .5em; }
+.devsteps code { background: #f3ece2; padding: .1em .4em; border-radius: 6px; word-break: break-all; }
