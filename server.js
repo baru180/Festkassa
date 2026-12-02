@@ -342,7 +342,7 @@ function categoryVoucherDoc(sale, catName, items) {
   if (sale.table || sale.guestName) d.push({ t: 'text', s: [sale.table && `Tisch ${sale.table}`, sale.guestName].filter(Boolean).join(' · '), bold: true });
   if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
   d.push({ t: 'line' });
-  for (const it of items) d.push({ t: 'text', s: `${it.qty} x ${it.name}`, bold: true, big: true });
+  for (const it of items) d.push({ t: 'text', s: `${it.qty} x ${it.name}` }); // same size as on the customer receipt
   d.push({ t: 'line' });
   d.push({ t: 'text', s: 'Bitte an der Ausgabe abgeben', align: 'center' });
   d.push({ t: 'cut' });
@@ -356,7 +356,7 @@ function ticketDocs(sale, items) {
         { t: 'text', s: db.settings.festivalName || '', align: 'center' },
         { t: 'line' },
         { t: 'feed', n: 1 },
-        { t: 'text', s: it.name, align: 'center', bold: true, big: true },
+        { t: 'text', s: it.name, align: 'center' }, // same size as on the customer receipt
         { t: 'feed', n: 1 },
         { t: 'text', s: fmt(it.price), align: 'center' },
         ...(sale.table ? [{ t: 'text', s: `Tisch ${sale.table}`, align: 'center', bold: true }] : []),
