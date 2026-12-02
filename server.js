@@ -596,6 +596,28 @@ setInterval(() => { for (const res of sseClients) { try { res.write(': ping\n\n'
 const kitchenSale = (s) => ({ id: s.id, no: s.no, ts: s.ts, userName: s.userName, note: s.note || '', done: s.done || {}, table: s.table || '', guestName: s.guestName || '', unpaid: !!s.unpaid,
   items: s.items.filter((i) => i.price >= 0).map((i) => ({ name: i.name, qty: i.qty, categoryId: i.categoryId })) });
 
+// ---------------------------------------------------------------- customer displays
+// A screen facing the guest (e.g. iPad mini) shows what the register it is paired with has entered.
+// The register pushes its state; the display (no login) follows it via its own event stream.
+const DISPLAY_CODE = /^[A-Z0-9]{6}$/;
+const displays = new Map(); // code -> { state, clients: Set<res> }
+function displayOf(code) {
+  if (!displays.has(code)) displays.set(code, { state: { mode: 'idle', ts: Date.now() }, clients: new Set() });
+  return displays.get(code);
+}
+function displayPayload(d) { return { ...d.state, festivalName: db.settings.festivalName || 'Festkassa' }; }
+function pushDisplay(d) {
+  const msg = `event: state\ndata: ${JSON.stringify(displayPayload(d))}\n\n`;
+  for (const res of d.clients) { try { res.write(msg); } catch {} }
+}
+function cleanDisplayState(b) {
+  const mode = ['idle', 'cart', 'pay', 'done'].includes(b.mode) ? b.mode : 'idle';
+  const lines = (Array.isArray(b.lines) ? b.lines : []).slice(0, 80).map((l) => ({ name: str(l.name, 60), qty: Math.max(-999, Math.min(999, Math.round(Number(l.qty) || 0))), amount: str(l.amount, 30) }));
+  return { mode, lines, count: Math.max(0, Math.round(Number(b.count) || 0)), total: str(b.total, 30), given: str(b.given, 30), change: str(b.change, 30),
+    short: !!b.short, table: str(b.table, 20), lang: b.lang === 'en' ? 'en' : 'de', ts: Date.now() };
+}
+setInterval(() => { for (const d of displays.values()) for (const res of d.clients) { try { res.write(': ping\n\n'); } catch {} } }, 20000);
+
 // ---------------------------------------------------------------- guest self-ordering
 function buildItems(lines, guestOnly) {
   const items = [], unavailable = [];
@@ -893,7 +915,7 @@ function readBody(req) {
 }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/manifest+json' };
 function serveStatic(req, res, pathname) {
-  let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : pathname;
+  let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : (pathname === '/display' || pathname === '/display/') ? '/display.html' : pathname;
   const file = path.normalize(path.join(PUBLIC_DIR, p));
   if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
   res.writeHead(200, { 'Content-Type': (MIME[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -937,6 +959,17 @@ async function api(req, res, url) {
 
   // public
   if (parts[0] === 'guest') return guestApi(req, res, parts, q);
+  // customer display (no login): current state + live stream of the paired register
+  if (method === 'GET' && parts[0] === 'display' && DISPLAY_CODE.test(parts[1] || '')) {
+    const d = displayOf(parts[1]);
+    if (parts[2] !== 'events') return send(res, 200, displayPayload(d));
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+    res.write('retry: 2000\n\n');
+    res.write(`event: state\ndata: ${JSON.stringify(displayPayload(d))}\n\n`);
+    d.clients.add(res);
+    req.on('close', () => d.clients.delete(res));
+    return;
+  }
   if (parts[0] === 'bridge') {
     const key = String(q.key || req.headers['x-bridge-key'] || '');
     const a = Buffer.from(key), b2 = Buffer.from(db.settings.bridgeKey || '');
@@ -1008,6 +1041,14 @@ async function api(req, res, url) {
   const myViews = userViews(me);
   const can = (...v) => v.some((x) => myViews.includes(x));
   const needView = (...v) => { if (!can(...v)) throw new HttpError(403, 'This menu item is not enabled for your user'); };
+
+  if (method === 'PUT' && parts[0] === 'display' && DISPLAY_CODE.test(parts[1] || '')) { // register → its customer display
+    needView('pos', 'service');
+    const d = displayOf(parts[1]);
+    d.state = cleanDisplayState(await readBody(req));
+    pushDisplay(d);
+    return send(res, 200, { ok: true, displays: d.clients.size });
+  }
 
   if (method === 'POST' && parts[0] === 'logout') {
     sessions.delete((req.headers.authorization || '').slice(7));

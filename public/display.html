@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#7c2d12">
+<title>Kundenanzeige – Festkassa</title>
+<style>
+  :root { --brand: #7c2d12; --bg: #f6f1ea; --ink: #2b211b; --muted: #8a7a6c; --line: #e7dccd; --ok: #15803d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink);
+    -webkit-user-select: none; user-select: none; overflow: hidden; }
+  .wrap { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+  header { background: var(--brand); color: #fff; padding: .7em 1.2em; padding-top: calc(.7em + env(safe-area-inset-top, 0px));
+    display: flex; align-items: center; gap: .6em; font-size: clamp(20px, 3.2vw, 30px); }
+  header .t { font-weight: 800; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .dot { width: .55em; height: .55em; border-radius: 50%; background: #4ade80; flex: none; }
+  header .dot.off { background: #f87171; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .lines { flex: 1; overflow-y: auto; padding: .6em 1.2em; font-size: clamp(22px, 3.8vw, 36px); }
+  .line { display: grid; grid-template-columns: 3.2em 1fr auto; gap: .5em; padding: .45em 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .line .q { font-weight: 800; color: var(--brand); }
+  .line .n { font-weight: 600; }
+  .line .a { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .line.neg .a { color: var(--ok); }
+  .line.new { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #fde7d6; } to { background: transparent; } }
+  .foot { background: #fff; border-top: 2px solid var(--line); padding: .8em 1.2em; padding-bottom: calc(.8em + env(safe-area-inset-bottom, 0px)); }
+  .row { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; font-size: clamp(18px, 3vw, 30px); padding: .15em 0; }
+  .row.total { font-size: clamp(34px, 7vw, 72px); font-weight: 900; }
+  .row.total .v, .row .v { font-variant-numeric: tabular-nums; }
+  .row.change { color: var(--ok); font-weight: 900; font-size: clamp(28px, 5.5vw, 56px); }
+  .row.short { color: #b91c1c; font-weight: 800; }
+  .muted { color: var(--muted); }
+  .center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 1.5em; gap: .4em; }
+  .center .big { font-size: clamp(40px, 9vw, 96px); font-weight: 900; color: var(--brand); line-height: 1.05; }
+  .center .mid { font-size: clamp(22px, 4vw, 40px); font-weight: 700; }
+  .center .small { font-size: clamp(16px, 2.4vw, 22px); color: var(--muted); }
+  .center .ret { font-size: clamp(30px, 6vw, 64px); font-weight: 900; color: var(--ok); margin-top: .3em; }
+  .pair { max-width: 420px; width: 100%; }
+  .pair input { font-size: 2em; text-align: center; letter-spacing: .2em; text-transform: uppercase; width: 100%; padding: .4em; border: 2px solid var(--line); border-radius: 14px; }
+  .pair button { margin-top: .8em; width: 100%; font-size: 1.3em; padding: .7em; border: 0; border-radius: 14px; background: var(--brand); color: #fff; font-weight: 700; }
+  .unpair { position: fixed; right: .5em; bottom: .4em; font-size: 12px; color: var(--muted); opacity: .35; background: none; border: 0; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="/display.js"></script>
+</body>
+</html>
