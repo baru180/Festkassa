@@ -48,6 +48,7 @@ const I18N = {
     guestServe: 'Übergabe', servePickup: 'Gäste holen an der Ausgabe ab', serveTable: 'Wir bringen es an den Tisch', guestWelcome: 'Begrüßungstext',
     wifiSsid: 'WLAN-Name für Gäste', wifiPassword: 'WLAN-Passwort für Gäste', publicUrl: 'Adresse für QR-Codes (leer = automatisch)',
     qrHint: 'Die Handys der Gäste müssen im selben WLAN sein wie dieser Computer. Darum hat jede Karte zusätzlich einen WLAN-QR-Code – den zuerst scannen.',
+    qrLayout: 'Bestellseite für die Gäste', qrKiosk: 'Kiosk – große Bilder (Tablet)', qrPhone: 'Smartphone – kompakte Liste', qrLayoutHint: 'Beide Seiten funktionieren gleich (gleiche Bestellungen, Tischnummer, Status) – nur die Darstellung ist anders.',
     qrUrl: 'Adresse in den QR-Codes', tablesFrom: 'Tisch von', tablesTo: 'bis', generalCard: 'Zusätzlich eine Karte ohne Tischnummer (Speisekarte / Plakat)',
     printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
     guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
@@ -130,6 +131,7 @@ const I18N = {
     guestServe: 'Hand-over', servePickup: 'Guests pick up at the counter', serveTable: 'We bring it to the table', guestWelcome: 'Welcome text',
     wifiSsid: 'Guest Wi-Fi name', wifiPassword: 'Guest Wi-Fi password', publicUrl: 'Address for QR codes (empty = automatic)',
     qrHint: 'Guests\' phones must be on the same Wi-Fi as this computer. That is why every card also has a Wi-Fi QR code – scan that first.',
+    qrLayout: 'Ordering page for guests', qrKiosk: 'Kiosk – large pictures (tablet)', qrPhone: 'Smartphone – compact list', qrLayoutHint: 'Both pages work the same way (same orders, table number, status) – only the layout differs.',
     qrUrl: 'Address in the QR codes', tablesFrom: 'Tables from', tablesTo: 'to', generalCard: 'Also one card without a table number (menu / poster)',
     printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
     guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
@@ -1378,8 +1380,9 @@ function renderGuestQr() {
   const tables = [];
   for (let i = Math.max(1, +q.from || 1); i <= Math.min(500, +q.to || 0); i++) tables.push(String(i));
   const cards = [...(q.general ? [''] : []), ...tables];
+  const page = localStorage.getItem('qrLayout') === 'kiosk' ? '/order' : '/m';
   const card = (tbl) => {
-    const url = `${base}/order${tbl ? `?t=${encodeURIComponent(tbl)}` : ''}`;
+    const url = `${base}${page}${tbl ? `?t=${encodeURIComponent(tbl)}` : ''}`;
     return `<div class="qrcard"><div class="qfest">${esc(s.festivalName)}</div>
       <div class="qtable">${tbl ? `${t('tableShort')} ${esc(tbl)}` : t('menuCard')}</div>
       <div class="qrow">${wifiSvg ? `<div class="qbox small"><div class="qstep">${t('step1Wifi')}</div>${wifiSvg}<div class="qsmall">${esc(s.wifiSsid)}${s.wifiPassword ? `<br>${t('password')}: ${esc(s.wifiPassword)}` : ''}</div></div>` : ''}
@@ -1389,12 +1392,13 @@ function renderGuestQr() {
     ${s.guestMode === 'off' ? `<div class="hint">${t('guestOffWarn')}</div>` : ''}
     <div class="hint">${t('qrHint')}</div>
     <div class="form">
+      <div class="full"><label>${t('qrLayout')}</label><select data-bind="qrLayout"><option value="phone" ${page === '/m' ? 'selected' : ''}>📱 ${t('qrPhone')} (${esc(base)}/m)</option><option value="kiosk" ${page === '/order' ? 'selected' : ''}>🖥️ ${t('qrKiosk')} (${esc(base)}/order)</option></select><div class="muted small" style="margin-top:.3em">${t('qrLayoutHint')}</div></div>
       <div class="full"><label>${t('qrUrl')}</label><select data-bind="qrUrl">${opts.map((u) => `<option ${u === base ? 'selected' : ''}>${esc(u)}</option>`).join('')}</select></div>
       <div><label>${t('tablesFrom')}</label><input data-bind="qrFrom" inputmode="numeric" value="${esc(q.from)}"></div>
       <div><label>${t('tablesTo')}</label><input data-bind="qrTo" inputmode="numeric" value="${esc(q.to)}"></div>
       <div class="full"><label><input type="checkbox" data-bind="qrGeneral" ${q.general ? 'checked' : ''}>${t('generalCard')}</label></div>
     </div>
-    <div class="row end" style="margin-top:1em"><a href="${esc(base)}/order" target="_blank"><button>${t('openGuestPage')} ↗</button></a><button class="primary" data-act="printPage">🖨️ ${t('printCards')} (${cards.length})</button></div></div>
+    <div class="row end" style="margin-top:1em"><a href="${esc(base)}${page}" target="_blank"><button>${t('openGuestPage')} ↗</button></a><button class="primary" data-act="printPage">🖨️ ${t('printCards')} (${cards.length})</button></div></div>
     <div class="qrsheet">${cards.map(card).join('')}</div>`;
 }
 
@@ -1729,6 +1733,7 @@ document.addEventListener('change', async (e) => {
   else if (b === 'repTo') { S.rep.to = el.value; loadReport(); }
   else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }
   else if (b === 'qrUrl') { S.qr.url = el.value; render(); }
+  else if (b === 'qrLayout') { localStorage.setItem('qrLayout', el.value); render(); }
   else if (b === 'stockInline') {
     const v = el.value.trim();
     try { const r = await api('POST', `products/${el.dataset.id}/stock`, { stock: v === '' ? null : Math.max(0, Math.round(Number(v.replace(',', '.'))) || 0) }); const p = prodById(el.dataset.id); if (p) p.stock = r.product.stock; toast(t('saved')); render(); } catch (e) { fail(e); }

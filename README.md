@@ -143,6 +143,15 @@ Everything is stored in `data/db.json` next to `server.js`. A backup is written 
 
 Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
 
+## Guest ordering: smartphone version (`/m`)
+
+Besides the kiosk page (`/order`, with large pictures, good for tablets), there's a version made for phones at **`/m`**.
+- It has a compact product list: picture, name, price and **+ / −** in each row, with sticky category chips.
+- There's no start screen, and the welcome text sits in the header.
+- Ordering, table number, status and notifications work exactly as on the kiosk page.
+
+Under *Verwaltung → Gäste-QR → Bestellseite für die Gäste*, choose which page the QR codes open. **Smartphone** is the default. QR codes you've already printed for `/order` keep working.
+
 ## Customer display (e.g. iPad mini at the main register)
 
 A second screen facing the guest shows live what is entered at a register: the products, the total, and when paying the amount given and the change. After the payment it says *Vielen Dank!*, and after 4 seconds it shows the welcome screen again.

@@ -915,7 +915,7 @@ function readBody(req) {
 }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/manifest+json' };
 function serveStatic(req, res, pathname) {
-  let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : (pathname === '/display' || pathname === '/display/') ? '/display.html' : pathname;
+  let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : (pathname === '/display' || pathname === '/display/') ? '/display.html' : (pathname === '/m' || pathname === '/m/') ? '/guest-m.html' : pathname;
   const file = path.normalize(path.join(PUBLIC_DIR, p));
   if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, 'Not found', 'text/plain');
   res.writeHead(200, { 'Content-Type': (MIME[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-cache' });
