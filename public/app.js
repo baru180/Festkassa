@@ -331,9 +331,55 @@ async function boot() {
 }
 
 // ------------------------------------------------------------------ shell
+// Update the page in place: only elements whose HTML changed are touched. Much faster on
+// slow devices than replacing everything, and keeps scroll positions and focus.
+const TPL = document.createElement('template');
+function morph(parent, html) {
+  TPL.innerHTML = html;
+  patchChildren(parent, TPL.content);
+}
+function patchChildren(oldP, newP) {
+  const oldK = oldP.childNodes, newK = Array.prototype.slice.call(newP.childNodes);
+  for (let i = 0; i < newK.length; i++) {
+    const n = newK[i], o = oldK[i];
+    if (!o) { oldP.appendChild(n); continue; }
+    patchNode(o, n);
+  }
+  while (oldP.childNodes.length > newK.length) oldP.removeChild(oldP.lastChild);
+}
+function patchNode(o, n) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && (o.getAttribute('type') !== n.getAttribute('type')))) { o.parentNode.replaceChild(n, o); return; }
+  if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.outerHTML === n.outerHTML) return; // unchanged – also keeps what the user is typing
+  const tag = o.nodeName;
+  // form fields: take over the new value only if the HTML's value changed (otherwise keep what was typed)
+  if (tag === 'INPUT') {
+    const before = o.getAttribute('value'), after = n.getAttribute('value'), wasChecked = o.hasAttribute('checked');
+    syncAttrs(o, n);
+    if (o.type === 'checkbox' || o.type === 'radio') { if (wasChecked !== n.hasAttribute('checked')) o.checked = n.hasAttribute('checked'); }
+    else if (o.type !== 'file' && before !== after) o.value = after || '';
+    return;
+  }
+  if (tag === 'TEXTAREA') { const before = o.textContent; syncAttrs(o, n); if (before !== n.textContent) { o.textContent = n.textContent; o.value = n.textContent; } return; }
+  if (tag === 'SELECT') {
+    const selOf = (el) => { const x = el.querySelector('option[selected]'); return x ? x.value : null; };
+    const before = selOf(o), after = selOf(n);
+    syncAttrs(o, n);
+    if (o.innerHTML !== n.innerHTML) { const live = o.value; o.innerHTML = n.innerHTML; if (before === after && Array.prototype.some.call(o.options, (x) => x.value === live)) o.value = live; }
+    else if (before !== after) o.value = after === null ? (o.options[0] ? o.options[0].value : '') : after;
+    return;
+  }
+  syncAttrs(o, n);
+  patchChildren(o, n);
+}
+function syncAttrs(o, n) {
+  for (let i = o.attributes.length - 1; i >= 0; i--) { const a = o.attributes[i].name; if (!n.hasAttribute(a)) o.removeAttribute(a); }
+  for (let i = 0; i < n.attributes.length; i++) { const a = n.attributes[i]; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); }
+}
+let lastAutofocus = null;
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
-  if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
+  if (S.view === 'login' || !S.me) { morph($app, renderLogin()); return; }
   const label = { pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
   const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
   let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
@@ -342,14 +388,16 @@ function render() {
   else if (S.view === 'admin') body = renderAdmin();
   else if (S.view === 'kitchen') body = renderKitchen();
   else if (S.view === 'service') body = renderService();
-  $app.innerHTML = `<div class="app">
+  morph($app, `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
       <div class="who">${langBtn()}<button class="small" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout">${t('logout')}</button></div>
     </div>
     ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
-    <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`;
-  const f = document.querySelector('[autofocus]'); if (f) { f.focus(); if (f.select) f.select(); }
+    <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`);
+  const f = document.querySelector('[autofocus]');
+  if (f && f !== lastAutofocus) { f.focus(); if (f.select) f.select(); } // only when it newly appears
+  lastAutofocus = f;
 }
 
 // ------------------------------------------------------------------ POS

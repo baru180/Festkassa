@@ -9,7 +9,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); 
 body { -webkit-tap-highlight-color: transparent; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; border-radius: 10px; padding: .6em 1em; background: #ece3d6; font-weight: 600; touch-action: manipulation; }
-button:hover { filter: brightness(.97); }
+@media (hover: hover) { button:hover { filter: brightness(.97); } } /* touch screens: no hover repaint */
+button:active { filter: brightness(.9); }
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--brand); color: #fff; }
