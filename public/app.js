@@ -19,7 +19,9 @@ const I18N = {
     pinKeep: 'leer lassen = unverändert', type: 'Anschluss', host: 'IP-Adresse', port: 'Port', devPath: 'Gerätepfad', queue: 'Druckername (CUPS)',
     width: 'Papierbreite', codepage: 'Zeichensatz', cut: 'Papier abschneiden', drawer: 'Kassenlade öffnen', test: 'Testdruck', testSent: 'Testdruck gesendet',
     tNetwork: 'Netzwerk – LAN / WLAN (ESC/POS, Port 9100)', tDevice: 'USB – Gerätepfad (Linux/Raspberry Pi, Windows-Freigabe)',
-    tCups: 'USB/Netz – Systemdrucker roh (macOS/Linux CUPS)', tBrowser: 'Browser-Druck (jeder installierte Drucker am Kassagerät)',
+    tCups: 'USB/Netz – Systemdrucker roh (macOS/Linux CUPS)', tBrowser: 'Browser-Druck (jeder installierte Drucker am Kassagerät)', tHandheld: 'Handgerät – eingebauter Drucker (Festkassa-App, z. B. JP-Q2)',
+    handheldShort: 'Handgerät (App)', needApp: 'Dieser Drucker funktioniert nur in der Festkassa-App am Handgerät', appPrintFail: 'Gerätedrucker', handheldInfo: 'Druckt auf dem eingebauten Drucker des Handgeräts, auf dem gerade verkauft wird. In der Festkassa-App wird er automatisch als „Drucker dieser Kassa“ verwendet. Ein solcher Drucker reicht für alle Handgeräte.',
+    devices: 'Geräte', devTitle: 'Handgeräte mit eingebautem Drucker (Android)', devIntro: 'Kassa-Handgeräte wie der JP-Q2 brauchen die Festkassa-App: Sie druckt Beleg und Einzelbons direkt am Gerät und funktioniert auch auf alten Android-Versionen.', devStep1: 'Am Handgerät diesen QR-Code scannen (oder die Adresse im Browser öffnen) und die App herunterladen.', devStep2: 'Datei antippen → bei „Unbekannte Quellen“ einmalig erlauben → Installieren.', devStep3: 'App öffnen und diese Server-Adresse eingeben:', devStep4: 'Mit PIN anmelden – der eingebaute Drucker wird automatisch verwendet.', devPrinterOk: 'Drucker vom Typ „Handgerät“ ist angelegt', devPrinterMissing: 'Es gibt noch keinen Drucker vom Typ „Handgerät“.', devCreatePrinter: 'Jetzt anlegen', devMatrixHint: 'In der Druck-Matrix bestimmt die Spalte „Drucker dieser Kassa“, was am Handgerät gedruckt wird (z. B. Einzelbons für Speisen und Getränke).', devThisApp: 'Dieses Gerät verwendet die Festkassa-App', devAppVersion: 'App-Version', devPrinterFound: 'Drucker', devTestHere: 'Testdruck auf diesem Gerät', devUpdate: 'Update: neue App herunterladen und installieren. Meldet Android „App nicht installiert“, die alte App vorher deinstallieren und danach die Server-Adresse neu eingeben.', devDownload: 'App herunterladen',
     code: 'Code', symbol: 'Symbol', rate: 'Kurs (pro 1 Basiswährung)', decimals: 'Nachkommastellen', base: 'Basis',
     festivalName: 'Name des Festes', receiptHeader: 'Bon-Kopf', receiptFooter: 'Bon-Fußzeile', baseCurrency: 'Basiswährung (Preise)',
     ticketMode: 'Was wird gedruckt?', modeReceipt: 'Ein Kassenbon pro Verkauf', modeTickets: 'Einzelbons (ein Zettel pro Artikel, z. B. für Ausgabe)',
@@ -98,7 +100,9 @@ const I18N = {
     pinKeep: 'leave empty = unchanged', type: 'Connection', host: 'IP address', port: 'Port', devPath: 'Device path', queue: 'Printer name (CUPS)',
     width: 'Paper width', codepage: 'Code page', cut: 'Cut paper', drawer: 'Open cash drawer', test: 'Test print', testSent: 'Test print sent',
     tNetwork: 'Network – LAN / Wi-Fi (ESC/POS, port 9100)', tDevice: 'USB – device path (Linux/Raspberry Pi, Windows share)',
-    tCups: 'USB/Net – raw system printer (macOS/Linux CUPS)', tBrowser: 'Browser print (any printer installed on the register device)',
+    tCups: 'USB/Net – raw system printer (macOS/Linux CUPS)', tBrowser: 'Browser print (any printer installed on the register device)', tHandheld: 'Handheld – built-in printer (Festkassa app, e.g. JP-Q2)',
+    handheldShort: 'Handheld (app)', needApp: 'This printer only works in the Festkassa app on the handheld', appPrintFail: 'Device printer', handheldInfo: 'Prints on the built-in printer of the handheld that makes the sale. In the Festkassa app it is used automatically as “printer for this register”. One such printer covers all handhelds.',
+    devices: 'Devices', devTitle: 'Handhelds with built-in printer (Android)', devIntro: 'Handheld registers such as the JP-Q2 need the Festkassa app: it prints receipt and vouchers right on the device and also works on old Android versions.', devStep1: 'Scan this QR code on the handheld (or open the address in the browser) and download the app.', devStep2: 'Tap the file → allow “unknown sources” once → Install.', devStep3: 'Open the app and enter this server address:', devStep4: 'Log in with your PIN – the built-in printer is used automatically.', devPrinterOk: 'A printer of type “handheld” exists', devPrinterMissing: 'There is no printer of type “handheld” yet.', devCreatePrinter: 'Create now', devMatrixHint: 'In the print matrix, the column “printer for this register” decides what prints on the handheld (e.g. vouchers for food and drinks).', devThisApp: 'This device uses the Festkassa app', devAppVersion: 'App version', devPrinterFound: 'Printer', devTestHere: 'Test print on this device', devUpdate: 'Update: download and install the new app. If Android says “App not installed”, uninstall the old app first and enter the server address again afterwards.', devDownload: 'Download app',
     code: 'Code', symbol: 'Symbol', rate: 'Rate (per 1 base currency)', decimals: 'Decimals', base: 'Base',
     festivalName: 'Festival name', receiptHeader: 'Receipt header', receiptFooter: 'Receipt footer', baseCurrency: 'Base currency (prices)',
     ticketMode: 'What gets printed?', modeReceipt: 'One receipt per sale', modeTickets: 'Item vouchers (one slip per item, e.g. for food counter)',
@@ -179,7 +183,10 @@ const S = {
 };
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const stationPrinter = () => localStorage.getItem('stationPrinter') ?? '';
+const APP = window.FestkassaApp || null; // set by the Festkassa Android app (handheld with built-in printer)
+const handheldPrinter = () => S.printers.find((p) => p.type === 'handheld');
+// the printer of this device: chosen per device; in the app the built-in printer is the default
+const stationPrinter = () => localStorage.getItem('stationPrinter') || (APP && handheldPrinter() ? handheldPrinter().id : '');
 
 // ------------------------------------------------------------------ money
 const curBy = (code) => S.currencies.find((c) => c.code === code);
@@ -231,6 +238,7 @@ async function apiDownload(url, filename) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
+window.festkassaPrintResult = (ok, msg) => { if (!ok) toast(`${t('printFailed')} (${t('appPrintFail')}): ${msg}`, true); };
 function toast(msg, err) {
   const d = document.createElement('div'); d.textContent = msg; if (err) d.className = 'err';
   document.getElementById('toast').appendChild(d);
@@ -276,6 +284,10 @@ function browserPrint(docs, width = 48) {
 function handlePrint(print) {
   if (!print) return;
   if (print.browserDocs && print.browserDocs.length) browserPrint(print.browserDocs, print.width);
+  if (print.deviceData && print.deviceData.length) {
+    if (APP) for (const b64 of print.deviceData) APP.print(b64);
+    else toast(t('needApp'), true);
+  }
   for (const e of print.errors || []) toast(`${t('printFailed')}: ${e}`, true);
 }
 
@@ -729,17 +741,18 @@ const SCHEMAS = {
     key: 'id',
     fields: (it) => {
       const f = [{ k: 'name', l: t('name'), type: 'text' },
-        { k: 'type', l: t('type'), type: 'select', rerender: true, full: true, opts: [['network', t('tNetwork')], ['device', t('tDevice')], ['cups', t('tCups')], ['browser', t('tBrowser')]] }];
+        { k: 'type', l: t('type'), type: 'select', rerender: true, full: true, opts: [['network', t('tNetwork')], ['device', t('tDevice')], ['cups', t('tCups')], ['browser', t('tBrowser')], ['handheld', t('tHandheld')]] }];
+      if (it.type === 'handheld') f.push({ k: '_info', l: '', type: 'info', full: true, text: t('handheldInfo') });
       if (it.type === 'network') f.push({ k: 'host', l: t('host'), type: 'text', ph: '192.168.1.87' }, { k: 'port', l: t('port'), type: 'number' });
       if (it.type === 'device') f.push({ k: 'path', l: t('devPath'), type: 'text', full: true, ph: '/dev/usb/lp0   ·   \\\\localhost\\POS80' });
       if (it.type === 'cups') f.push({ k: 'queue', l: t('queue'), type: 'text', ph: 'EPSON_TM_T20' });
-      if (it.type !== 'browser') f.push({ k: 'via', l: t('via'), type: 'select', full: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
+      if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'via', l: t('via'), type: 'select', full: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
       f.push({ k: 'width', l: t('width'), type: 'select', opts: [['48', '80 mm (48)'], ['42', '80 mm (42)'], ['32', '58 mm (32)']] });
-      if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'CP858 (€, Umlaute) – Epson'], ['cp850', 'CP850 (Umlaute)'], ['cp437', 'CP437 (Umlaute)'], ['ascii', 'ASCII (ae, oe, ue)']] },
-        { k: 'cut', l: t('cut'), type: 'check' }, { k: 'drawer', l: t('drawer'), type: 'check' });
+      if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'CP858 (€, Umlaute) – Epson'], ['cp850', 'CP850 (Umlaute)'], ['cp437', 'CP437 (Umlaute)'], ['ascii', 'ASCII (ae, oe, ue)']] });
+      if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'cut', l: t('cut'), type: 'check' }, { k: 'drawer', l: t('drawer'), type: 'check' });
       return f;
     },
-    cols: [[t('name'), (p) => esc(p.name)], [t('type'), (p) => esc({ network: `LAN/WLAN ${p.host}:${p.port}`, device: `USB ${p.path}`, cups: `CUPS ${p.queue}`, browser: 'Browser' }[p.type]) + (p.via === 'bridge' ? ` <span class="pill admin">${t('viaBridgeShort')}</span>` : '')],
+    cols: [[t('name'), (p) => esc(p.name)], [t('type'), (p) => esc({ network: `LAN/WLAN ${p.host}:${p.port}`, device: `USB ${p.path}`, cups: `CUPS ${p.queue}`, browser: 'Browser', handheld: t('handheldShort') }[p.type]) + (p.via === 'bridge' ? ` <span class="pill admin">${t('viaBridgeShort')}</span>` : '')],
       [t('width'), (p) => (p.width >= 42 ? '80 mm' : '58 mm')]],
     extraActions: (p) => `<button class="small" data-act="testPrinter" data-id="${p.id}">${t('test')}</button>`,
     sort: (a, b) => a.name.localeCompare(b.name),
@@ -761,7 +774,7 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'currencies', 'settings', 'guestqr', 'data'];
+  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'devices', 'currencies', 'settings', 'guestqr', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
@@ -769,6 +782,7 @@ function renderAdmin() {
   else if (tab === 'guestqr') body = renderGuestQr();
   else if (tab === 'printmatrix') body = renderPrintMatrix();
   else if (tab === 'access') body = renderAccess();
+  else if (tab === 'devices') body = renderDevices();
   else if (tab === 'events') body = renderEvents();
   else {
     const sc = SCHEMAS[tab];
@@ -837,6 +851,7 @@ function renderEdit(m) {
   const input = (f) => {
     const v = it[f.k];
     const common = `data-field="${f.k}" ${f.ro ? 'disabled' : ''} placeholder="${esc(f.ph || '')}"`;
+    if (f.type === 'info') return `<div class="hint" style="margin:0">${esc(f.text)}</div>`;
     if (f.type === 'select') return `<select ${common} ${f.rerender ? 'data-rerender="1"' : ''}>${f.opts.map(([ov, ol]) => `<option value="${esc(ov)}" ${String(v) === String(ov) ? 'selected' : ''}>${esc(ol)}</option>`).join('')}</select>`;
     if (f.type === 'check') return `<label style="margin-top:.5em"><input type="checkbox" ${common} ${v ? 'checked' : ''}>${f.l}</label>`;
     if (f.type === 'money') return `<input ${common} inputmode="decimal" value="${esc(centsToInput(v || 0))}">`;
@@ -1137,6 +1152,22 @@ async function saveViews(id, views) {
   } catch (e) { fail(e); }
 }
 
+function renderDevices() {
+  const s = S.settings, base = (s.publicUrl || location.origin).replace(/\/+$/, '');
+  const apk = `${base}/app/festkassa.apk`, hp = handheldPrinter();
+  let info = null; try { info = APP && APP.info ? JSON.parse(APP.info()) : null; } catch (e) {}
+  return `<div class="card"><h2>📱 ${t('devTitle')}</h2>
+    <p class="muted">${t('devIntro')}</p>
+    ${APP ? `<div class="hint" style="background:#dcfce7">✅ ${t('devThisApp')}${info ? ` · ${t('devAppVersion')} ${esc(info.version)} · ${t('devPrinterFound')}: ${esc(info.printer || '—')}` : ''}
+      ${hp ? ` <button class="small primary" data-act="testPrinter" data-id="${hp.id}">🖨️ ${t('devTestHere')}</button>` : ''}</div>` : ''}
+    <div class="devgrid"><div class="devqr">${qrSvg(apk)}<a class="small" href="${esc(apk)}">⬇ ${t('devDownload')}</a></div>
+      <ol class="devsteps"><li>${t('devStep1')}<br><code>${esc(apk)}</code></li><li>${t('devStep2')}</li>
+        <li>${t('devStep3')}<br><code>${esc(base)}</code></li><li>${t('devStep4')}</li></ol></div>
+    <p>${hp ? `✅ ${t('devPrinterOk')}: <b>${esc(hp.name)}</b>` : `⚠️ ${t('devPrinterMissing')} <button class="small primary" data-act="devCreatePrinter">${t('devCreatePrinter')}</button>`}</p>
+    <p class="muted">🖨️ ${t('devMatrixHint')} <a href="#" data-act="adminTab" data-v="printmatrix">${t('printmatrix')}</a></p>
+    <p class="muted small">🔄 ${t('devUpdate')}</p>
+  </div>`;
+}
 function renderPrintMatrix() {
   const d = pmDraft();
   const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
@@ -1523,6 +1554,9 @@ const ACT = {
   catToggle: (d) => toggleCategory(d.id, d.f),
   viewToggle: (d) => { const u = S.users.find((x) => x.id === d.id); if (!u) return; saveViews(u.id, u.views.includes(d.v) ? u.views.filter((v) => v !== d.v) : [...u.views, d.v]); },
   viewReset: (d) => saveViews(d.id, null),
+  devCreatePrinter: async () => {
+    try { await api('POST', 'printers', { name: 'Handgerät', type: 'handheld', width: 32, codepage: 'cp858', cut: false }); await boot(); toast('✓'); } catch (e) { fail(e); }
+  },
   svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
   newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
@@ -1613,7 +1647,7 @@ document.addEventListener('change', async (e) => {
   else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
   else if (b === 'qrTo') { S.qr.to = el.value; render(); }
   else if (b === 'qrGeneral') { S.qr.general = el.checked; render(); }
-  else if (el.dataset.rerender && S.modal?.kind === 'edit') { readEditForm(); render(); }
+  else if (el.dataset.rerender && S.modal?.kind === 'edit') { const before = S.modal.item.type; readEditForm(); const it = S.modal.item; if (S.modal.coll === 'printers' && it.type === 'handheld' && before !== 'handheld') { it.width = 32; it.cut = false; it.drawer = false; if (!it.name) it.name = 'Handgerät'; } render(); }
   else if (el.id === 'restoreFile' && el.files[0]) {
     try { const data = JSON.parse(await el.files[0].text()); await api('POST', 'restore', data); toast(t('restored')); S.token = ''; localStorage.removeItem('token'); showLogin(); } catch (err) { fail(err); }
   }

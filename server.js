@@ -401,11 +401,13 @@ function sendRaw(printer, buf) {
   return job;
 }
 
-// Prints docs on a printer. Browser printers are returned to the client to print locally.
+// Prints docs on a printer. Browser printers are returned to the client to print locally,
+// handheld printers (built into the device running the Festkassa app) get the ESC/POS bytes back.
 async function printDocs(printerId, docs, opts = {}) {
   const printer = db.printers.find((p) => p.id === printerId);
   if (!printer || !docs.length) return { browserDocs: [], errors: [] };
   if (printer.type === 'browser') return { browserDocs: docs, width: printer.width || 48, errors: [] };
+  if (printer.type === 'handheld') return { browserDocs: [], deviceData: docs.map((d) => toEscPos(d, printer).toString('base64')), errors: [] };
   let buf = Buffer.concat(docs.map((d) => toEscPos(d, printer)));
   if (opts.drawer && printer.drawer) buf = Buffer.concat([Buffer.from([0x1b, 0x70, 0x00, 0x19, 0xfa]), buf]);
   if (printer.via === 'bridge') { enqueueBridge(printer, buf); return { browserDocs: [], errors: [] }; }
@@ -434,8 +436,8 @@ function flushBridge() {
   for (const other of bridge.waiters.splice(0)) { clearTimeout(other.timer); other.res.end('{"jobs":[]}'); } // only one bridge gets each job
 }
 function mergeResults(results) {
-  const out = { browserDocs: [], errors: [], width: 48 };
-  for (const r of results) { out.browserDocs.push(...r.browserDocs); out.errors.push(...r.errors); if (r.width) out.width = r.width; }
+  const out = { browserDocs: [], deviceData: [], errors: [], width: 48 };
+  for (const r of results) { out.browserDocs.push(...r.browserDocs); out.deviceData.push(...(r.deviceData || [])); out.errors.push(...r.errors); if (r.width) out.width = r.width; }
   return out;
 }
 
@@ -469,7 +471,7 @@ async function printTableOrder(sale) { // service slip at the guest-order printe
   const results = await Promise.all([...jobs].map(([pid, docs]) => printDocs(pid, docs)));
   const r = mergeResults(results);
   for (const e of r.errors) { console.error('Print:', e); broadcast('printerror', { message: e }); }
-  if (r.browserDocs.length) broadcast('printerror', { message: 'Gästebestellungen brauchen einen Netzwerk-, USB- oder Brücken-Drucker (kein Browser-Druck) / guest orders need a network, USB or bridge printer' });
+  if (r.browserDocs.length || r.deviceData.length) broadcast('printerror', { message: 'Gästebestellungen brauchen einen Netzwerk-, USB- oder Brücken-Drucker (kein Browser-Druck) / guest orders need a network, USB or bridge printer' });
   return r;
 }
 const validTable = (v) => { // tables are numbered 1 … guestTables (0 = any number)
@@ -883,8 +885,8 @@ const COLLECTIONS = {
   categories: (b) => ({ name: req1(str(b.name)), color: str(b.color, 20) || '#475569', sort: int(b.sort ?? 0), printerId: str(b.printerId), kitchen: b.kitchen !== false, guest: b.guest !== false, icon: str(b.icon, 16),
     image: IMG_NAME.test(b.image || '') ? b.image : '', imageFit: b.imageFit === 'contain' ? 'contain' : 'cover' }),
   printers: (b) => {
-    const type = ['network', 'device', 'cups', 'browser'].includes(b.type) ? b.type : 'network';
-    return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
+    const type = ['network', 'device', 'cups', 'browser', 'handheld'].includes(b.type) ? b.type : 'network';
+    return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' && type !== 'handheld' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
       width: [32, 42, 48].includes(Number(b.width)) ? Number(b.width) : 48, codepage: CODEPAGES[b.codepage] !== undefined ? b.codepage : 'cp858',
       cut: b.cut !== false, drawer: !!b.drawer };
   },
@@ -1457,6 +1459,43 @@ backupDaily();
 cleanImages();
 setInterval(() => { backupDaily(); cleanImages(); }, 30 * 60 * 1000);
 
+// ---------------------------------------------------------------- Android app download (handheld POS devices)
+// The APK is built by GitHub (see android/) and published as a release. The server fetches it once an hour
+// and serves it itself – old Android devices can't always open github.com (certificates).
+const APK_URL = process.env.APP_APK_URL || 'https://github.com/baru180/Festkassa/releases/latest/download/festkassa.apk';
+const APK_FILE = path.join(DATA_DIR, 'app', 'festkassa.apk');
+let apkFetching = null;
+function fetchFollow(u, n = 0) {
+  return new Promise((resolve, reject) => {
+    if (n > 5) return reject(new Error('Too many redirects'));
+    require('https').get(u, { headers: { 'User-Agent': 'Festkassa' }, timeout: 30000 }, (r) => {
+      if ([301, 302, 303, 307, 308].includes(r.statusCode) && r.headers.location) { r.resume(); return resolve(fetchFollow(new URL(r.headers.location, u).href, n + 1)); }
+      if (r.statusCode !== 200) { r.resume(); return reject(new Error(`HTTP ${r.statusCode}`)); }
+      const chunks = []; let size = 0;
+      r.on('data', (c) => { size += c.length; if (size > 50e6) { r.destroy(); reject(new Error('Too large')); } else chunks.push(c); });
+      r.on('end', () => resolve(Buffer.concat(chunks))); r.on('error', reject);
+    }).on('error', reject).on('timeout', function () { this.destroy(new Error('Timeout')); });
+  });
+}
+async function refreshApk() {
+  if (!apkFetching) apkFetching = (async () => {
+    const buf = await fetchFollow(APK_URL);
+    if (buf.slice(0, 2).toString() !== 'PK') throw new Error('Not an APK');
+    fs.mkdirSync(path.dirname(APK_FILE), { recursive: true });
+    fs.writeFileSync(APK_FILE + '.tmp', buf); fs.renameSync(APK_FILE + '.tmp', APK_FILE);
+  })().finally(() => { apkFetching = null; });
+  return apkFetching;
+}
+async function serveApk(res) {
+  let st = fs.existsSync(APK_FILE) ? fs.statSync(APK_FILE) : null;
+  if (!st || Date.now() - st.mtimeMs > 3600e3) {
+    try { await refreshApk(); st = fs.statSync(APK_FILE); }
+    catch (e) { if (!st) return send(res, 503, `Die App ist noch nicht verfügbar (${e.message}). / The app is not available yet.`, 'text/plain; charset=utf-8'); }
+  }
+  res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': st.size, 'Content-Disposition': 'attachment; filename="festkassa.apk"', 'Cache-Control': 'no-store' });
+  fs.createReadStream(APK_FILE).pipe(res);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
@@ -1467,6 +1506,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': IMG_TYPES[name.split('.').pop()], 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(file).pipe(res);
     }
+    if (url.pathname === '/app/festkassa.apk') return serveApk(res);
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(req, res, url.pathname);
   } catch (e) {

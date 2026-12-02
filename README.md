@@ -143,6 +143,19 @@ Everything is stored in `data/db.json` next to `server.js`. A backup is written 
 
 Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
 
+## 10. Handhelds with a built-in printer (Android, e.g. JP-Q2)
+
+Waiters can walk around with handheld registers, take the order, collect the money and hand out the **receipt and vouchers** printed right on the device. The guest collects the food with the vouchers.
+
+1. **Verwaltung → Geräte → Jetzt anlegen** creates a printer of type *Handgerät*. One is enough for all devices.
+2. **Druck-Matrix:** in the column *Drucker dieser Kassa*, choose *Einzelbons* (or *Bon + Einzelbons*) for the categories, and tick *Kundenbeleg* if guests should get a receipt.
+3. On each handheld: scan the QR code under *Verwaltung → Geräte*, download the **Festkassa app** and install it. Android asks once to allow installing from this source.
+4. Open the app and enter the server address. Log in with your PIN. The built-in printer is used automatically, and the user's name is printed on the receipt.
+
+The app also works on old Android versions such as Android 6. It checks your server's Let's Encrypt certificate itself, so there's no security warning. The app is built by GitHub (`android/`, workflow *Android app*) and published as a release, and the server passes it on under `/app/festkassa.apk`.
+
+Optional: so that updates install over the old app, store a signing key as GitHub secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS`. Without them, each build gets a new key, and you need to uninstall the old app before installing an update.
+
 ## Tips for the festival day
 
 - Use a small Wi-Fi router just for the cash desks and printers, so the festival Wi-Fi doesn't get in the way.
