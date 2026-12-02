@@ -51,6 +51,7 @@ const I18N = {
     guestOffWarn: 'Gäste-Bestellung ist in den Einstellungen ausgeschaltet – Gäste sehen nur die Speisekarte.', openGuestPage: 'Gästeseite öffnen', menuCard: 'Speisekarte',
     timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
     access: 'Menü-Rechte', acIntro: 'Lege fest, welche Benutzer welche Menüpunkte sehen. Ohne Anpassung gilt der Standard der Rolle. Der Server prüft die Rechte mit – ein ausgeblendeter Bereich ist also auch über einen Link nicht erreichbar.', acStd: 'Standard', acCustom: 'Angepasst', acReset: 'Standard', acResetTitle: 'Auf den Standard der Rolle zurücksetzen', acAdminAll: 'Admins sehen immer alles', acUser: 'Benutzer', acNone: 'Für deinen Benutzer ist noch kein Menüpunkt freigeschaltet. Bitte eine/n Admin fragen (Verwaltung → Menü-Rechte).', acServiceHint: 'Service zeigt offene Tisch-Bestellungen – sinnvoll, wenn bei der Gäste-Bestellung „Tischservice“ eingestellt ist.', acRoleChange: 'Wenn du die Rolle eines Benutzers änderst, gilt wieder der Standard der neuen Rolle.', acSaved: 'Gespeichert – gilt sofort, auch auf bereits angemeldeten Geräten.',
+    netTimeout: 'Der Server antwortet nicht – Internet/WLAN prüfen', netError: 'Keine Verbindung zum Server', jsError: 'Fehler',
     printmatrix: 'Druck-Matrix', pmIntro: 'Lege fest, welche Kategorie auf welchem Drucker was druckt. „Bon“ = ein Zettel pro Bestellung mit allen Artikeln dieser Kategorien (z. B. für Küche oder Schank). „Einzelbons“ = ein Zettel pro Artikel (z. B. zum Abholen an der Ausgabe).',
     pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
@@ -129,6 +130,7 @@ const I18N = {
     guestOffWarn: 'Guest ordering is switched off in the settings – guests only see the menu.', openGuestPage: 'Open guest page', menuCard: 'Menu',
     timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
     access: 'Menu access', acIntro: 'Choose which users see which menu items. Without changes, the standard of the role applies. The server checks these rights too – a hidden area can’t be reached via a link either.', acStd: 'Standard', acCustom: 'Custom', acReset: 'Standard', acResetTitle: 'Reset to the standard of the role', acAdminAll: 'Admins always see everything', acUser: 'User', acNone: 'No menu item is enabled for your user yet. Please ask an admin (Admin → Menu access).', acServiceHint: 'Service shows open table orders – useful when guest ordering is set to “table service”.', acRoleChange: 'If you change a user’s role, the standard of the new role applies again.', acSaved: 'Saved – applies immediately, also on devices already logged in.',
+    netTimeout: 'The server is not responding – check internet/Wi-Fi', netError: 'No connection to the server', jsError: 'Error',
     printmatrix: 'Print matrix', pmIntro: 'Choose which category prints what on which printer. “Slip” = one slip per order listing all items of these categories (e.g. for kitchen or bar). “Vouchers” = one slip per item (e.g. to collect at the counter).',
     pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
@@ -202,10 +204,18 @@ const centsToInput = (c) => (c / 10 ** baseDec()).toFixed(baseDec()).replace('.'
 
 // ------------------------------------------------------------------ api
 async function api(method, url, body) {
-  const r = await fetch('/api/' + url, {
-    method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  // never wait forever (old devices, flaky mobile data): give up after 25 s with a clear message
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 25000) : null;
+  let r;
+  try {
+    r = await fetch('/api/' + url, {
+      method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + S.token },
+      body: body !== undefined ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined,
+    });
+  } catch (e) {
+    throw new Error(e && e.name === 'AbortError' ? t('netTimeout') : `${t('netError')} (${e && e.message || e})`);
+  } finally { if (timer) clearTimeout(timer); }
   if (r.status === 401 && url !== 'login') { S.me = null; S.token = ''; localStorage.removeItem('token'); toast(t('sessionExpired'), true); showLogin(); throw new Error('401'); }
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.blob();
@@ -299,7 +309,7 @@ async function doLogin() {
     const d = await api('POST', 'login', { userId: S.login.sel, pin: S.login.pin });
     S.token = d.token; localStorage.setItem('token', d.token);
     await boot();
-  } catch (e) { S.login.pin = ''; render(); toast(t('wrongPin'), true); }
+  } catch (e) { S.login.pin = ''; render(); toast(/PIN|401|403/i.test(e.message) ? t('wrongPin') : e.message, true); }
 }
 
 // ------------------------------------------------------------------ menu access
@@ -321,9 +331,55 @@ async function boot() {
 }
 
 // ------------------------------------------------------------------ shell
+// Update the page in place: only elements whose HTML changed are touched. Much faster on
+// slow devices than replacing everything, and keeps scroll positions and focus.
+const TPL = document.createElement('template');
+function morph(parent, html) {
+  TPL.innerHTML = html;
+  patchChildren(parent, TPL.content);
+}
+function patchChildren(oldP, newP) {
+  const oldK = oldP.childNodes, newK = Array.prototype.slice.call(newP.childNodes);
+  for (let i = 0; i < newK.length; i++) {
+    const n = newK[i], o = oldK[i];
+    if (!o) { oldP.appendChild(n); continue; }
+    patchNode(o, n);
+  }
+  while (oldP.childNodes.length > newK.length) oldP.removeChild(oldP.lastChild);
+}
+function patchNode(o, n) {
+  if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName || (o.nodeType === 1 && (o.getAttribute('type') !== n.getAttribute('type')))) { o.parentNode.replaceChild(n, o); return; }
+  if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
+  if (o.outerHTML === n.outerHTML) return; // unchanged – also keeps what the user is typing
+  const tag = o.nodeName;
+  // form fields: take over the new value only if the HTML's value changed (otherwise keep what was typed)
+  if (tag === 'INPUT') {
+    const before = o.getAttribute('value'), after = n.getAttribute('value'), wasChecked = o.hasAttribute('checked');
+    syncAttrs(o, n);
+    if (o.type === 'checkbox' || o.type === 'radio') { if (wasChecked !== n.hasAttribute('checked')) o.checked = n.hasAttribute('checked'); }
+    else if (o.type !== 'file' && before !== after) o.value = after || '';
+    return;
+  }
+  if (tag === 'TEXTAREA') { const before = o.textContent; syncAttrs(o, n); if (before !== n.textContent) { o.textContent = n.textContent; o.value = n.textContent; } return; }
+  if (tag === 'SELECT') {
+    const selOf = (el) => { const x = el.querySelector('option[selected]'); return x ? x.value : null; };
+    const before = selOf(o), after = selOf(n);
+    syncAttrs(o, n);
+    if (o.innerHTML !== n.innerHTML) { const live = o.value; o.innerHTML = n.innerHTML; if (before === after && Array.prototype.some.call(o.options, (x) => x.value === live)) o.value = live; }
+    else if (before !== after) o.value = after === null ? (o.options[0] ? o.options[0].value : '') : after;
+    return;
+  }
+  syncAttrs(o, n);
+  patchChildren(o, n);
+}
+function syncAttrs(o, n) {
+  for (let i = o.attributes.length - 1; i >= 0; i--) { const a = o.attributes[i].name; if (!n.hasAttribute(a)) o.removeAttribute(a); }
+  for (let i = 0; i < n.attributes.length; i++) { const a = n.attributes[i]; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); }
+}
+let lastAutofocus = null;
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
-  if (S.view === 'login' || !S.me) { $app.innerHTML = renderLogin(); return; }
+  if (S.view === 'login' || !S.me) { morph($app, renderLogin()); return; }
   const label = { pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
   const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
   let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
@@ -332,14 +388,16 @@ function render() {
   else if (S.view === 'admin') body = renderAdmin();
   else if (S.view === 'kitchen') body = renderKitchen();
   else if (S.view === 'service') body = renderService();
-  $app.innerHTML = `<div class="app">
+  morph($app, `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
       <div class="who">${langBtn()}<button class="small" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout">${t('logout')}</button></div>
     </div>
     ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
-    <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`;
-  const f = document.querySelector('[autofocus]'); if (f) { f.focus(); if (f.select) f.select(); }
+    <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`);
+  const f = document.querySelector('[autofocus]');
+  if (f && f !== lastAutofocus) { f.focus(); if (f.select) f.select(); } // only when it newly appears
+  lastAutofocus = f;
 }
 
 // ------------------------------------------------------------------ POS
@@ -1576,3 +1634,15 @@ document.addEventListener('keydown', (e) => {
 
 // start
 if (S.token) boot(); else showLogin();
+
+// ------------------------------------------------------------------ show unexpected errors (helps on old devices)
+(function () {
+  let last = 0;
+  const report = (msg, where) => {
+    const now = Date.now(); if (now - last < 3000) return; last = now;
+    try { toast(`⚠️ ${t('jsError')}: ${msg}${where ? ` (${where})` : ''}`, true); } catch (e) { alert(msg); }
+    try { fetch('/api/client-error', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ msg: String(msg).slice(0, 300), where: String(where || '').slice(0, 120), ua: navigator.userAgent, view: S.view }) }); } catch (e) {}
+  };
+  window.addEventListener('error', (e) => report(e.message, e.filename ? `${String(e.filename).split('/').pop()}:${e.lineno}` : ''));
+  window.addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r && r.message === '401') return; report(r && r.message ? r.message : String(r)); });
+})();
