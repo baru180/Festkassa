@@ -331,6 +331,23 @@ function orderSlipDoc(sale, items, printerName) {
   d.push({ t: 'cut' });
   return d;
 }
+// category voucher: one slip per category with all its items – the guest fetches them at that counter
+function categoryVoucherDoc(sale, catName, items) {
+  const d = [
+    { t: 'text', s: db.settings.festivalName || '', align: 'center' },
+    { t: 'line' },
+    { t: 'text', s: catName, align: 'center', bold: true, big: true },
+    { t: 'lr', l: `Nr. ${sale.no}`, r: localTime(sale.ts), bold: true },
+  ];
+  if (sale.table || sale.guestName) d.push({ t: 'text', s: [sale.table && `Tisch ${sale.table}`, sale.guestName].filter(Boolean).join(' · '), bold: true });
+  if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
+  d.push({ t: 'line' });
+  for (const it of items) d.push({ t: 'text', s: `${it.qty} x ${it.name}`, bold: true, big: true });
+  d.push({ t: 'line' });
+  d.push({ t: 'text', s: 'Bitte an der Ausgabe abgeben', align: 'center' });
+  d.push({ t: 'cut' });
+  return d;
+}
 function ticketDocs(sale, items) {
   const docs = [];
   for (const it of items) {
@@ -441,9 +458,10 @@ function mergeResults(results) {
   return out;
 }
 
-// Print matrix: settings.printMatrix[categoryId][printerId | 'station'] = 'receipt' | 'voucher' | 'both'
+// Print matrix: settings.printMatrix[categoryId][printerId | 'station'] = 'receipt' | 'voucher' | 'both' | 'category'
 //   'station' = the printer of the register device that made the sale
 //   receipt → one order slip per printer listing the items · voucher → one slip per item unit
+//   category → one voucher per category with all its items (guest fetches them at that counter)
 // settings.customerReceipt → full customer receipt (with prices, given, change) at the register printer.
 // service slip for table orders: the waiter takes it to the table and collects the amount
 function serviceSlipDoc(sale) {
@@ -491,10 +509,11 @@ function matrixJobs(sale, station) {
       if (!mode) continue;
       const pid = col === 'station' ? station : col;
       if (!pid || !db.printers.some((p) => p.id === pid)) continue;
-      if (!per.has(pid)) per.set(pid, { slip: new Set(), vouchers: new Set() });
+      if (!per.has(pid)) per.set(pid, { slip: new Set(), vouchers: new Set(), cats: new Map() });
       const e = per.get(pid);
       if (mode === 'receipt' || mode === 'both') e.slip.add(idx);
       if (mode === 'voucher' || mode === 'both') e.vouchers.add(idx);
+      if (mode === 'category') { if (!e.cats.has(it.categoryId)) e.cats.set(it.categoryId, []); e.cats.get(it.categoryId).push(idx); }
     }
   });
   const out = new Map();
@@ -502,6 +521,11 @@ function matrixJobs(sale, station) {
     const name = db.printers.find((p) => p.id === pid)?.name || '';
     const docs = [];
     if (e.slip.size) docs.push(orderSlipDoc(sale, [...e.slip].map((i) => sale.items[i]), name));
+    const catOrder = (id) => { const i = db.categories.findIndex((c) => c.id === id); return i < 0 ? 1e9 : i; };
+    for (const [cid, idxs] of [...e.cats].sort((a, b) => catOrder(a[0]) - catOrder(b[0]))) {
+      const items = idxs.map((i) => sale.items[i]);
+      docs.push(categoryVoucherDoc(sale, db.categories.find((c) => c.id === cid)?.name || items[0].category || '', items));
+    }
     docs.push(...ticketDocs(sale, [...e.vouchers].map((i) => sale.items[i])));
     out.set(pid, docs);
   }
@@ -1193,7 +1217,7 @@ async function api(req, res, url) {
       const cols = new Set(['station', ...db.printers.map((p) => p.id)]);
       for (const c of db.categories) {
         const row = (b.printMatrix || {})[c.id] || {};
-        for (const [col, mode] of Object.entries(row)) if (cols.has(col) && ['receipt', 'voucher', 'both'].includes(mode)) (m[c.id] = m[c.id] || {})[col] = mode;
+        for (const [col, mode] of Object.entries(row)) if (cols.has(col) && ['receipt', 'voucher', 'both', 'category'].includes(mode)) (m[c.id] = m[c.id] || {})[col] = mode;
       }
       s.printMatrix = m;
     }

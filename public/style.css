@@ -243,6 +243,7 @@ table.pm tr.pmall td { background: #faf6f0; }
 .pmsel.m-receipt { background: #fff4e6; }
 .pmsel.m-voucher { background: #e8f5ec; }
 .pmsel.m-both { background: #fde7d6; }
+.pmsel.m-category { background: #e6efff; }
 .pmsum { display: grid; gap: .35em; background: #faf6f0; border-radius: 10px; padding: .7em .9em; }
 
 /* stock */
