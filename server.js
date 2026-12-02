@@ -939,6 +939,14 @@ async function api(req, res, url) {
   if (method === 'GET' && parts[0] === 'login-users') {
     return send(res, 200, { users: db.users.filter((u) => u.active !== false).map((u) => ({ id: u.id, name: u.name })), festivalName: db.settings.festivalName, language: db.settings.language });
   }
+  if (method === 'POST' && parts[0] === 'client-error') { // browser errors from devices → server log (helps debugging old tablets)
+    const b = await readBody(req).catch(() => ({}));
+    const now = Date.now(); if (now - (api.lastClientErr || 0) > 1000) {
+      api.lastClientErr = now;
+      console.log(`[client-error] ${clientIp(req)} ${str(b.view, 20)} | ${str(b.msg, 300)} | ${str(b.where, 120)} | ${str(b.ua, 200)}`);
+    }
+    return send(res, 200, { ok: true });
+  }
   if (method === 'POST' && parts[0] === 'login') {
     const b = await readBody(req);
     const u = db.users.find((x) => x.id === b.userId && x.active !== false);
