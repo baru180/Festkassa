@@ -54,8 +54,8 @@ const I18N = {
     timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
     access: 'Menü-Rechte', acIntro: 'Lege fest, welche Benutzer welche Menüpunkte sehen. Ohne Anpassung gilt der Standard der Rolle. Der Server prüft die Rechte mit – ein ausgeblendeter Bereich ist also auch über einen Link nicht erreichbar.', acStd: 'Standard', acCustom: 'Angepasst', acReset: 'Standard', acResetTitle: 'Auf den Standard der Rolle zurücksetzen', acAdminAll: 'Admins sehen immer alles', acUser: 'Benutzer', acNone: 'Für deinen Benutzer ist noch kein Menüpunkt freigeschaltet. Bitte eine/n Admin fragen (Verwaltung → Menü-Rechte).', acServiceHint: 'Service zeigt offene Tisch-Bestellungen – sinnvoll, wenn bei der Gäste-Bestellung „Tischservice“ eingestellt ist.', acRoleChange: 'Wenn du die Rolle eines Benutzers änderst, gilt wieder der Standard der neuen Rolle.', acSaved: 'Gespeichert – gilt sofort, auch auf bereits angemeldeten Geräten.',
     netTimeout: 'Der Server antwortet nicht – Internet/WLAN prüfen', netError: 'Keine Verbindung zum Server', jsError: 'Fehler',
-    printmatrix: 'Druck-Matrix', pmIntro: 'Lege fest, welche Kategorie auf welchem Drucker was druckt. „Bon“ = ein Zettel pro Bestellung mit allen Artikeln dieser Kategorien (z. B. für Küche oder Schank). „Einzelbons“ = ein Zettel pro Artikel (z. B. zum Abholen an der Ausgabe).',
-    pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
+    printmatrix: 'Druck-Matrix', pmIntro: 'Der Kassenbon für den Gast (alle Produkte, Summe, Gegeben/Retour) bleibt wie er ist. Zusätzlich legst du pro Drucker und Kategorie fest, welche Abholbons gedruckt werden: „Sammelbon je Kategorie“ = ein Bon pro Kategorie mit allen Produkten daraus – der Gast holt damit z. B. Getränke an der Schank und Speisen an der Küche ab. „Einzelbons“ = ein Bon pro Stück. „Bon (gesamt)“ = ein Zettel mit allen Artikeln dieser Kategorien (z. B. als Küchenzettel).',
+    pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon (gesamt)', pmCategory: 'Sammelbon je Kategorie', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
     stock: 'Lagerstand', stockPh: 'leer = unbegrenzt', unlimited: 'unbegrenzt', soldOut: 'ausverkauft', left: 'noch', lowStockSetting: 'Warnung an den Kassen, wenn Lagerstand unter',
     lowWarn: 'Nur noch', soldOutWarn: 'ist ausverkauft', notEnough: 'Nicht mehr verfügbar', exportJson: 'Export (Sicherung)', exportCsv2: 'Export (Excel/CSV)', importBtn: 'Import',
@@ -135,8 +135,8 @@ const I18N = {
     timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
     access: 'Menu access', acIntro: 'Choose which users see which menu items. Without changes, the standard of the role applies. The server checks these rights too – a hidden area can’t be reached via a link either.', acStd: 'Standard', acCustom: 'Custom', acReset: 'Standard', acResetTitle: 'Reset to the standard of the role', acAdminAll: 'Admins always see everything', acUser: 'User', acNone: 'No menu item is enabled for your user yet. Please ask an admin (Admin → Menu access).', acServiceHint: 'Service shows open table orders – useful when guest ordering is set to “table service”.', acRoleChange: 'If you change a user’s role, the standard of the new role applies again.', acSaved: 'Saved – applies immediately, also on devices already logged in.',
     netTimeout: 'The server is not responding – check internet/Wi-Fi', netError: 'No connection to the server', jsError: 'Error',
-    printmatrix: 'Print matrix', pmIntro: 'Choose which category prints what on which printer. “Slip” = one slip per order listing all items of these categories (e.g. for kitchen or bar). “Vouchers” = one slip per item (e.g. to collect at the counter).',
-    pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
+    printmatrix: 'Print matrix', pmIntro: 'The customer receipt (all products, total, given/change) stays as it is. In addition, choose per printer and category which pickup vouchers are printed: “Voucher per category” = one voucher per category with all its products – guests fetch e.g. drinks at the bar and food at the kitchen with them. “Vouchers” = one voucher per item. “Slip (combined)” = one slip with all items of these categories (e.g. as a kitchen slip).',
+    pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip (combined)', pmCategory: 'Voucher per category', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
     stock: 'On stock', stockPh: 'empty = unlimited', unlimited: 'unlimited', soldOut: 'sold out', left: 'left', lowStockSetting: 'Warn the registers when stock falls below',
     lowWarn: 'Only', soldOutWarn: 'is sold out', notEnough: 'No more available', exportJson: 'Export (backup)', exportCsv2: 'Export (Excel/CSV)', importBtn: 'Import',
@@ -1171,7 +1171,7 @@ function renderDevices() {
 function renderPrintMatrix() {
   const d = pmDraft();
   const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
-  const modes = [['', t('pmNone')], ['receipt', t('pmReceipt')], ['voucher', t('pmVoucher')], ['both', t('pmBoth')]];
+  const modes = [['', t('pmNone')], ['category', t('pmCategory')], ['voucher', t('pmVoucher')], ['receipt', t('pmReceipt')], ['both', t('pmBoth')]];
   const cell = (cid, col) => {
     const v = (d.matrix[cid] || {})[col] || '';
     return `<select class="pmsel ${v ? 'on m-' + v : ''}" data-bind="pmCell" data-cat="${cid}" data-col="${col}">${modes.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -1180,8 +1180,9 @@ function renderPrintMatrix() {
   const lines = [];
   if (d.customer) lines.push(`🧾 ${t('pmCustomer').split(' (')[0]} → ${esc(t('pmStation'))}`);
   for (const col of cols) {
-    const slip = [], vou = [];
-    for (const c of cats()) { const m = (d.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); }
+    const slip = [], vou = [], cv = [];
+    for (const c of cats()) { const m = (d.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); if (m === 'category') cv.push(c.name); }
+    for (const n of cv) lines.push(`🎫 ${t('pmCategory')}: ${esc(n)} → ${esc(col.name)}`);
     if (slip.length) lines.push(`📄 ${t('pmReceipt')} (${esc(slip.join(', '))}) → ${esc(col.name)}`);
     if (vou.length) lines.push(`🎟️ ${t('pmVoucher')} (${esc(vou.join(', '))}) → ${esc(col.name)}`);
   }
