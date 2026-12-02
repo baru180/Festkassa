@@ -177,7 +177,7 @@ const t = (k) => (I18N[LANG] && I18N[LANG][k]) ?? I18N.de[k] ?? k;
 const S = {
   token: localStorage.getItem('token') || '',
   me: null, settings: {}, currencies: [], categories: [], products: [], printers: [], users: [],
-  view: 'pos', cat: '', cart: [], lastSale: null, modal: null, adminTab: 'products',
+  view: 'pos', cats: (() => { try { const v = JSON.parse(localStorage.getItem('posCats')); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(), cart: [], lastSale: null, modal: null, adminTab: 'products',
   login: { users: [], sel: '', pin: '' },
   kds: { sales: [], showDone: false, seen: null, online: true },
   bridge: null,
@@ -489,8 +489,9 @@ const cartTotal = () => S.cart.reduce((a, l) => a + (prodById(l.productId)?.pric
 function renderPos() {
   const active = S.products.filter((p) => p.active);
   const usedCats = cats().filter((c) => active.some((p) => p.categoryId === c.id));
-  if (S.cat && !usedCats.find((c) => c.id === S.cat)) S.cat = '';
-  const shown = active.filter((p) => !S.cat || p.categoryId === S.cat)
+  // several categories can be picked at once (kept per device); none picked = all
+  const picked = S.cats.filter((id) => usedCats.some((c) => c.id === id));
+  const shown = active.filter((p) => !picked.length || picked.includes(p.categoryId))
     .sort((a, b) => (cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId))) || a.sort - b.sort || a.name.localeCompare(b.name));
   const qtyOf = (id) => S.cart.find((l) => l.productId === id)?.qty || 0;
   const total = cartTotal();
@@ -502,8 +503,8 @@ function renderPos() {
   return `<div class="pos ${phone ? 'phone' : ''} ${phone && S.cartOpen ? 'cartopen' : ''}">
     <div class="left">
       <div class="cats">
-        <button data-act="cat" data-id="" class="${!S.cat ? 'active' : ''}">${t('all')}</button>
-        ${usedCats.map((c) => `<button data-act="cat" data-id="${c.id}" style="--c:${esc(c.color)}" class="${S.cat === c.id ? 'active' : ''}">${esc(c.name)}</button>`).join('')}
+        <button data-act="cat" data-id="" class="${!picked.length ? 'active' : ''}">${t('all')}</button>
+        ${usedCats.map((c) => `<button data-act="cat" data-id="${c.id}" style="--c:${esc(c.color)}" class="${picked.includes(c.id) ? 'active' : ''}" aria-pressed="${picked.includes(c.id)}">${picked.includes(c.id) ? '✓ ' : ''}${esc(c.name)}</button>`).join('')}
       </div>
       <div class="grid">${shown.map((p) => {
         const q = qtyOf(p.id);
@@ -788,7 +789,7 @@ const SCHEMAS = {
     sort: (a, b) => cats().indexOf(catById(a.categoryId)) - cats().indexOf(catById(b.categoryId)) || a.sort - b.sort || a.name.localeCompare(b.name),
     drag: (p) => p.categoryId,
     groupHead: (p) => { const c = catById(p.categoryId); return c ? `<span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}` : '–'; },
-    blank: () => ({ name: '', categoryId: S.cat || cats()[0]?.id || '', price: 0, stock: null, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
+    blank: () => ({ name: '', categoryId: S.cats[0] || cats()[0]?.id || '', price: 0, stock: null, sort: (Math.max(0, ...S.products.map((p) => p.sort)) + 1), active: true }),
   },
   categories: {
     key: 'id',
@@ -1552,7 +1553,12 @@ const ACT = {
   },
   nav: (d) => { S.view = d.v; if (d.v === 'reports') S.rep.data = null; if (d.v === 'kitchen') { keepAwake(); loadKitchen(); } else render(); },
   logout: async () => { try { await api('POST', 'logout'); } catch {} if (S.es) { S.es.close(); S.es = null; } S.token = ''; S.me = null; S.cart = []; localStorage.removeItem('token'); showLogin(); },
-  cat: (d) => { S.cat = d.id; render(); },
+  cat: (d) => { // tap = add/remove a category, "Alle" = show everything
+    if (!d.id) S.cats = [];
+    else S.cats = S.cats.includes(d.id) ? S.cats.filter((x) => x !== d.id) : [...S.cats, d.id];
+    if (S.cats.length && S.cats.length >= cats().filter((c) => S.products.some((p) => p.active && p.categoryId === c.id)).length) S.cats = []; // all picked = Alle
+    localStorage.setItem('posCats', JSON.stringify(S.cats)); render();
+  },
   addProd: (d) => addToCart(d.id, 1),
   qty: (d) => addToCart(d.id, Number(d.d)),
   clearCart: () => { S.cart = []; S.guestOrder = null; S.cartOpen = false; render(); },
