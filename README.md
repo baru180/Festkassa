@@ -143,6 +143,17 @@ Everything is stored in `data/db.json` next to `server.js`. A backup is written 
 
 Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
 
+## Waiters with phones (e.g. iPhone SE)
+
+Create users with the role **Kellner/in mit Handy (mobile Kassa)**. They see **Kassa** and **Berichte** (only their own sales), plus **Service** when table service is on. You can change this under *Menü-Rechte*.
+
+On phones (screens up to 480 px wide, and always for this role), the register uses a compact layout:
+- **3 product columns:** an iPhone SE shows about 18 products at once.
+- **The order is a bar at the bottom** with the item count, total and **Bezahlen**. Tap the bar to open the order list, change quantities, reprint or void.
+- **The payment window fits the screen:** *Abschließen & drucken* is always visible, and the kitchen note opens with a tap.
+
+Receipts and vouchers print on the device's **printer for this register** (🖨️ in the order list). Set it to a network or bridge printer at the counter.
+
 ## 10. Handhelds with a built-in printer (Android, e.g. JP-Q2)
 
 Waiters can walk around with handheld registers, take the order, collect the money and hand out the **receipt and vouchers** printed right on the device. The guest collects the food with the vouchers.

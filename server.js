@@ -868,6 +868,7 @@ const VIEWS = ['pos', 'service', 'kitchen', 'reports'];
 function roleViews(role) {
   if (role === 'kitchen') return ['kitchen'];
   if (role === 'waiter') return ['service', 'reports'];
+  if (role === 'mobile') return ['pos', ...(db.settings.guestMode === 'direct' ? ['service'] : []), 'reports']; // waiter selling on a phone
   return ['pos', ...(db.settings.guestMode === 'direct' ? ['service'] : []), 'kitchen', 'reports'];
 }
 function userViews(u) {
@@ -918,7 +919,7 @@ const COLLECTIONS = {
     rate: (() => { const r = Number(b.rate); if (!(r > 0)) throw new HttpError(400, 'Rate must be > 0'); return r; })(),
     decimals: Math.min(3, Math.max(0, int(b.decimals ?? 2))), active: b.active !== false }),
   users: (b, existing) => {
-    const u = { name: req1(str(b.name, 60)), role: ['admin', 'kitchen', 'waiter'].includes(b.role) ? b.role : 'cashier', active: b.active !== false };
+    const u = { name: req1(str(b.name, 60)), role: ['admin', 'kitchen', 'waiter', 'mobile'].includes(b.role) ? b.role : 'cashier', active: b.active !== false };
     if (b.pin) {
       if (!/^\d{4,8}$/.test(String(b.pin))) throw new HttpError(400, 'PIN must be 4–8 digits');
       u.salt = crypto.randomBytes(8).toString('hex'); u.pinHash = hashPin(b.pin, u.salt);
