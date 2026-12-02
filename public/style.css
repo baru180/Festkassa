@@ -370,3 +370,41 @@ p.muted.small, span.muted.small { font-size: .85em; }
 .devsteps { flex: 1; min-width: 240px; margin: 0; padding-left: 1.2em; line-height: 1.5; }
 .devsteps li { margin-bottom: .5em; }
 .devsteps code { background: #f3ece2; padding: .1em .4em; border-radius: 6px; word-break: break-all; }
+
+/* ---------- phone layout (iPhone SE etc. and role "Kellner/in mit Handy") ---------- */
+.pos.phone { display: flex; flex-direction: column; height: 100%; position: relative; }
+.pos.phone .left { flex: 1; min-height: 0; }
+.pos.phone .cats { padding: .45em .45em .1em; gap: .35em; }
+.pos.phone .cats button { padding: .45em .8em; font-size: .92em; }
+.pos.phone .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45em; padding: .55em .45em .6em; }
+.pos.phone .prod { min-height: 66px; padding: .45em .5em .45em .55em; font-size: .86em; border-left-width: 5px; gap: .15em; }
+.pos.phone .prod span:first-child { line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.pos.phone .prod .price { font-size: .95em; }
+.pos.phone .prod .badge { min-width: 24px; height: 24px; top: -5px; right: -4px; font-size: .85em; }
+.pos.phone .prod .stocktag { font-size: .68em; }
+.phonebar { flex: none; display: grid; grid-template-columns: 1fr auto; gap: .45em; padding: .5em; background: var(--panel); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(60, 30, 10, .08); z-index: 6;
+  padding-bottom: calc(.5em + env(safe-area-inset-bottom, 0px)); }
+.phonebar .cartsum { display: flex; align-items: center; gap: .5em; padding: .55em .7em; background: #f3ebe0; text-align: left; min-width: 0; }
+.phonebar .cartsum .grow { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .92em; }
+.phonebar .cartsum .cnt { background: var(--brand); color: #fff; border-radius: 999px; min-width: 1.8em; height: 1.8em; display: grid; place-items: center; font-weight: 800; font-size: .9em; }
+.phonebar .cartsum b { font-size: 1.1em; white-space: nowrap; }
+.phonebar .cartsum .chev { color: var(--muted); font-size: .8em; }
+.phonebar .paybtn { padding: .7em 1.1em; font-size: 1.1em; }
+.pos.phone .cart { display: none; }
+.pos.phone.cartopen .cart { display: flex; position: absolute; left: 0; right: 0; top: 0; bottom: 0; max-height: none; border: 0; z-index: 5; }
+.pos.phone.cartopen .left { visibility: hidden; }
+.pos.phone .cart .foot .total, .pos.phone .cart .foot > .paybtn, .pos.phone .cart .foot > .muted.num { display: none; }
+.pos.phone .cart .foot { padding: .5em .7em; }
+.pos.phone .cart .foot:empty { display: none; }
+.pos.phone .cline { padding: .55em .7em; }
+@media (max-width: 480px) {
+  .topbar { padding: .3em .4em; gap: .25em; }
+  .topbar nav button, .topbar .who button { padding: .45em .6em; font-size: .92em; }
+  .topbar .who .me { max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.linkbtn { background: none; color: var(--muted); padding: .5em 0 0; font-size: .95em; text-decoration: underline; }
+.modal .actions.stick { position: sticky; bottom: -1.2em; background: var(--panel); padding-bottom: 1em; padding-top: .5em; z-index: 2; box-shadow: 0 -8px 12px -8px rgba(0,0,0,.12); }
+@media (max-width: 480px) {
+  .modal .actions.stick { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
+  .modal .actions.stick .ok { grid-column: 1 / -1; grid-row: 1; padding: .75em; font-size: 1.1em; }
+}

@@ -64,7 +64,7 @@ const I18N = {
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
     restock: 'Lagerstand ändern', undo: 'Rückgängig', typeAmount: 'Betrag eintippen', exactNoChange: 'Passt genau – kein Retourgeld', swOn: 'ein', swOff: 'aus', guestOrderCol: 'Gäste-Bestellung', guestCats: 'Welche Kategorien können Gäste bestellen?',
-    guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
+    guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', mobileRole: 'Kellner/in mit Handy (mobile Kassa)', mobileShort: 'Handy-Kassa', cartEmpty: 'Noch leer', cartItems: 'Artikel', cartShow: 'Bestellung anzeigen', cartHide: 'Zurück zu den Produkten', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
     svToCollect: 'zu kassieren', svAll: 'Alle', svNone: 'Keine offenen Tisch-Bestellungen.', svNoneHint: 'Neue Bestellungen erscheinen hier automatisch.', svReadyMsg: 'ist fertig – bitte liefern',
     svNewMsg: 'Neue Bestellung', svSlip: 'Bon', svMin: 'Min.', svOffHint: 'Tisch-Bestellung ist aus. Unter Verwaltung → Einstellungen → Gäste-Bestellung „Ein – Gast bestellt mit Tischnummer …“ wählen.',
     guestPrinter: 'Drucker für Gästebestellungen (Service-Bon mit Tisch und Betrag)', guestTables: 'Anzahl Tische (Tischnummer 1 bis …, 0 = keine Prüfung)', samePrinter: 'wie Standard-Kassendrucker',
@@ -145,7 +145,7 @@ const I18N = {
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
     restock: 'Change stock', undo: 'Undo', typeAmount: 'Type amount', exactNoChange: 'Exact – no change', swOn: 'on', swOff: 'off', guestOrderCol: 'Guest orders', guestCats: 'Which categories can guests order?',
-    guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
+    guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', mobileRole: 'Waiter with phone (mobile register)', mobileShort: 'Phone register', cartEmpty: 'Empty', cartItems: 'items', cartShow: 'Show order', cartHide: 'Back to products', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
     svToCollect: 'to collect', svAll: 'All', svNone: 'No open table orders.', svNoneHint: 'New orders appear here automatically.', svReadyMsg: 'is ready – please deliver',
     svNewMsg: 'New order', svSlip: 'Slip', svMin: 'min', svOffHint: 'Table ordering is off. Choose “On – guest orders with table number …” under Admin → Settings → Guest ordering.',
     guestPrinter: 'Printer for guest orders (service slip with table and amount)', guestTables: 'Number of tables (table number 1 to …, 0 = no check)', samePrinter: 'same as default register printer',
@@ -324,6 +324,13 @@ async function doLogin() {
   } catch (e) { S.login.pin = ''; render(); toast(/PIN|401|403/i.test(e.message) ? t('wrongPin') : e.message, true); }
 }
 
+const roleName = (r) => r === 'admin' ? t('administrator') : r === 'kitchen' ? t('kitchenRole') : r === 'waiter' ? t('waiterRole') : r === 'mobile' ? t('mobileRole') : t('cashier');
+// phone layout: small screens (e.g. iPhone SE) and users with the role "waiter with phone"
+const isPhone = () => window.innerWidth <= 480 || (S.me && S.me.role === 'mobile');
+
+let resizeT = null;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.me && !S.modal && !DRAG) render(); }, 200); });
+
 // ------------------------------------------------------------------ menu access
 const VIEW_ORDER = ['pos', 'service', 'kitchen', 'reports', 'admin'];
 const canView = (v) => !!S.me && (S.me.views || []).includes(v);
@@ -403,7 +410,7 @@ function render() {
   morph($app, `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
-      <div class="who">${langBtn()}<button class="small" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout">${t('logout')}</button></div>
+      <div class="who">${isPhone() ? '' : langBtn()}<button class="small me" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout" title="${t('logout')}">${isPhone() ? '⏻' : t('logout')}</button></div>
     </div>
     ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
     <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`);
@@ -428,7 +435,10 @@ function renderPos() {
   const total = cartTotal();
   const ls = S.lastSale;
   const otherCur = S.currencies.filter((c) => c.active && c.code !== baseCur().code);
-  return `<div class="pos">
+  const phone = isPhone();
+  const count = S.cart.reduce((a, l) => a + l.qty, 0);
+  if (!S.cart.length && !ls) S.cartOpen = false;
+  return `<div class="pos ${phone ? 'phone' : ''} ${phone && S.cartOpen ? 'cartopen' : ''}">
     <div class="left">
       <div class="cats">
         <button data-act="cat" data-id="" class="${!S.cat ? 'active' : ''}">${t('all')}</button>
@@ -442,6 +452,10 @@ function renderPos() {
           ${out ? `<span class="stocktag out">${t('soldOut')}</span>` : st !== null ? `<span class="stocktag ${low ? 'low' : ''}">${t('left')} ${st}</span>` : ''}</button>`;
       }).join('')}</div>
     </div>
+    ${phone ? `<div class="phonebar">
+      <button class="cartsum" data-act="cartToggle" ${S.cart.length || ls ? '' : 'disabled'} aria-label="${S.cartOpen ? t('cartHide') : t('cartShow')}">
+        <span class="cnt">${count}</span><span class="grow">${count ? `${count} ${t('cartItems')}` : t('cartEmpty')}</span><b class="num">${money(total)}</b><span class="chev">${S.cartOpen ? '▼' : '▲'}</span></button>
+      <button class="primary paybtn" data-act="openPay" ${S.cart.length ? '' : 'disabled'}>${t('pay')}</button></div>` : ''}
     <div class="cart">
       <div class="head"><b>${t('cart')}</b><span class="row">
         ${S.settings.guestMode && S.settings.guestMode !== 'off' ? `<button class="small ${guestCount() ? 'primary' : ''}" data-act="guestInbox">📱 ${t('guests')}${guestCount() ? ` (${guestCount()})` : ''}</button>` : ''}
@@ -512,8 +526,10 @@ function renderPay(m) {
       `<button data-act="padKey" data-k="${k}" class="${k === '0' || k === '00' ? 'wide' : ''} ${k === 'del' || k === 'C' ? 'fn' : ''}">${k === 'del' ? '⌫' : k === 'sep' ? decSep() : k}</button>`).join('')}</div>` : ''}
     <div id="changeBox">${changeHtml(change)}</div>
     ${m.saleId ? `<div class="muted" style="text-align:center;margin-top:.5em">#${m.no}${m.table ? ` · ${t('tableShort')} ${esc(m.table)}` : ''}</div>` : ''}
-    ${!m.saleId && S.categories.some((x) => x.kitchen !== false) ? `<label style="margin-top:.7em">${t('note')}</label><input data-bind="note" maxlength="200" value="${esc(m.note)}" placeholder="${t('notePh')}">` : ''}
-    <div class="actions">
+    ${!m.saleId && S.categories.some((x) => x.kitchen !== false) ? (isPhone() && !m.noteOpen && !m.note
+      ? `<button class="linkbtn" data-act="noteOpen">✎ ${t('note')}</button>`
+      : `<label style="margin-top:.7em">${t('note')}</label><input data-bind="note" maxlength="200" value="${esc(m.note)}" placeholder="${t('notePh')}" ${m.noteOpen ? 'autofocus' : ''}>`) : ''}
+    <div class="actions ${isPhone() ? 'stick' : ''}">
       <button data-act="closeModal">${t('cancel')}</button>
       <button data-act="completeSale" data-print="0">${t('completeNoPrint')}</button>
       <button class="ok" data-act="completeSale" data-print="1">${t('complete')}</button>
@@ -597,7 +613,7 @@ async function completeSale(doPrint) {
     const body = { currency: m.currency, paid: Number.isFinite(g) ? g : null, printerId: stationPrinter() || undefined, print: doPrint };
     const d = m.saleId ? await api('POST', `sales/${m.saleId}/pay`, body)
       : await api('POST', 'sales', { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
-    S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; } S.modal = null; render(); loadGuests();
+    S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; S.cartOpen = false; } S.modal = null; render(); loadGuests();
     if (m.saleId) toast(`💶 ${t('svCollected')}: ${t('tableShort')} ${m.table || '?'} · ${money(d.sale.total)}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
     if (!m.saleId) toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
     handlePrint(d.print);
@@ -728,11 +744,11 @@ const SCHEMAS = {
     key: 'id',
     fields: (it, isNew) => [
       { k: 'name', l: t('name'), type: 'text' },
-      { k: 'role', l: t('role'), type: 'select', opts: [['cashier', t('cashier')], ['waiter', t('waiterRole')], ['kitchen', t('kitchenRole')], ['admin', t('administrator')]] },
+      { k: 'role', l: t('role'), type: 'select', opts: [['cashier', t('cashier')], ['mobile', t('mobileRole')], ['waiter', t('waiterRole')], ['kitchen', t('kitchenRole')], ['admin', t('administrator')]] },
       { k: 'pin', l: t('newPin'), type: 'pin', ph: isNew ? '' : t('pinKeep') },
       { k: 'active', l: t('active'), type: 'check' },
     ],
-    cols: [[t('name'), (u) => esc(u.name)], [t('role'), (u) => `<span class="pill ${u.role === 'admin' ? 'admin' : ''}">${u.role === 'admin' ? t('administrator') : u.role === 'kitchen' ? t('kitchenRole') : u.role === 'waiter' ? t('waiterRole') : t('cashier')}</span>`],
+    cols: [[t('name'), (u) => esc(u.name)], [t('role'), (u) => `<span class="pill ${u.role === 'admin' ? 'admin' : ''}">${roleName(u.role)}</span>`],
       [t('active'), (u) => (u.active ? '✓' : `<span class="pill off">${t('inactive')}</span>`)]],
     sort: (a, b) => a.name.localeCompare(b.name),
     blank: () => ({ name: '', role: 'cashier', pin: '', active: true }),
@@ -1124,8 +1140,7 @@ function pmDraft() {
 function renderAccess() {
   const cols = ['pos', 'service', 'kitchen', 'reports'];
   const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
-  const roleName = (r) => r === 'admin' ? t('administrator') : r === 'kitchen' ? t('kitchenRole') : r === 'waiter' ? t('waiterRole') : t('cashier');
-  const order = { admin: 0, cashier: 1, waiter: 2, kitchen: 3 };
+  const order = { admin: 0, cashier: 1, mobile: 2, waiter: 3, kitchen: 4 };
   const users = [...S.users].sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || a.name.localeCompare(b.name));
   const sw = (u, v) => {
     const on = u.views.includes(v), lock = u.role === 'admin';
@@ -1463,7 +1478,7 @@ const ACT = {
   cat: (d) => { S.cat = d.id; render(); },
   addProd: (d) => addToCart(d.id, 1),
   qty: (d) => addToCart(d.id, Number(d.d)),
-  clearCart: () => { S.cart = []; S.guestOrder = null; render(); },
+  clearCart: () => { S.cart = []; S.guestOrder = null; S.cartOpen = false; render(); },
   openPay,
   payCur: (d) => { Object.assign(S.modal, { currency: d.code, given: '', hist: [], counts: {}, cashMode: false }); render(); },
   given: (d) => { const c = curBy(S.modal.currency) || baseCur(); S.modal.given = Number(d.v).toFixed(c.decimals ?? 2).replace('.', decSep()); S.modal.fresh = true; S.modal.cashMode = false; render(); },
@@ -1555,6 +1570,8 @@ const ACT = {
   catToggle: (d) => toggleCategory(d.id, d.f),
   viewToggle: (d) => { const u = S.users.find((x) => x.id === d.id); if (!u) return; saveViews(u.id, u.views.includes(d.v) ? u.views.filter((v) => v !== d.v) : [...u.views, d.v]); },
   viewReset: (d) => saveViews(d.id, null),
+  cartToggle: () => { S.cartOpen = !S.cartOpen; render(); },
+  noteOpen: () => { if (S.modal) { S.modal.noteOpen = true; render(); } },
   devCreatePrinter: async () => {
     try { await api('POST', 'printers', { name: 'Handgerät', type: 'handheld', width: 32, codepage: 'cp858', cut: false }); await boot(); toast('✓'); } catch (e) { fail(e); }
   },
