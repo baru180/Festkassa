@@ -64,7 +64,8 @@ const I18N = {
     preview: 'Vorschau', doImport: 'Jetzt importieren', impNew: 'neu', impUpd: 'geändert', impSame: 'unverändert', impDel: 'gelöscht', impCats: 'neue Kategorien', impSkip: 'übersprungen',
     imported: 'Import abgeschlossen', csvHint: 'CSV-Spalten: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – am einfachsten zuerst exportieren, in Excel bearbeiten und wieder importieren.',
     restock: 'Lagerstand ändern', undo: 'Rückgängig', typeAmount: 'Betrag eintippen', exactNoChange: 'Passt genau – kein Retourgeld', swOn: 'ein', swOff: 'aus', guestOrderCol: 'Gäste-Bestellung', guestCats: 'Welche Kategorien können Gäste bestellen?',
-    guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', mobileRole: 'Kellner/in mit Handy (mobile Kassa)', mobileShort: 'Handy-Kassa', cartEmpty: 'Noch leer', cartItems: 'Artikel', cartShow: 'Bestellung anzeigen', cartHide: 'Zurück zu den Produkten', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
+    guestCatsHint: 'Ausgeschaltete Kategorien verschwinden sofort von der Gäste-Seite (spätestens nach 30 Sekunden auf bereits offenen Handys). An der Kassa kann weiterhin alles verkauft werden.', notForGuests: 'nicht für Gäste-Bestellung', service: 'Service', waiterRole: 'Service (Kellner/in)', mobileRole: 'Kellner/in mit Handy (mobile Kassa)', mobileShort: 'Handy-Kassa', cartEmpty: 'Noch leer',
+    cdTitle: 'Kundenanzeige', cdIntro: 'Ein Bildschirm (z. B. iPad mini) zeigt dem Gast live, was an DIESER Kassa eingegeben wird: Produkte, Summe, beim Bezahlen Gegeben und Retour.', cdOn: 'Kundenanzeige für diese Kassa einschalten', cdCode: 'Code dieser Kassa', cdStep1: 'Am iPad diesen QR-Code scannen oder die Adresse öffnen:', cdStep2: 'Oder dort den Code eingeben.', cdStep3: 'Tipp: In Safari „Teilen → Zum Home-Bildschirm“ und unter Einstellungen → Anzeige → Automatische Sperre „Nie“ wählen.', cdNew: 'Neuen Code erzeugen', cdNewConfirm: 'Neuen Code erzeugen? Bereits verbundene Anzeigen müssen neu gekoppelt werden.', cdLinked: 'Verbundene Anzeigen', cdOffHint: 'Eingeschaltet wird nur diese Kassa – jedes Kassagerät hat seinen eigenen Code.', cartItems: 'Artikel', cartShow: 'Bestellung anzeigen', cartHide: 'Zurück zu den Produkten', svOpen: 'Offen', svReady: 'Fertig zum Liefern', svPrep: 'In Zubereitung',
     svToCollect: 'zu kassieren', svAll: 'Alle', svNone: 'Keine offenen Tisch-Bestellungen.', svNoneHint: 'Neue Bestellungen erscheinen hier automatisch.', svReadyMsg: 'ist fertig – bitte liefern',
     svNewMsg: 'Neue Bestellung', svSlip: 'Bon', svMin: 'Min.', svOffHint: 'Tisch-Bestellung ist aus. Unter Verwaltung → Einstellungen → Gäste-Bestellung „Ein – Gast bestellt mit Tischnummer …“ wählen.',
     guestPrinter: 'Drucker für Gästebestellungen (Service-Bon mit Tisch und Betrag)', guestTables: 'Anzahl Tische (Tischnummer 1 bis …, 0 = keine Prüfung)', samePrinter: 'wie Standard-Kassendrucker',
@@ -145,7 +146,8 @@ const I18N = {
     preview: 'Preview', doImport: 'Import now', impNew: 'new', impUpd: 'changed', impSame: 'unchanged', impDel: 'deleted', impCats: 'new categories', impSkip: 'skipped',
     imported: 'Import finished', csvHint: 'CSV columns: Kategorie; Produkt; Preis; Lagerstand; Aktiv; Reihenfolge – easiest: export first, edit in Excel, import again.',
     restock: 'Change stock', undo: 'Undo', typeAmount: 'Type amount', exactNoChange: 'Exact – no change', swOn: 'on', swOff: 'off', guestOrderCol: 'Guest orders', guestCats: 'Which categories can guests order?',
-    guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', mobileRole: 'Waiter with phone (mobile register)', mobileShort: 'Phone register', cartEmpty: 'Empty', cartItems: 'items', cartShow: 'Show order', cartHide: 'Back to products', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
+    guestCatsHint: 'Categories switched off disappear from the guest page at once (within 30 seconds on phones that already have it open). The register can still sell everything.', notForGuests: 'not for guest orders', service: 'Service', waiterRole: 'Service (waiter)', mobileRole: 'Waiter with phone (mobile register)', mobileShort: 'Phone register', cartEmpty: 'Empty',
+    cdTitle: 'Customer display', cdIntro: 'A screen (e.g. iPad mini) shows the guest live what is entered at THIS register: products, total, and when paying the amount given and change.', cdOn: 'Turn on the customer display for this register', cdCode: 'Code of this register', cdStep1: 'Scan this QR code on the iPad or open the address:', cdStep2: 'Or enter the code there.', cdStep3: 'Tip: in Safari use “Share → Add to Home Screen” and set Settings → Display → Auto-Lock to “Never”.', cdNew: 'New code', cdNewConfirm: 'Create a new code? Displays already paired must be paired again.', cdLinked: 'Connected displays', cdOffHint: 'Only this register is affected – every register device has its own code.', cartItems: 'items', cartShow: 'Show order', cartHide: 'Back to products', svOpen: 'Open', svReady: 'Ready to deliver', svPrep: 'Being prepared',
     svToCollect: 'to collect', svAll: 'All', svNone: 'No open table orders.', svNoneHint: 'New orders appear here automatically.', svReadyMsg: 'is ready – please deliver',
     svNewMsg: 'New order', svSlip: 'Slip', svMin: 'min', svOffHint: 'Table ordering is off. Choose “On – guest orders with table number …” under Admin → Settings → Guest ordering.',
     guestPrinter: 'Printer for guest orders (service slip with table and amount)', guestTables: 'Number of tables (table number 1 to …, 0 = no check)', samePrinter: 'same as default register printer',
@@ -331,6 +333,62 @@ const isPhone = () => window.innerWidth <= 480 || (S.me && S.me.role === 'mobile
 let resizeT = null;
 window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.me && !S.modal && !DRAG) render(); }, 200); });
 
+// ------------------------------------------------------------------ customer display (screen facing the guest)
+const CD_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function cdCode() {
+  let c = localStorage.getItem('regDisplayCode');
+  if (!/^[A-Z0-9]{6}$/.test(c || '')) {
+    const r = crypto.getRandomValues(new Uint8Array(6)); c = '';
+    for (let i = 0; i < r.length; i++) c += CD_ALPHA[r[i] % CD_ALPHA.length];
+    localStorage.setItem('regDisplayCode', c);
+  }
+  return c;
+}
+const cdOn = () => localStorage.getItem('regDisplayOn') === '1';
+function displayState() {
+  const m = S.modal && S.modal.kind === 'pay' ? S.modal : null;
+  const base = { lang: LANG, lines: [], count: 0, total: '', given: '', change: '', short: false, table: '' };
+  if (!m && S.view !== 'pos') return { ...base, mode: 'idle' };
+  let lines = [];
+  if (m && m.saleId) { // collecting a guest / table order
+    const g = (S.guest.unpaid || []).concat(S.guest.pending || []).find((x) => x.id === m.saleId);
+    lines = g && g.items ? g.items.map((i) => ({ name: i.name, qty: i.qty, cents: i.price * i.qty })) : [];
+    base.table = m.table || '';
+  } else {
+    lines = S.cart.map((l) => { const p = prodById(l.productId); return p ? { name: p.name, qty: l.qty, cents: p.price * l.qty } : null; }).filter(Boolean);
+    if (S.guestOrder && S.guestOrder.table) base.table = S.guestOrder.table;
+  }
+  if (!m && !lines.length) {
+    const d = S.dispDone;
+    return d && Date.now() - d.ts < 15000 ? { ...base, mode: 'done', total: d.total, given: d.given, change: d.change } : { ...base, mode: 'idle' };
+  }
+  const total = m ? payTotal(m) : cartTotal();
+  const st = { ...base, mode: m ? 'pay' : 'cart', lines: lines.map((l) => ({ name: l.name, qty: l.qty, amount: money(l.cents) })),
+    count: lines.reduce((a, l) => a + (l.cents >= 0 ? l.qty : 0), 0), total: money(total) };
+  if (m) {
+    const c = curBy(m.currency) || baseCur(), g = parseMoney(m.given);
+    if (Number.isFinite(g)) {
+      const givenBase = Math.round(g / c.rate * 10 ** baseDec()), ch = givenBase - total;
+      st.given = money(givenBase); st.short = ch < 0; st.change = ch === 0 ? '' : money(Math.abs(ch));
+    }
+  }
+  return st;
+}
+let cdLast = '', cdTimer = null;
+function syncDisplay(force) {
+  if (!cdOn() || !S.me) return;
+  const st = displayState(), sig = JSON.stringify(st);
+  if (sig === cdLast && !force) return;
+  cdLast = sig; clearTimeout(cdTimer);
+  cdTimer = setTimeout(() => {
+    api('PUT', `display/${cdCode()}`, st).then((r) => { if (S.cdLinked !== r.displays) { S.cdLinked = r.displays; if (S.modal && S.modal.kind === 'cdisplay') render(); } }).catch(() => { cdLast = ''; });
+  }, 120);
+}
+
+// re-send regularly: shows the number of connected displays and restores a display after a server restart
+let cdBeat = 0;
+setInterval(() => { if (!cdOn() || !S.me) return; cdBeat++; if ((S.modal && S.modal.kind === 'cdisplay') || cdBeat % 10 === 0) syncDisplay(true); }, 3000);
+
 // ------------------------------------------------------------------ menu access
 const VIEW_ORDER = ['pos', 'service', 'kitchen', 'reports', 'admin'];
 const canView = (v) => !!S.me && (S.me.views || []).includes(v);
@@ -417,6 +475,7 @@ function render() {
   const f = document.querySelector('[autofocus]');
   if (f && f !== lastAutofocus) { f.focus(); if (f.select) f.select(); } // only when it newly appears
   lastAutofocus = f;
+  syncDisplay();
 }
 
 // ------------------------------------------------------------------ POS
@@ -459,6 +518,7 @@ function renderPos() {
     <div class="cart">
       <div class="head"><b>${t('cart')}</b><span class="row">
         ${S.settings.guestMode && S.settings.guestMode !== 'off' ? `<button class="small ${guestCount() ? 'primary' : ''}" data-act="guestInbox">📱 ${t('guests')}${guestCount() ? ` (${guestCount()})` : ''}</button>` : ''}
+        <button class="small ghost ${cdOn() ? 'cdon' : ''}" data-act="custDisplay" title="${t('cdTitle')}">🖥️</button>
         <button class="small ghost" data-act="station" title="${t('station')}">🖨️ ${esc(printerName(stationPrinter() || S.settings.defaultPrinterId))}</button>
         <button class="small" data-act="clearCart" ${S.cart.length ? '' : 'disabled'}>${t('clear')}</button></span></div>
       ${S.guestOrder ? `<div class="gbanner">📱 ${t('guestBanner')} <b>${esc(S.guestOrder.code)}</b>${S.guestOrder.table ? ` · ${t('tableShort')} ${esc(S.guestOrder.table)}` : ''}${S.guestOrder.name ? ` · ${esc(S.guestOrder.name)}` : ''}<button class="small ghost" data-act="dropGuest">✕</button></div>` : ''}
@@ -613,6 +673,9 @@ async function completeSale(doPrint) {
     const body = { currency: m.currency, paid: Number.isFinite(g) ? g : null, printerId: stationPrinter() || undefined, print: doPrint };
     const d = m.saleId ? await api('POST', `sales/${m.saleId}/pay`, body)
       : await api('POST', 'sales', { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
+    { const c = curBy(m.currency) || baseCur(), tot = payTotal(m), gb = Number.isFinite(g) ? Math.round(g / c.rate * 10 ** baseDec()) : null;
+      S.dispDone = { ts: Date.now(), total: money(tot), given: gb !== null ? money(gb) : '', change: gb !== null && gb > tot ? money(gb - tot) : '' };
+      setTimeout(() => syncDisplay(), 15500); }
     S.lastSale = d.sale; if (!m.saleId) { S.cart = []; S.guestOrder = null; S.cartOpen = false; } S.modal = null; render(); loadGuests();
     if (m.saleId) toast(`💶 ${t('svCollected')}: ${t('tableShort')} ${m.table || '?'} · ${money(d.sale.total)}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
     if (!m.saleId) toast(`${t('saleDone')} #${d.sale.no}${d.sale.change > 0 ? ` – ${t('change')} ${money(d.sale.change)}` : ''}`);
@@ -924,7 +987,17 @@ function renderModal() {
   else if (m.kind === 'guests') inner = renderGuestInbox();
   else if (m.kind === 'evNew') inner = renderEvNew(m);
   else if (m.kind === 'edit') inner = renderEdit(m);
-  else if (m.kind === 'station') {
+  else if (m.kind === 'cdisplay') {
+    const code = cdCode(), url = `${(S.settings.publicUrl || location.origin).replace(/\/+$/, '')}/display?c=${code}`;
+    inner = `<div class="modal"><h2>🖥️ ${t('cdTitle')}</h2><p class="muted">${t('cdIntro')}</p>
+      <label class="check"><input type="checkbox" id="cdOnBox" data-act="cdToggle" ${cdOn() ? 'checked' : ''}> <b>${t('cdOn')}</b></label>
+      <div class="cdgrid"><div class="cdqr">${qrSvg(url)}</div><div>
+        <div class="muted small">${t('cdCode')}</div><div class="cdcode">${code}</div>
+        <p class="small">${t('cdStep1')}<br><code>${esc(url)}</code><br>${t('cdStep2')}</p>
+        ${cdOn() ? `<p class="small">${t('cdLinked')}: <b>${S.cdLinked ?? '…'}</b></p>` : ''}</div></div>
+      <p class="muted small">💡 ${t('cdStep3')} ${t('cdOffHint')}</p>
+      <div class="actions"><button class="small" data-act="cdNew">${t('cdNew')}</button><span style="flex:1"></span><button class="primary" data-act="closeModal">OK</button></div></div>`;
+  } else if (m.kind === 'station') {
     inner = `<div class="modal"><h2>${t('station')}</h2><p class="muted">${t('stationHint')}</p>
       <select id="stationSel"><option value="">${t('useDefault')} (${esc(printerName(S.settings.defaultPrinterId))})</option>${S.printers.map((p) => `<option value="${p.id}" ${stationPrinter() === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="saveStation">${t('save')}</button></div></div>`;
@@ -1571,6 +1644,17 @@ const ACT = {
   viewToggle: (d) => { const u = S.users.find((x) => x.id === d.id); if (!u) return; saveViews(u.id, u.views.includes(d.v) ? u.views.filter((v) => v !== d.v) : [...u.views, d.v]); },
   viewReset: (d) => saveViews(d.id, null),
   cartToggle: () => { S.cartOpen = !S.cartOpen; render(); },
+  custDisplay: () => { S.modal = { kind: 'cdisplay' }; render(); if (cdOn()) syncDisplay(true); },
+  cdToggle: () => {
+    const on = !cdOn(); localStorage.setItem('regDisplayOn', on ? '1' : '0');
+    if (!on) { api('PUT', `display/${cdCode()}`, { mode: 'idle', lang: LANG }).catch(() => {}); cdLast = ''; } else syncDisplay(true);
+    render();
+  },
+  cdNew: () => {
+    if (!confirm(t('cdNewConfirm'))) return;
+    if (cdOn()) api('PUT', `display/${cdCode()}`, { mode: 'idle', lang: LANG }).catch(() => {});
+    localStorage.removeItem('regDisplayCode'); cdLast = ''; S.cdLinked = 0; cdCode(); syncDisplay(true); render();
+  },
   noteOpen: () => { if (S.modal) { S.modal.noteOpen = true; render(); } },
   devCreatePrinter: async () => {
     try { await api('POST', 'printers', { name: 'Handgerät', type: 'handheld', width: 32, codepage: 'cp858', cut: false }); await boot(); toast('✓'); } catch (e) { fail(e); }
@@ -1633,6 +1717,7 @@ document.addEventListener('input', (e) => {
   if (b === 'given' && S.modal) {
     S.modal.given = e.target.value;
     const c = curBy(S.modal.currency) || baseCur(); const g = parseMoney(e.target.value);
+    setTimeout(syncDisplay, 0);
     document.getElementById('changeBox').innerHTML = changeHtml(Number.isFinite(g) ? Math.round(g / c.rate * 10 ** baseDec()) - payTotal(S.modal) : null);
   }
 });

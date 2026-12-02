@@ -409,3 +409,13 @@ p.muted.small, span.muted.small { font-size: .85em; }
   .modal .actions.stick { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
   .modal .actions.stick .ok { grid-column: 1 / -1; grid-row: 1; padding: .75em; font-size: 1.1em; }
 }
+/* customer display pairing */
+label.check { display: flex; align-items: center; gap: .5em; margin: .6em 0; cursor: pointer; }
+label.check input { width: 1.3em; height: 1.3em; }
+.cdgrid { display: flex; gap: 1em; align-items: flex-start; flex-wrap: wrap; margin: .5em 0; }
+.cdqr { width: 170px; flex: none; }
+.cdqr svg { width: 100%; height: auto; display: block; }
+.cdgrid > div:last-child { flex: 1; min-width: 200px; }
+.cdcode { font-size: 2.2em; font-weight: 900; letter-spacing: .15em; color: var(--brand); font-variant-numeric: tabular-nums; }
+.cdgrid code { word-break: break-all; background: #f3ece2; padding: .1em .35em; border-radius: 6px; }
+.cart .head button.cdon { background: #dcfce7; }

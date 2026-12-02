@@ -143,6 +143,14 @@ Everything is stored in `data/db.json` next to `server.js`. A backup is written 
 
 Different port: `PORT=9000 node server.js` (on Windows: `set PORT=9000` first).
 
+## Customer display (e.g. iPad mini at the main register)
+
+A second screen facing the guest shows live what is entered at a register: the products, the total, and when paying the amount given and the change. After the payment it says *Vielen Dank!*, and after 15 seconds it shows the welcome screen again.
+
+1. At the register, tap **🖥️** (above the order) and tick **Kundenanzeige für diese Kassa einschalten**. Every register device has its own 6-character code.
+2. On the iPad: scan the QR code, or open `https://<your server>/display` and enter the code. No login is needed. The display remembers the code.
+3. Tips: add it to the home screen (Safari → Share → *Zum Home-Bildschirm*) so it opens full-screen, and set *Settings → Display & Brightness → Auto-Lock → Never*.
+
 ## Waiters with phones (e.g. iPhone SE)
 
 Create users with the role **Kellner/in mit Handy (mobile Kassa)**. They see **Kassa** and **Berichte** (only their own sales), plus **Service** when table service is on. You can change this under *Menü-Rechte*.
