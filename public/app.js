@@ -872,7 +872,7 @@ const SCHEMAS = {
       if (it.type === 'cups') f.push({ k: 'queue', l: t('queue'), type: 'text', ph: 'EPSON_TM_T20' });
       if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'via', l: t('via'), type: 'select', full: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
       f.push({ k: 'width', l: t('width'), type: 'select', opts: [['48', '80 mm (48)'], ['42', '80 mm (42)'], ['32', '58 mm (32)']] });
-      if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'CP858 (€, Umlaute) – Epson'], ['cp850', 'CP850 (Umlaute)'], ['cp437', 'CP437 (Umlaute)'], ['ascii', 'ASCII (ae, oe, ue)']] });
+      if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'A · CP858 (€, Umlaute) – Epson'], ['cp1252', 'B · Windows-1252 (€, Umlaute) – viele Handgeräte/China-Drucker'], ['cp850', 'C · CP850 (Umlaute, € als EUR)'], ['cp437', 'D · CP437 (Umlaute, € als EUR)'], ['ascii', 'ASCII (ae, oe, ue, EUR)']] });
       if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'cut', l: t('cut'), type: 'check' }, { k: 'drawer', l: t('drawer'), type: 'check' });
       return f;
     },
