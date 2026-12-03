@@ -80,7 +80,7 @@ function load() {
 // ---------------------------------------------------------------- events (Veranstaltungen)
 // The ACTIVE event's data lives at the top level of db (categories, products, sales, …) so all
 // selling/printing code works unchanged. Stored events keep the same fields in event.data.
-const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'lowStock', 'guestPrinterId', 'guestTables'];
+const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'lowStock', 'guestPrinterId', 'guestTables', 'tableLayout'];
 const activeEvent = () => db.events.find((e) => e.id === db.activeEventId);
 function stashActive() { // move the active event's data from the top level into its record
   const ev = activeEvent();
@@ -137,7 +137,7 @@ function migrate() {
   if (db.settings.customerReceipt === undefined) db.settings.customerReceipt = true;
   if (db.settings.lowStock === undefined) db.settings.lowStock = 5;
   for (const p of db.products) if (p.stock === undefined) p.stock = null; // null = not counted
-  const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '', guestPrinterId: '', guestTables: 0 };
+  const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '', guestPrinterId: '', guestTables: 0, tableLayout: { w: 1200, h: 800, items: [] } };
   for (const k in g) if (db.settings[k] === undefined) db.settings[k] = g[k];
 }
 function saveNow() {
@@ -596,6 +596,22 @@ setInterval(() => { for (const res of sseClients) { try { res.write(': ping\n\n'
 const kitchenSale = (s) => ({ id: s.id, no: s.no, ts: s.ts, userName: s.userName, note: s.note || '', done: s.done || {}, table: s.table || '', guestName: s.guestName || '', unpaid: !!s.unpaid,
   items: s.items.filter((i) => i.price >= 0).map((i) => ({ name: i.name, qty: i.qty, categoryId: i.categoryId })) });
 
+// ---------------------------------------------------------------- floor plan (Tischplan)
+// Canvas in abstract units; items are tables (with a number), areas (stage, bar, …) and text labels.
+const emptyLayout = () => ({ w: 1200, h: 800, items: [] });
+function cleanLayout(b) {
+  const n = (v, d = 0) => { const x = Math.round(Number(v)); return Number.isFinite(x) ? x : d; };
+  const w = Math.max(400, Math.min(4000, n(b && b.w) || 1200)), h = Math.max(300, Math.min(3000, n(b && b.h) || 800));
+  const items = (Array.isArray(b && b.items) ? b.items : []).slice(0, 600).map((it) => {
+    const kind = ['table', 'area', 'label'].includes(it.kind) ? it.kind : 'table';
+    const iw = Math.max(20, Math.min(w, n(it.w) || 80)), ih = Math.max(20, Math.min(h, n(it.h) || 80));
+    return { id: str(it.id, 16) || uid(), kind, shape: it.shape === 'round' ? 'round' : 'rect',
+      no: kind === 'table' ? str(it.no, 8) : '', label: str(it.label, 40), color: /^#[0-9a-f]{6}$/i.test(it.color || '') ? it.color : '',
+      x: Math.max(0, Math.min(w - iw, n(it.x))), y: Math.max(0, Math.min(h - ih, n(it.y))), w: iw, h: ih };
+  });
+  return { w, h, items };
+}
+
 // ---------------------------------------------------------------- customer displays
 // A screen facing the guest (e.g. iPad mini) shows what the register it is paired with has entered.
 // The register pushes its state; the display (no login) follows it via its own event stream.
@@ -886,12 +902,13 @@ function noteLoginFail(key, max, windowMs, lockMs) {
   loginFails.set(key, f);
 }
 // ---------------------------------------------------------------- menu access (which user sees which menu item)
-const VIEWS = ['pos', 'service', 'kitchen', 'reports'];
+const VIEWS = ['pos', 'service', 'tables', 'kitchen', 'reports'];
 function roleViews(role) {
   if (role === 'kitchen') return ['kitchen'];
-  if (role === 'waiter') return ['service', 'reports'];
-  if (role === 'mobile') return ['pos', ...(db.settings.guestMode === 'direct' ? ['service'] : []), 'reports']; // waiter selling on a phone
-  return ['pos', ...(db.settings.guestMode === 'direct' ? ['service'] : []), 'kitchen', 'reports'];
+  const direct = db.settings.guestMode === 'direct';
+  if (role === 'waiter') return ['service', 'tables', 'reports'];
+  if (role === 'mobile') return ['pos', ...(direct ? ['service', 'tables'] : []), 'reports']; // waiter selling on a phone
+  return ['pos', ...(direct ? ['service', 'tables'] : []), 'kitchen', 'reports'];
 }
 function userViews(u) {
   if (u.role === 'admin') return [...roleViews('cashier'), 'admin']; // admins always see everything (Service only with table service)
@@ -1111,7 +1128,7 @@ async function api(req, res, url) {
     const sale = db.sales.find((s) => s.id === parts[1]);
     if (!sale) throw new HttpError(404, 'Sale not found');
     if (method === 'POST' && parts[2] === 'void') {
-      const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && can('pos', 'service'));
+      const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && can('pos', 'service', 'tables'));
       if (!isAdmin && !own) throw new HttpError(403, 'Only admins can cancel older or other people\'s sales');
       sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now();
       applyStock(sale.items, sale.voided ? +1 : -1); // voiding gives the items back to stock
@@ -1120,7 +1137,7 @@ async function api(req, res, url) {
       return send(res, 200, { sale });
     }
     if (method === 'POST' && parts[2] === 'pay') { // collect money for a guest order that went straight to the kitchen
-      needView('pos', 'service');
+      needView('pos', 'service', 'tables');
       if (!sale.unpaid || sale.voided) throw new HttpError(400, 'This order is already paid');
       const b = await readBody(req);
       const currency = cur(b.currency) ? b.currency : base().code; const c = cur(currency);
@@ -1158,7 +1175,7 @@ async function api(req, res, url) {
 
   // ---- guest orders waiting at the register
   if (parts[0] === 'guest-orders') {
-    needView('pos', 'service');
+    needView('pos', 'service', 'tables');
     if (method === 'GET') {
       const since = Date.now() - 18 * 3600 * 1000;
       return send(res, 200, {
@@ -1241,6 +1258,14 @@ async function api(req, res, url) {
   }
 
   // ---- settings
+  // ---- floor plan with tables (Tischplan) – per event
+  if (parts[0] === 'table-layout' && method === 'PUT') {
+    needAdmin();
+    db.settings.tableLayout = cleanLayout(await readBody(req));
+    save(); broadcast('config');
+    return send(res, 200, { tableLayout: db.settings.tableLayout });
+  }
+
   if (parts[0] === 'settings' && method === 'PUT') {
     needAdmin();
     const b = await readBody(req);

@@ -152,6 +152,24 @@ Besides the kiosk page (`/order`, with large pictures, good for tablets), there'
 
 Under *Verwaltung → Gäste-QR → Bestellseite für die Gäste*, choose which page the QR codes open. **Smartphone** is the default. QR codes you've already printed for `/order` keep working.
 
+## Floor plan and table monitor (Tischplan / Tische)
+
+**Drawing the plan** (*Verwaltung → Tischplan*):
+- Add **tables** (square or round, each with a number), whole **rows** of tables, **areas** (stage, bar, kitchen, entrance … in colour) and **text**.
+- **Drag** to move, use the **corner** to resize, and nudge with the arrow keys. *Am Raster ausrichten* keeps everything tidy.
+- If table service has a number of tables set, *Tische 1–n automatisch anlegen* creates them in one go.
+- **Plan speichern** saves the plan. Every event (Veranstaltung) has its own plan.
+
+**Table monitor** (menu item **🗺️ Tische**, for waiters, cashiers with table service and admins):
+- The plan shows live, colour-coded:
+  - **Green, pulsing:** ready – please deliver
+  - **Amber:** being prepared
+  - **White:** free
+- A badge shows the number of open orders, plus the amount and the waiting time in minutes. A **red halo** appears after 20 minutes.
+- **Tap a table** to see its orders, with **Kassieren** and reprint, exactly as in *Service*.
+- Orders for tables that aren't on the plan are listed below it.
+- On phones, swipe sideways across the plan.
+
 ## Customer display (e.g. iPad mini at the main register)
 
 A second screen facing the guest shows live what is entered at a register: the products, the total, and when paying the amount given and the change. After the payment it says *Vielen Dank!*, and after 4 seconds it shows the welcome screen again.
