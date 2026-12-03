@@ -201,7 +201,32 @@ const S = {
 };
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const APP = window.FestkassaApp || null; // set by the Festkassa Android app (handheld with built-in printer)
+// The Festkassa Android app (handheld with built-in printer) is reachable in two ways:
+// - inside the app's own web view: window.FestkassaApp (JS bridge)
+// - in Chrome, on devices whose web view is too old: the app's print helper at http://127.0.0.1:41414
+let APP = window.FestkassaApp || null;
+const HELPER = 'http://127.0.0.1:41414';
+async function probePrintHelper() {
+  if (APP || !/Android/i.test(navigator.userAgent)) return;
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), 2500) : null;
+    const r = await fetch(`${HELPER}/info`, { signal: ctl ? ctl.signal : undefined, cache: 'no-store' });
+    if (tm) clearTimeout(tm);
+    const info = await r.json();
+    if (!info || !info.ok) return;
+    APP = {
+      helper: true,
+      print: (b64) => fetch(`${HELPER}/print`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: b64 })
+        .then((x) => x.json()).then((j) => { if (!j.ok) window.festkassaPrintResult(false, j.error || '?'); })
+        .catch((e) => window.festkassaPrintResult(false, e.message)),
+      info: () => JSON.stringify(info),
+      setup: () => { fetch(`${HELPER}/setup`, { method: 'POST' }).catch(() => {}); },
+    };
+    render();
+  } catch (e) { /* no helper on this device */ }
+}
+probePrintHelper();
 const handheldPrinter = () => S.printers.find((p) => p.type === 'handheld');
 // the printer of this device: chosen per device; in the app the built-in printer is the default
 const stationPrinter = () => localStorage.getItem('stationPrinter') || (APP && handheldPrinter() ? handheldPrinter().id : '');

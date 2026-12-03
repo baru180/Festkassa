@@ -7,6 +7,8 @@
     <!-- built-in receipt printer is connected via (internal) Bluetooth -->
     <uses-permission android:name="android.permission.BLUETOOTH" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <!-- background print helper (when Festkassa runs in Chrome on devices with an old web engine) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:label="Festkassa"
@@ -31,5 +33,6 @@
                 <data android:scheme="festkassa" />
             </intent-filter>
         </activity>
+        <service android:name=".PrintService" android:exported="false" />
     </application>
 </manifest>

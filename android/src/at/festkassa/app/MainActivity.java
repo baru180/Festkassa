@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.net.http.SslCertificate;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -73,7 +74,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        printer = new Printer(new Printer.Listener() {
+        printer = Printer.get();
+        printer.setListener(new Printer.Listener() {
             @Override public void onResult(final boolean ok, final String message) {
                 ui.post(new Runnable() { @Override public void run() { reportPrint(ok, message); } });
             }
@@ -81,19 +83,45 @@ public class MainActivity extends Activity {
         String fromLink = urlFromIntent(getIntent());
         if (fromLink != null) prefs.edit().putString(KEY_URL, fromLink).apply();
         String url = prefs.getString(KEY_URL, null);
-        if (url == null) showSetup(null); else showWeb(url);
+        if (url == null || getIntent().getBooleanExtra("setup", false)) showSetup(null); else open(url);
+    }
+
+    /**
+     * Old devices (e.g. Android 6) have a built-in web engine that is too old for Festkassa, but an up-to-date Chrome.
+     * Then Festkassa runs in Chrome and this app prints in the background (PrintService).
+     */
+    private void open(String url) {
+        startService(new Intent(this, PrintService.class));
+        if (useChrome()) { openChrome(url); finish(); } else showWeb(url);
+    }
+
+    static int major(String v) { try { return Integer.parseInt(v.split("\\.")[0]); } catch (Exception e) { return 0; } }
+    private int pkgMajor(String pkg) { try { return major(getPackageManager().getPackageInfo(pkg, 0).versionName); } catch (Exception e) { return 0; } }
+    private int webViewMajor() {
+        if (Build.VERSION.SDK_INT >= 26) { android.content.pm.PackageInfo p = WebView.getCurrentWebViewPackage(); if (p != null) return major(p.versionName); }
+        return Math.max(pkgMajor("com.google.android.webview"), pkgMajor("com.android.webview"));
+    }
+    private boolean useChrome() { return webViewMajor() < 80 && pkgMajor("com.android.chrome") >= 80; }
+
+    private void openChrome(String url) {
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url + "/"));
+        i.setPackage("com.android.chrome");
+        i.putExtra(android.provider.Browser.EXTRA_APPLICATION_ID, getPackageName()); // reuse the same Chrome tab
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (Exception e) { i.setPackage(null); try { startActivity(i); } catch (Exception ignored) { } }
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         String fromLink = urlFromIntent(intent);
-        if (fromLink != null) { prefs.edit().putString(KEY_URL, fromLink).apply(); showWeb(fromLink); }
+        if (fromLink != null) { prefs.edit().putString(KEY_URL, fromLink).apply(); open(fromLink); }
+        else if (intent.getBooleanExtra("setup", false)) showSetup(null);
     }
 
     @Override
     protected void onDestroy() {
-        printer.close();
+        printer.setListener(null); // the printer stays connected for the background print helper
         super.onDestroy();
     }
 
@@ -161,8 +189,19 @@ public class MainActivity extends Activity {
         lp.topMargin = dp(16);
         box.addView(go, lp);
 
+        Button test = new Button(this);
+        test.setText("Testdruck");
+        box.addView(test, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        test.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Toast.makeText(MainActivity.this, "Drucke …", Toast.LENGTH_SHORT).show();
+                printer.print(testPage());
+            }
+        });
+
         TextView ver = new TextView(this);
-        ver.setText("App " + version() + " · Drucker: " + printer.describe());
+        ver.setText("App " + version() + " · Drucker: " + printer.describe()
+            + "\nWeb-Engine " + webViewMajor() + (useChrome() ? " (zu alt) → Anzeige in Chrome " + pkgMajor("com.android.chrome") + ", Druck im Hintergrund" : ""));
         ver.setTextSize(13);
         ver.setTextColor(Color.GRAY);
         ver.setPadding(0, dp(24), 0, 0);
@@ -173,7 +212,7 @@ public class MainActivity extends Activity {
                 String u = normalize(input.getText().toString());
                 if (u == null || u.equals("https:") || u.equals("http:")) { showSetup("Bitte eine Adresse eingeben."); return; }
                 prefs.edit().putString(KEY_URL, u).apply();
-                showWeb(u);
+                open(u);
             }
         };
         go.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { connect.run(); } });
@@ -340,8 +379,13 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------------ printing
+    private static byte[] testPage() {
+        String t = "\u001b@\u001ba\u0001\u001bE\u0001Festkassa\u001bE\u0000\nTestdruck OK\n--------------------------------\nWenn du das lesen kannst,\nfunktioniert der Drucker.\n\n\n\n";
+        try { return t.getBytes("US-ASCII"); } catch (Exception e) { return new byte[0]; }
+    }
+
     private void reportPrint(boolean ok, String message) {
-        if (web == null) return;
+        if (web == null) { Toast.makeText(this, ok ? "Gedruckt ✓" : "Druckfehler: " + message, ok ? Toast.LENGTH_SHORT : Toast.LENGTH_LONG).show(); return; }
         if (!ok) Toast.makeText(this, "Druckfehler: " + message, Toast.LENGTH_LONG).show();
         web.evaluateJavascript("window.festkassaPrintResult && window.festkassaPrintResult(" + ok + "," + JSONObject.quote(message == null ? "" : message) + ")", null);
     }
