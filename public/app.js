@@ -21,7 +21,7 @@ const I18N = {
     tNetwork: 'Netzwerk – LAN / WLAN (ESC/POS, Port 9100)', tDevice: 'USB – Gerätepfad (Linux/Raspberry Pi, Windows-Freigabe)',
     tCups: 'USB/Netz – Systemdrucker roh (macOS/Linux CUPS)', tBrowser: 'Browser-Druck (jeder installierte Drucker am Kassagerät)', tHandheld: 'Handgerät – eingebauter Drucker (Festkassa-App, z. B. JP-Q2)',
     handheldShort: 'Handgerät (App)', needApp: 'Dieser Drucker funktioniert nur in der Festkassa-App am Handgerät', appPrintFail: 'Gerätedrucker', handheldInfo: 'Druckt auf dem eingebauten Drucker des Handgeräts, auf dem gerade verkauft wird. In der Festkassa-App wird er automatisch als „Drucker dieser Kassa“ verwendet. Ein solcher Drucker reicht für alle Handgeräte.',
-    devices: 'Geräte', devTitle: 'Handgeräte mit eingebautem Drucker (Android)', devIntro: 'Kassa-Handgeräte wie der JP-Q2 brauchen die Festkassa-App: Sie druckt Beleg und Einzelbons direkt am Gerät und funktioniert auch auf alten Android-Versionen.', devStep1: 'Am Handgerät diesen QR-Code scannen (oder die Adresse im Browser öffnen) und die App herunterladen.', devStep2: 'Datei antippen → bei „Unbekannte Quellen“ einmalig erlauben → Installieren.', devStep3: 'App öffnen und diese Server-Adresse eingeben:', devStep4: 'Mit PIN anmelden – der eingebaute Drucker wird automatisch verwendet.', devPrinterOk: 'Drucker vom Typ „Handgerät“ ist angelegt', devPrinterMissing: 'Es gibt noch keinen Drucker vom Typ „Handgerät“.', devCreatePrinter: 'Jetzt anlegen', devMatrixHint: 'In der Druck-Matrix bestimmt die Spalte „Drucker dieser Kassa“, was am Handgerät gedruckt wird (z. B. Einzelbons für Speisen und Getränke).', devThisApp: 'Dieses Gerät verwendet die Festkassa-App', devAppVersion: 'App-Version', devPrinterFound: 'Drucker', devTestHere: 'Testdruck auf diesem Gerät', devUpdate: 'Update: neue App herunterladen und installieren. Meldet Android „App nicht installiert“, die alte App vorher deinstallieren und danach die Server-Adresse neu eingeben.', devDownload: 'App herunterladen', appServer: 'Server-Adresse ändern',
+    devices: 'Geräte', devTitle: 'Handgeräte mit eingebautem Drucker (Android)', devIntro: 'Kassa-Handgeräte wie der JP-Q2 brauchen die Festkassa-App: Sie druckt Beleg und Einzelbons direkt am Gerät und funktioniert auch auf alten Android-Versionen.', devStep1: 'Am Handgerät diesen QR-Code scannen (oder die Adresse im Browser öffnen) und die App herunterladen.', devStep2: 'Datei antippen → bei „Unbekannte Quellen“ einmalig erlauben → Installieren.', devStep3: 'App öffnen und diese Server-Adresse eingeben:', devStep4: 'Mit PIN anmelden – der eingebaute Drucker wird automatisch verwendet.', devPrinterOk: 'Drucker vom Typ „Handgerät“ ist angelegt', devPrinterMissing: 'Es gibt noch keinen Drucker vom Typ „Handgerät“.', devCreatePrinter: 'Jetzt anlegen', devMatrixHint: 'In der Druck-Matrix bestimmt die Spalte „Drucker dieser Kassa“, was am Handgerät gedruckt wird (z. B. Einzelbons für Speisen und Getränke).', devThisApp: 'Dieses Gerät verwendet die Festkassa-App', devAppVersion: 'App-Version', devPrinterFound: 'Drucker', devTestHere: 'Testdruck auf diesem Gerät', devUpdate: 'Update: neue App herunterladen und installieren. Meldet Android „App nicht installiert“, die alte App vorher deinstallieren und danach die Server-Adresse neu eingeben.', devDownload: 'App herunterladen', fullscreen: 'Vollbild (bleibt auf diesem Gerät eingeschaltet)', appServer: 'Server-Adresse ändern',
     code: 'Code', symbol: 'Symbol', rate: 'Kurs (pro 1 Basiswährung)', decimals: 'Nachkommastellen', base: 'Basis',
     festivalName: 'Name des Festes', receiptHeader: 'Bon-Kopf', receiptFooter: 'Bon-Fußzeile', baseCurrency: 'Basiswährung (Preise)',
     ticketMode: 'Was wird gedruckt?', modeReceipt: 'Ein Kassenbon pro Verkauf', modeTickets: 'Einzelbons (ein Zettel pro Artikel, z. B. für Ausgabe)',
@@ -111,7 +111,7 @@ const I18N = {
     tNetwork: 'Network – LAN / Wi-Fi (ESC/POS, port 9100)', tDevice: 'USB – device path (Linux/Raspberry Pi, Windows share)',
     tCups: 'USB/Net – raw system printer (macOS/Linux CUPS)', tBrowser: 'Browser print (any printer installed on the register device)', tHandheld: 'Handheld – built-in printer (Festkassa app, e.g. JP-Q2)',
     handheldShort: 'Handheld (app)', needApp: 'This printer only works in the Festkassa app on the handheld', appPrintFail: 'Device printer', handheldInfo: 'Prints on the built-in printer of the handheld that makes the sale. In the Festkassa app it is used automatically as “printer for this register”. One such printer covers all handhelds.',
-    devices: 'Devices', devTitle: 'Handhelds with built-in printer (Android)', devIntro: 'Handheld registers such as the JP-Q2 need the Festkassa app: it prints receipt and vouchers right on the device and also works on old Android versions.', devStep1: 'Scan this QR code on the handheld (or open the address in the browser) and download the app.', devStep2: 'Tap the file → allow “unknown sources” once → Install.', devStep3: 'Open the app and enter this server address:', devStep4: 'Log in with your PIN – the built-in printer is used automatically.', devPrinterOk: 'A printer of type “handheld” exists', devPrinterMissing: 'There is no printer of type “handheld” yet.', devCreatePrinter: 'Create now', devMatrixHint: 'In the print matrix, the column “printer for this register” decides what prints on the handheld (e.g. vouchers for food and drinks).', devThisApp: 'This device uses the Festkassa app', devAppVersion: 'App version', devPrinterFound: 'Printer', devTestHere: 'Test print on this device', devUpdate: 'Update: download and install the new app. If Android says “App not installed”, uninstall the old app first and enter the server address again afterwards.', devDownload: 'Download app', appServer: 'Change server address',
+    devices: 'Devices', devTitle: 'Handhelds with built-in printer (Android)', devIntro: 'Handheld registers such as the JP-Q2 need the Festkassa app: it prints receipt and vouchers right on the device and also works on old Android versions.', devStep1: 'Scan this QR code on the handheld (or open the address in the browser) and download the app.', devStep2: 'Tap the file → allow “unknown sources” once → Install.', devStep3: 'Open the app and enter this server address:', devStep4: 'Log in with your PIN – the built-in printer is used automatically.', devPrinterOk: 'A printer of type “handheld” exists', devPrinterMissing: 'There is no printer of type “handheld” yet.', devCreatePrinter: 'Create now', devMatrixHint: 'In the print matrix, the column “printer for this register” decides what prints on the handheld (e.g. vouchers for food and drinks).', devThisApp: 'This device uses the Festkassa app', devAppVersion: 'App version', devPrinterFound: 'Printer', devTestHere: 'Test print on this device', devUpdate: 'Update: download and install the new app. If Android says “App not installed”, uninstall the old app first and enter the server address again afterwards.', devDownload: 'Download app', fullscreen: 'Full screen (stays on for this device)', appServer: 'Change server address',
     code: 'Code', symbol: 'Symbol', rate: 'Rate (per 1 base currency)', decimals: 'Decimals', base: 'Base',
     festivalName: 'Festival name', receiptHeader: 'Receipt header', receiptFooter: 'Receipt footer', baseCurrency: 'Base currency (prices)',
     ticketMode: 'What gets printed?', modeReceipt: 'One receipt per sale', modeTickets: 'Item vouchers (one slip per item, e.g. for food counter)',
@@ -431,6 +431,15 @@ function syncDisplay(force) {
 let cdBeat = 0;
 setInterval(() => { if (!cdOn() || !S.me) return; cdBeat++; if ((S.modal && S.modal.kind === 'cdisplay') || cdBeat % 10 === 0) syncDisplay(true); }, 3000);
 
+// ------------------------------------------------------------------ full screen (hides Chrome's address bar, e.g. on handhelds)
+// Browsers only allow full screen after a tap, so when it is switched on for this device,
+// the first tap after loading (or after returning to the page) enters full screen again.
+const fsSupported = () => !!(document.documentElement.requestFullscreen && document.fullscreenEnabled) && ('ontouchstart' in window || /Android/i.test(navigator.userAgent));
+const fsWanted = () => localStorage.getItem('fullscreen') === '1';
+function enterFs() { if (!document.fullscreenElement && fsSupported()) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
+document.addEventListener('pointerup', () => { if (fsWanted() && !document.fullscreenElement) enterFs(); }, true);
+document.addEventListener('fullscreenchange', () => { if (S.me) render(); });
+
 // ------------------------------------------------------------------ menu access
 const VIEW_ORDER = ['pos', 'service', 'tables', 'kitchen', 'reports', 'admin'];
 const canView = (v) => !!S.me && (S.me.views || []).includes(v);
@@ -511,7 +520,7 @@ function render() {
   morph($app, `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
-      <div class="who">${isPhone() ? '' : langBtn()}<button class="small me" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout" title="${t('logout')}">${isPhone() ? '⏻' : t('logout')}</button></div>
+      <div class="who">${fsSupported() ? `<button class="small" data-act="fullscreen" title="${t('fullscreen')}">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}${isPhone() ? '' : langBtn()}<button class="small me" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout" title="${t('logout')}">${isPhone() ? '⏻' : t('logout')}</button></div>
     </div>
     ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
     <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`);
@@ -1884,6 +1893,10 @@ const ACT = {
   viewReset: (d) => saveViews(d.id, null),
   cartToggle: () => { S.cartOpen = !S.cartOpen; render(); },
   appSetup: () => { if (APP && APP.setup) APP.setup(); },
+  fullscreen: () => {
+    if (document.fullscreenElement) { localStorage.setItem('fullscreen', '0'); document.exitFullscreen().catch(() => {}); }
+    else { localStorage.setItem('fullscreen', '1'); enterFs(); }
+  },
   tpAdd: (d) => { tpAddItem(d.k); render(); },
   tpRowOpen: () => { S.modal = { kind: 'tpRow' }; render(); },
   tpRowCreate: () => {
