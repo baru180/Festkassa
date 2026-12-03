@@ -24,12 +24,35 @@ class Printer {
 
     private static final UUID SPP = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB");
     private final ExecutorService queue = Executors.newSingleThreadExecutor();
-    private final Listener listener;
+    private final Listener listener; // unused for the shared instance, see listenerRef
     private BluetoothSocket socket;
     private OutputStream out;
     private String connectedName;
 
-    Printer(Listener listener) { this.listener = listener; }
+    private static Printer shared;
+    /** one printer connection for the whole app (screen and background print helper) */
+    static synchronized Printer get() { if (shared == null) shared = new Printer(null); return shared; }
+    private volatile Listener listenerRef;
+    void setListener(Listener l) { listenerRef = l; }
+
+    Printer(Listener listener) { this.listener = listener; this.listenerRef = listener; }
+
+    /** print and wait for the result; returns null on success, otherwise the error message */
+    String printSync(final byte[] data) {
+        try {
+            return queue.submit(new java.util.concurrent.Callable<String>() {
+                @Override public String call() {
+                    try { send(data); return null; }
+                    catch (Exception first) {
+                        closeQuietly();
+                        try { send(data); return null; } catch (Exception e) { closeQuietly(); return message(e); }
+                    }
+                }
+            }).get(60, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (Exception e) {
+            return "Zeitüberschreitung beim Drucken";
+        }
+    }
 
     void print(final byte[] data) {
         queue.execute(new Runnable() {
@@ -39,14 +62,15 @@ class Printer {
                 } catch (Exception first) {
                     closeQuietly(); // connection may have dropped – reconnect once
                     try { send(data); }
-                    catch (Exception e) { closeQuietly(); listener.onResult(false, message(e)); return; }
+                    catch (Exception e) { closeQuietly(); report(false, message(e)); return; }
                 }
-                listener.onResult(true, "");
+                report(true, "");
             }
         });
     }
 
-    void fail(String msg) { listener.onResult(false, msg); }
+    void fail(String msg) { report(false, msg); }
+    private void report(boolean ok, String msg) { Listener l = listenerRef; if (l != null) l.onResult(ok, msg); }
 
     void close() {
         queue.execute(new Runnable() { @Override public void run() { closeQuietly(); } });

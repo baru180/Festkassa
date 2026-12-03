@@ -200,6 +200,8 @@ Waiters can walk around with handheld registers, take the order, collect the mon
 
 The app also works on old Android versions such as Android 6. It checks your server's Let's Encrypt certificate itself, so there's no security warning. The app is built by GitHub (`android/`, workflow *Android app*) and published as a release, and the server passes it on under `/app/festkassa.apk`.
 
+**Old devices (e.g. JP-Q2 with Android 6):** their built-in web engine (WebView 52) is too old for Festkassa. The app detects this and **opens Festkassa in Chrome** instead, which has a newer engine. The app itself keeps running in the background as a **print helper**. You can recognise it by the notification "Festkassa Druck bereit". It only accepts print jobs from your Festkassa server. To change the server address or make a test print, tap that notification.
+
 Optional: so that updates install over the old app, store a signing key as GitHub secrets `ANDROID_KEYSTORE_B64` and `ANDROID_KEYSTORE_PASS`. Without them, each build gets a new key, and you need to uninstall the old app before installing an update.
 
 ## Tips for the festival day
