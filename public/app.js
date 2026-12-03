@@ -48,6 +48,13 @@ const I18N = {
     guestServe: 'Übergabe', servePickup: 'Gäste holen an der Ausgabe ab', serveTable: 'Wir bringen es an den Tisch', guestWelcome: 'Begrüßungstext',
     wifiSsid: 'WLAN-Name für Gäste', wifiPassword: 'WLAN-Passwort für Gäste', publicUrl: 'Adresse für QR-Codes (leer = automatisch)',
     qrHint: 'Die Handys der Gäste müssen im selben WLAN sein wie dieser Computer. Darum hat jede Karte zusätzlich einen WLAN-QR-Code – den zuerst scannen.',
+    tables: 'Tische', tableplan: 'Tischplan', tpIntro: 'Zeichne hier den Plan deines Festes: Tische mit Nummern, dazu Bereiche wie Bühne, Schank oder Küche. Der Tisch-Monitor zeigt die Bestellungen dann genau dort an.',
+    tpAddRect: '▢ Tisch', tpAddRound: '◯ Runder Tisch', tpAddRow: '▦ Reihe', tpAddArea: '▭ Bereich', tpAddLabel: 'T Text', tpNo: 'Tischnummer', tpLabel: 'Beschriftung', tpWidth: 'Breite', tpHeight: 'Höhe', tpShape: 'Form', tpRect: 'eckig', tpRound: 'rund', tpColor: 'Farbe',
+    tpDup: '⧉ Duplizieren', tpDel: '🗑 Löschen', tpSave: '💾 Plan speichern', tpReset: 'Änderungen verwerfen', tpSaved: 'Tischplan gespeichert', tpUnsaved: 'Ungespeicherte Änderungen', tpGrid: 'Am Raster ausrichten', tpCanvas: 'Plangröße (Breite × Höhe)',
+    tpHint: 'Ziehen = verschieben · Ecke unten rechts = Größe ändern · Pfeiltasten = fein verschieben · Entf = löschen', tpEmpty: 'Noch kein Tischplan – lege Tische an oder erzeuge sie automatisch.', tpAuto: 'Tische 1–{n} automatisch anlegen',
+    tpRowCount: 'Anzahl Tische', tpRowStart: 'Erste Nummer', tpRowDir: 'Richtung', tpHoriz: 'nebeneinander →', tpVert: 'untereinander ↓', tpRowCreate: 'Reihe anlegen', tpDupNo: 'Tischnummer doppelt', tpSelectHint: 'Tippe auf ein Element, um es zu bearbeiten.',
+    tpNoPlan: 'Noch kein Tischplan angelegt. Ein Admin zeichnet ihn unter Verwaltung → Tischplan.', tpFree: 'frei', tpPrep: 'in Zubereitung', tpReady: 'fertig – bitte bringen', tpNotOnPlan: 'Tische ohne Platz im Plan', tpTable: 'Tisch', tpNoOrders: 'Keine offenen Bestellungen an diesem Tisch.',
+    tpOffHint: 'Der Tisch-Monitor zeigt Bestellungen mit Tischservice. Schalte dafür unter Verwaltung → Einstellungen die Gäste-Bestellung auf „direkt (Tischservice)“.', tpLong: 'wartet lange', tpEditPlan: 'Plan bearbeiten', tpDefArea: 'Bereich', tpDefLabel: 'Text', tpWait: 'Min',
     qrLayout: 'Bestellseite für die Gäste', qrKiosk: 'Kiosk – große Bilder (Tablet)', qrPhone: 'Smartphone – kompakte Liste', qrLayoutHint: 'Beide Seiten funktionieren gleich (gleiche Bestellungen, Tischnummer, Status) – nur die Darstellung ist anders.',
     qrUrl: 'Adresse in den QR-Codes', tablesFrom: 'Tisch von', tablesTo: 'bis', generalCard: 'Zusätzlich eine Karte ohne Tischnummer (Speisekarte / Plakat)',
     printCards: 'Karten drucken', scanOrder: 'Scannen & bestellen', step1Wifi: '① WLAN verbinden', step2Order: '② Bestellen', password: 'Passwort',
@@ -131,6 +138,13 @@ const I18N = {
     guestServe: 'Hand-over', servePickup: 'Guests pick up at the counter', serveTable: 'We bring it to the table', guestWelcome: 'Welcome text',
     wifiSsid: 'Guest Wi-Fi name', wifiPassword: 'Guest Wi-Fi password', publicUrl: 'Address for QR codes (empty = automatic)',
     qrHint: 'Guests\' phones must be on the same Wi-Fi as this computer. That is why every card also has a Wi-Fi QR code – scan that first.',
+    tables: 'Tables', tableplan: 'Floor plan', tpIntro: 'Draw the plan of your festival here: tables with numbers, plus areas such as stage, bar or kitchen. The table monitor then shows the orders right there.',
+    tpAddRect: '▢ Table', tpAddRound: '◯ Round table', tpAddRow: '▦ Row', tpAddArea: '▭ Area', tpAddLabel: 'T Text', tpNo: 'Table number', tpLabel: 'Label', tpWidth: 'Width', tpHeight: 'Height', tpShape: 'Shape', tpRect: 'square', tpRound: 'round', tpColor: 'Colour',
+    tpDup: '⧉ Duplicate', tpDel: '🗑 Delete', tpSave: '💾 Save plan', tpReset: 'Discard changes', tpSaved: 'Floor plan saved', tpUnsaved: 'Unsaved changes', tpGrid: 'Snap to grid', tpCanvas: 'Plan size (width × height)',
+    tpHint: 'Drag = move · bottom-right corner = resize · arrow keys = nudge · Del = delete', tpEmpty: 'No floor plan yet – add tables or create them automatically.', tpAuto: 'Create tables 1–{n} automatically',
+    tpRowCount: 'Number of tables', tpRowStart: 'First number', tpRowDir: 'Direction', tpHoriz: 'side by side →', tpVert: 'one below the other ↓', tpRowCreate: 'Create row', tpDupNo: 'duplicate table number', tpSelectHint: 'Tap an element to edit it.',
+    tpNoPlan: 'No floor plan yet. An admin draws it under Admin → Floor plan.', tpFree: 'free', tpPrep: 'being prepared', tpReady: 'ready – please deliver', tpNotOnPlan: 'Tables not on the plan', tpTable: 'Table', tpNoOrders: 'No open orders at this table.',
+    tpOffHint: 'The table monitor shows orders with table service. Turn guest ordering to “direct (table service)” under Admin → Settings.', tpLong: 'waiting long', tpEditPlan: 'Edit plan', tpDefArea: 'Area', tpDefLabel: 'Text', tpWait: 'min',
     qrLayout: 'Ordering page for guests', qrKiosk: 'Kiosk – large pictures (tablet)', qrPhone: 'Smartphone – compact list', qrLayoutHint: 'Both pages work the same way (same orders, table number, status) – only the layout differs.',
     qrUrl: 'Address in the QR codes', tablesFrom: 'Tables from', tablesTo: 'to', generalCard: 'Also one card without a table number (menu / poster)',
     printCards: 'Print cards', scanOrder: 'Scan & order', step1Wifi: '① Join Wi-Fi', step2Order: '② Order', password: 'Password',
@@ -333,7 +347,7 @@ const roleName = (r) => r === 'admin' ? t('administrator') : r === 'kitchen' ? t
 const isPhone = () => window.innerWidth <= 480 || (S.me && S.me.role === 'mobile');
 
 let resizeT = null;
-window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.me && !S.modal && !DRAG) render(); }, 200); });
+window.addEventListener('resize', () => { tpScale(); clearTimeout(resizeT); resizeT = setTimeout(() => { if (S.me && !S.modal && !DRAG) render(); }, 200); });
 
 // ------------------------------------------------------------------ customer display (screen facing the guest)
 const CD_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -392,7 +406,7 @@ let cdBeat = 0;
 setInterval(() => { if (!cdOn() || !S.me) return; cdBeat++; if ((S.modal && S.modal.kind === 'cdisplay') || cdBeat % 10 === 0) syncDisplay(true); }, 3000);
 
 // ------------------------------------------------------------------ menu access
-const VIEW_ORDER = ['pos', 'service', 'kitchen', 'reports', 'admin'];
+const VIEW_ORDER = ['pos', 'service', 'tables', 'kitchen', 'reports', 'admin'];
 const canView = (v) => !!S.me && (S.me.views || []).includes(v);
 const firstView = () => VIEW_ORDER.find(canView) || 'none';
 
@@ -404,7 +418,7 @@ async function boot() {
     if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
     if (!canView(S.view)) S.view = firstView();
     connectLive();
-    if (canView('pos') || canView('service')) loadGuests();
+    if (canView('pos') || canView('service') || canView('tables')) loadGuests();
     if (S.view === 'kitchen') await loadKitchen(); else render();
   } catch (e) { if (e.message !== '401') { toast(e.message, true); showLogin(); } }
 }
@@ -459,7 +473,7 @@ let lastAutofocus = null;
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
   if (S.view === 'login' || !S.me) { morph($app, renderLogin()); return; }
-  const label = { pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
+  const label = { tables: `🗺️ ${t('tables')}`, pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
   const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
   let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
   if (S.view === 'pos') body = renderPos();
@@ -467,6 +481,7 @@ function render() {
   else if (S.view === 'admin') body = renderAdmin();
   else if (S.view === 'kitchen') body = renderKitchen();
   else if (S.view === 'service') body = renderService();
+  else if (S.view === 'tables') body = renderTables();
   morph($app, `<div class="app">
     <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
       <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
@@ -478,6 +493,7 @@ function render() {
   if (f && f !== lastAutofocus) { f.focus(); if (f.select) f.select(); } // only when it newly appears
   lastAutofocus = f;
   syncDisplay();
+  tpScale();
 }
 
 // ------------------------------------------------------------------ POS
@@ -856,7 +872,7 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'devices', 'currencies', 'settings', 'guestqr', 'data'];
+  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'devices', 'currencies', 'settings', 'guestqr', 'tableplan', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
@@ -865,6 +881,7 @@ function renderAdmin() {
   else if (tab === 'printmatrix') body = renderPrintMatrix();
   else if (tab === 'access') body = renderAccess();
   else if (tab === 'devices') body = renderDevices();
+  else if (tab === 'tableplan') body = renderTablePlan();
   else if (tab === 'events') body = renderEvents();
   else {
     const sc = SCHEMAS[tab];
@@ -990,7 +1007,19 @@ function renderModal() {
   else if (m.kind === 'guests') inner = renderGuestInbox();
   else if (m.kind === 'evNew') inner = renderEvNew(m);
   else if (m.kind === 'edit') inner = renderEdit(m);
-  else if (m.kind === 'cdisplay') {
+  else if (m.kind === 'tableOrders') {
+    const l = tableGroups().get(tpNorm(m.no)) || [];
+    inner = `<div class="modal wide tpwide"><h2>🗺️ ${t('tpTable')} ${esc(m.no)}</h2>
+      ${l.length ? `<div class="svgrid">${l.sort((a, b) => (b.ready - a.ready) || a.ts - b.ts).map(svCard).join('')}</div>` : `<p class="muted">${t('tpNoOrders')}</p>`}
+      <div class="actions"><button class="primary" data-act="closeModal">OK</button></div></div>`;
+  } else if (m.kind === 'tpRow') {
+    inner = `<div class="modal"><h2>▦ ${t('tpAddRow')}</h2><div class="form">
+      <div><label>${t('tpRowCount')}</label><input id="tpRowN" inputmode="numeric" value="6"></div>
+      <div><label>${t('tpRowStart')}</label><input id="tpRowS" inputmode="numeric" value="${tpNextNo(tpState().lay)}"></div>
+      <div><label>${t('tpRowDir')}</label><select id="tpRowD"><option value="h">${t('tpHoriz')}</option><option value="v">${t('tpVert')}</option></select></div>
+      <div><label>${t('tpShape')}</label><select id="tpRowF"><option value="rect">${t('tpRect')}</option><option value="round">${t('tpRound')}</option></select></div></div>
+      <div class="actions"><button data-act="closeModal">${t('cancel')}</button><button class="primary" data-act="tpRowCreate">${t('tpRowCreate')}</button></div></div>`;
+  } else if (m.kind === 'cdisplay') {
     const code = cdCode(), url = `${(S.settings.publicUrl || location.origin).replace(/\/+$/, '')}/display?c=${code}`;
     inner = `<div class="modal"><h2>🖥️ ${t('cdTitle')}</h2><p class="muted">${t('cdIntro')}</p>
       <label class="check"><input type="checkbox" id="cdOnBox" data-act="cdToggle" ${cdOn() ? 'checked' : ''}> <b>${t('cdOn')}</b></label>
@@ -1038,7 +1067,7 @@ function renderModal() {
 // ------------------------------------------------------------------ guest orders at the register
 const guestCount = () => S.guest.pending.length + S.guest.unpaid.length;
 async function loadGuests(notify) {
-  if (!S.me || !(canView('pos') || canView('service')) || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
+  if (!S.me || !(canView('pos') || canView('service') || canView('tables')) || !S.settings.guestMode || S.settings.guestMode === 'off') { S.guest = { pending: [], unpaid: [] }; return; }
   try {
     const before = new Set([...S.guest.pending.map((g) => g.id), ...S.guest.unpaid.map((g) => g.id)]);
     const wasReady = new Set(S.guest.unpaid.filter((g) => g.ready).map((g) => g.id));
@@ -1048,12 +1077,12 @@ async function loadGuests(notify) {
     const fresh = [...d.pending, ...d.unpaid].filter((g) => !before.has(g.id));
     const nowReady = d.unpaid.filter((g) => g.ready && !wasReady.has(g.id) && before.has(g.id));
     if (notify && !first && S.view === 'pos' && fresh.length) { toast(`📱 ${t('newGuestOrder')}`); beep(); }
-    if (notify && !first && S.view === 'service') {
+    if (notify && !first && (S.view === 'service' || S.view === 'tables')) {
       for (const g of fresh) toast(`🆕 ${t('svNewMsg')}: ${t('tableShort')} ${g.table || '?'}`);
       for (const g of nowReady) toast(`🍽️ ${t('tableShort')} ${g.table || '?'} ${t('svReadyMsg')}`);
       if (fresh.length || nowReady.length) { beep(); try { navigator.vibrate && navigator.vibrate([150, 80, 150]); } catch {} }
     }
-    if ((S.view === 'pos' || S.view === 'service') && (!S.modal || S.modal.kind === 'guests')) render();
+    if ((S.view === 'pos' || S.view === 'service' || S.view === 'tables') && (!S.modal || S.modal.kind === 'guests' || S.modal.kind === 'tableOrders')) render();
   } catch (e) { if (e.message !== '401') console.warn(e); }
 }
 function renderGuestInbox() {
@@ -1214,8 +1243,8 @@ function pmDraft() {
   return S.pm;
 }
 function renderAccess() {
-  const cols = ['pos', 'service', 'kitchen', 'reports'];
-  const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
+  const cols = ['pos', 'service', 'tables', 'kitchen', 'reports'];
+  const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, tables: `🗺️ ${t('tables')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
   const order = { admin: 0, cashier: 1, mobile: 2, waiter: 3, kitchen: 4 };
   const users = [...S.users].sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || a.name.localeCompare(b.name));
   const sw = (u, v) => {
@@ -1328,6 +1357,23 @@ async function toggleCategory(id, f) {
 }
 
 // ------------------------------------------------------------------ service view (waiters deliver table orders and collect the money)
+function svCard(g) {
+  const now = Date.now(), locale = LANG === 'de' ? 'de-AT' : 'en-GB';
+  const mins = Math.floor((now - g.ts) / 60000);
+  return `<div class="svcard ${g.ready ? 'ready' : ''}">
+    <div class="svtop"><div class="svtable"><small>${t('tableShort')}</small>${esc(g.table || '?')}</div>
+      <div class="svmeta"><b>#${g.no}</b><br>${new Date(g.ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · ${mins} ${t('svMin')}</div></div>
+    <div class="svstate">${g.ready ? `✅ ${t('svReady')}` : `👨‍🍳 ${t('svPrep')}`}</div>
+    ${g.guestName ? `<div class="svname">👤 ${esc(g.guestName)}</div>` : ''}
+    <div class="svitems">${g.items.map((i) => `<div><b>${i.qty}×</b> ${esc(i.name)}</div>`).join('')}</div>
+    ${g.note ? `<div class="knote" style="margin:0">✎ ${esc(g.note)}</div>` : ''}
+    <div class="svfoot"><div class="svamount">${money(g.total)}<small>${t('svToCollect')}</small></div>
+      <button class="ok svpay" data-act="collectGuest" data-id="${g.id}">💶 ${t('collect')}</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="small" data-act="svReprint" data-id="${g.id}">🖨️ ${t('svSlip')}</button>
+      ${S.me.role !== 'waiter' ? `<button class="small danger" data-act="void" data-id="${g.id}">${t('voidSale')}</button>` : ''}</div>
+  </div>`;
+}
+
 function renderService() {
   if (S.settings.guestMode !== 'direct' && !S.guest.unpaid.length) return `<div class="page"><div class="card"><h2>🍽️ ${t('service')}</h2><p class="muted">${t('svOffHint')}</p></div></div>`;
   if (!S.guest.loaded) { setTimeout(() => loadGuests()); }
@@ -1336,26 +1382,11 @@ function renderService() {
   const all = [...S.guest.unpaid].sort((a, b) => (b.ready - a.ready) || a.ts - b.ts);
   const list = all.filter((g) => f === 'all' || (f === 'ready' ? g.ready : !g.ready));
   const sum = all.reduce((a, g) => a + g.total, 0);
-  const card = (g) => {
-    const mins = Math.floor((now - g.ts) / 60000);
-    return `<div class="svcard ${g.ready ? 'ready' : ''}">
-      <div class="svtop"><div class="svtable"><small>${t('tableShort')}</small>${esc(g.table || '?')}</div>
-        <div class="svmeta"><b>#${g.no}</b><br>${new Date(g.ts).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })} · ${mins} ${t('svMin')}</div></div>
-      <div class="svstate">${g.ready ? `✅ ${t('svReady')}` : `👨‍🍳 ${t('svPrep')}`}</div>
-      ${g.guestName ? `<div class="svname">👤 ${esc(g.guestName)}</div>` : ''}
-      <div class="svitems">${g.items.map((i) => `<div><b>${i.qty}×</b> ${esc(i.name)}</div>`).join('')}</div>
-      ${g.note ? `<div class="knote" style="margin:0">✎ ${esc(g.note)}</div>` : ''}
-      <div class="svfoot"><div class="svamount">${money(g.total)}<small>${t('svToCollect')}</small></div>
-        <button class="ok svpay" data-act="collectGuest" data-id="${g.id}">💶 ${t('collect')}</button></div>
-      <div class="row" style="justify-content:flex-end"><button class="small" data-act="svReprint" data-id="${g.id}">🖨️ ${t('svSlip')}</button>
-        ${S.me.role !== 'waiter' ? `<button class="small danger" data-act="void" data-id="${g.id}">${t('voidSale')}</button>` : ''}</div>
-    </div>`;
-  };
   const chip = (k, l, n) => `<button class="${f === k ? 'active' : ''}" data-act="svFilter" data-v="${k}">${l} <b>${n}</b></button>`;
   return `<div class="page">
     <div class="svhead"><h2>🍽️ ${t('service')}</h2><div class="svsum">${t('svOpen')}: <b>${all.length}</b> · ${t('svToCollect')}: <b>${money(sum)}</b></div></div>
     <div class="tabs">${chip('all', t('svAll'), all.length)}${chip('ready', t('svReady'), all.filter((g) => g.ready).length)}${chip('prep', t('svPrep'), all.filter((g) => !g.ready).length)}</div>
-    ${list.length ? `<div class="svgrid">${list.map(card).join('')}</div>` : `<div class="card" style="text-align:center"><div style="font-size:2.4em">🍽️</div><b>${t('svNone')}</b><p class="muted">${t('svNoneHint')}</p></div>`}
+    ${list.length ? `<div class="svgrid">${list.map(svCard).join('')}</div>` : `<div class="card" style="text-align:center"><div style="font-size:2.4em">🍽️</div><b>${t('svNone')}</b><p class="muted">${t('svNoneHint')}</p></div>`}
   </div>`;
 }
 
@@ -1401,6 +1432,177 @@ function renderGuestQr() {
     </div>
     <div class="row end" style="margin-top:1em"><a href="${esc(base)}${page}" target="_blank"><button>${t('openGuestPage')} ↗</button></a><button class="primary" data-act="printPage">🖨️ ${t('printCards')} (${cards.length})</button></div></div>
     <div class="qrsheet">${cards.map(card).join('')}</div>`;
+}
+
+// ------------------------------------------------------------------ floor plan (editor in Verwaltung) + table monitor
+const TP_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fecaca', '#e9d5ff', '#e7e5e4'];
+const tpLayout = () => { const l = S.settings.tableLayout; return l && Array.isArray(l.items) ? l : { w: 1200, h: 800, items: [] }; };
+const tpNorm = (v) => String(v ?? '').trim().toLowerCase().replace(/^0+(?=\d)/, '');
+function tpState() {
+  if (!S.tp || (!S.tp.dirty && S.tp.src !== S.settings.tableLayout)) S.tp = { lay: JSON.parse(JSON.stringify(tpLayout())), src: S.settings.tableLayout, sel: null, dirty: false, grid: S.tp ? S.tp.grid : true };
+  return S.tp;
+}
+function tpNextNo(L) { let m = 0; for (const i of L.items) if (i.kind === 'table') { const n = parseInt(i.no, 10); if (n > m) m = n; } return String(m + 1); }
+const tpId = () => Math.random().toString(36).slice(2, 10);
+const tpPct = (L, it) => `left:${it.x / L.w * 100}%;top:${it.y / L.h * 100}%;width:${it.w / L.w * 100}%;height:${it.h / L.h * 100}%;--iw:${it.w};--ih:${it.h};`;
+function tpItemHtml(L, it, extra = {}) {
+  const cls = `tpitem k-${it.kind} ${it.kind === 'table' ? `shape-${it.shape}` : ''} ${extra.cls || ''}`;
+  const bg = it.kind === 'area' ? `background:${it.color || TP_COLORS[0]};` : '';
+  const inner = it.kind === 'table' ? `<span class="tno">${esc(it.no)}</span>${extra.inner || ''}` : `<span class="tlabel">${esc(it.label)}</span>`;
+  return `<div class="${cls}" data-id="${it.id}" ${extra.attrs || ''} style="${tpPct(L, it)}${bg}">${inner}${extra.edit ? '<i class="tprs" aria-hidden="true"></i>' : ''}</div>`;
+}
+// keep text inside tables proportional: 1 plan unit = --u pixels
+function tpScale() { for (const st of document.querySelectorAll('.tpstage')) { const w = Number(st.dataset.w) || 1200; st.style.setProperty('--u', st.clientWidth / w); } }
+
+function renderTablePlan() {
+  const tp = tpState(), L = tp.lay, sel = L.items.find((i) => i.id === tp.sel);
+  const nos = L.items.filter((i) => i.kind === 'table').map((i) => tpNorm(i.no));
+  const dup = new Set(nos.filter((n, i) => n && nos.indexOf(n) !== i));
+  const n = Number(S.settings.guestTables) || 0;
+  let panel = `<p class="muted small">${t('tpSelectHint')}</p>`;
+  if (sel) {
+    panel = `<div class="tpprops">
+      ${sel.kind === 'table' ? `<label>${t('tpNo')}<input data-bind="tpProp" data-k="no" value="${esc(sel.no)}" maxlength="8" autofocus></label>
+        <label>${t('tpShape')}<select data-bind="tpProp" data-k="shape"><option value="rect" ${sel.shape !== 'round' ? 'selected' : ''}>${t('tpRect')}</option><option value="round" ${sel.shape === 'round' ? 'selected' : ''}>${t('tpRound')}</option></select></label>`
+      : `<label>${t('tpLabel')}<input data-bind="tpProp" data-k="label" value="${esc(sel.label)}" maxlength="40" autofocus></label>`}
+      ${sel.kind === 'area' ? `<label>${t('tpColor')}<span class="tpcolors">${TP_COLORS.map((c) => `<button class="${(sel.color || TP_COLORS[0]) === c ? 'on' : ''}" data-act="tpColor" data-v="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}</span></label>` : ''}
+      <label>${t('tpWidth')}<input data-bind="tpProp" data-k="w" inputmode="numeric" value="${sel.w}"></label>
+      <label>${t('tpHeight')}<input data-bind="tpProp" data-k="h" inputmode="numeric" value="${sel.h}"></label>
+      <div class="row"><button class="small" data-act="tpDup">${t('tpDup')}</button><button class="small danger" data-act="tpDel">${t('tpDel')}</button></div></div>`;
+  }
+  return `<div class="card"><h2>🗺️ ${t('tableplan')}</h2><p class="muted">${t('tpIntro')}</p>
+    <div class="tptools">
+      <button data-act="tpAdd" data-k="rect">${t('tpAddRect')}</button><button data-act="tpAdd" data-k="round">${t('tpAddRound')}</button>
+      <button data-act="tpRowOpen">${t('tpAddRow')}</button><button data-act="tpAdd" data-k="area">${t('tpAddArea')}</button><button data-act="tpAdd" data-k="label">${t('tpAddLabel')}</button>
+      <span class="grow"></span>
+      <label class="check small"><input type="checkbox" data-bind="tpGrid" ${tp.grid ? 'checked' : ''}> ${t('tpGrid')}</label>
+      ${tp.dirty ? `<span class="pill" style="background:#fff3c4">${t('tpUnsaved')}</span><button class="small" data-act="tpReset">${t('tpReset')}</button>` : ''}
+      <button class="primary" data-act="tpSave" ${tp.dirty ? '' : 'disabled'}>${t('tpSave')}</button>
+    </div>
+    ${dup.size ? `<div class="hint" style="background:#fee2e2">⚠️ ${t('tpDupNo')}: ${[...dup].map(esc).join(', ')}</div>` : ''}
+    <div class="tpedit">
+      <div class="tpwrap">${L.items.length ? '' : `<div class="tpempty"><p>${t('tpEmpty')}</p>${n ? `<button class="primary" data-act="tpAuto">${t('tpAuto').replace('{n}', n)}</button>` : ''}</div>`}
+        <div class="tpstage edit" id="tpStage" data-w="${L.w}" style="aspect-ratio:${L.w} / ${L.h}">
+          ${L.items.map((it) => tpItemHtml(L, it, { edit: true, cls: `${it.id === tp.sel ? 'sel' : ''} ${it.kind === 'table' && dup.has(tpNorm(it.no)) ? 'dup' : ''}` })).join('')}
+        </div></div>
+      <div class="tpside">${panel}
+        <hr><label class="small">${t('tpCanvas')}<span class="row"><input data-bind="tpCanvas" data-k="w" inputmode="numeric" value="${L.w}" style="width:6em"> × <input data-bind="tpCanvas" data-k="h" inputmode="numeric" value="${L.h}" style="width:6em"></span></label>
+        <p class="muted small">💡 ${t('tpHint')}</p></div>
+    </div></div>`;
+}
+function tpAddItem(kind, over = {}) {
+  const tp = tpState(), L = tp.lay, k = L.items.length % 8;
+  const base = kind === 'area' ? { kind: 'area', w: 300, h: 160, label: t('tpDefArea'), color: TP_COLORS[0] }
+    : kind === 'label' ? { kind: 'label', w: 180, h: 50, label: t('tpDefLabel') }
+    : { kind: 'table', shape: kind === 'round' ? 'round' : 'rect', w: 90, h: 90, no: tpNextNo(L) };
+  const it = { id: tpId(), shape: 'rect', no: '', label: '', color: '', ...base, ...over };
+  if (it.x === undefined) { it.x = Math.round((L.w - it.w) / 2 / 10) * 10 + k * 20; it.y = Math.round((L.h - it.h) / 2 / 10) * 10 + k * 20; }
+  it.x = Math.max(0, Math.min(L.w - it.w, it.x)); it.y = Math.max(0, Math.min(L.h - it.h, it.y));
+  L.items.push(it); tp.sel = it.id; tp.dirty = true;
+  return it;
+}
+function tpCreateRow(count, start, dir, shape) {
+  const tp = tpState(), L = tp.lay, size = 90, gap = 30;
+  const bottom = L.items.reduce((m, i) => Math.max(m, i.y + i.h), 0);
+  let x = 40, y = bottom ? bottom + 40 : 40;
+  if (dir === 'v') { x = L.items.reduce((m, i) => Math.max(m, i.x + i.w), 0) + 40; y = 40; if (x + size > L.w) x = 40; }
+  if (y + size > L.h) y = 40;
+  let no = parseInt(start, 10); if (!Number.isFinite(no)) no = parseInt(tpNextNo(L), 10);
+  for (let i = 0; i < count; i++) {
+    const it = tpAddItem(shape, { x: dir === 'v' ? x : x + i * (size + gap), y: dir === 'v' ? y + i * (size + gap) : y, w: size, h: size, no: String(no + i) });
+    if (it.x + it.w > L.w || it.y + it.h > L.h) { it.x = Math.min(it.x, L.w - it.w); it.y = Math.min(it.y, L.h - it.h); }
+  }
+  tp.sel = null;
+}
+function tpAuto(n) {
+  const tp = tpState(), L = tp.lay, size = 90, gap = 40;
+  const cols = Math.max(1, Math.floor((L.w - 80 + gap) / (size + gap)));
+  for (let i = 0; i < n; i++) tpAddItem('rect', { x: 40 + (i % cols) * (size + gap), y: 40 + Math.floor(i / cols) * (size + gap), w: size, h: size, no: String(i + 1) });
+  const rows = Math.ceil(n / cols), need = 80 + rows * (size + gap);
+  if (need > L.h) L.h = Math.min(3000, need);
+  tp.sel = null;
+}
+// dragging / resizing in the editor (pointer events: mouse, finger, pencil)
+let TPD = null;
+document.addEventListener('pointerdown', (e) => {
+  const stage = e.target.closest && e.target.closest('#tpStage');
+  if (!stage || S.view !== 'admin') return;
+  const tp = tpState(), el = e.target.closest('.tpitem');
+  if (!el) { if (tp.sel) { tp.sel = null; render(); } return; }
+  const it = tp.lay.items.find((i) => i.id === el.dataset.id); if (!it) return;
+  e.preventDefault();
+  if (tp.sel !== it.id) { tp.sel = it.id; render(); }
+  TPD = { it, resize: !!e.target.closest('.tprs'), sx: e.clientX, sy: e.clientY, ox: it.x, oy: it.y, ow: it.w, oh: it.h, u: tp.lay.w / stage.clientWidth, moved: false };
+  try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+});
+document.addEventListener('pointermove', (e) => {
+  if (!TPD) return;
+  const L = S.tp.lay, it = TPD.it, g = S.tp.grid ? 10 : 1;
+  const dx = (e.clientX - TPD.sx) * TPD.u, dy = (e.clientY - TPD.sy) * TPD.u;
+  if (!TPD.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
+  TPD.moved = true;
+  const snap = (v) => Math.round(v / g) * g;
+  if (TPD.resize) {
+    it.w = Math.max(20, Math.min(L.w - it.x, snap(TPD.ow + dx)));
+    it.h = Math.max(20, Math.min(L.h - it.y, snap(TPD.oh + dy)));
+  } else {
+    it.x = Math.max(0, Math.min(L.w - it.w, snap(TPD.ox + dx)));
+    it.y = Math.max(0, Math.min(L.h - it.h, snap(TPD.oy + dy)));
+  }
+  const el = document.querySelector(`.tpitem[data-id="${it.id}"]`);
+  if (el) el.style.cssText = tpPct(L, it) + (it.kind === 'area' ? `background:${it.color || TP_COLORS[0]};` : '');
+});
+document.addEventListener('pointerup', () => { if (!TPD) return; const moved = TPD.moved; TPD = null; if (moved) { S.tp.dirty = true; render(); } });
+document.addEventListener('keydown', (e) => {
+  if (S.view !== 'admin' || S.adminTab !== 'tableplan' || !S.tp || !S.tp.sel || S.modal) return;
+  if (e.target.matches && e.target.matches('input, select, textarea')) return;
+  const L = S.tp.lay, it = L.items.find((i) => i.id === S.tp.sel); if (!it) return;
+  const step = e.shiftKey ? 50 : 10, mv = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (mv) { e.preventDefault(); it.x = Math.max(0, Math.min(L.w - it.w, it.x + mv[0])); it.y = Math.max(0, Math.min(L.h - it.h, it.y + mv[1])); S.tp.dirty = true; render(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); L.items = L.items.filter((i) => i !== it); S.tp.sel = null; S.tp.dirty = true; render(); }
+});
+
+// table monitor: the plan with the open table orders
+function tableGroups() {
+  const by = new Map();
+  for (const g of S.guest.unpaid) { const k = tpNorm(g.table); if (!by.has(k)) by.set(k, []); by.get(k).push(g); }
+  return by;
+}
+function renderTables() {
+  if (S.settings.guestMode !== 'direct' && !S.guest.unpaid.length) return `<div class="page"><div class="card"><h2>🗺️ ${t('tables')}</h2><p class="muted">${t('tpOffHint')}</p></div></div>`;
+  if (!S.guest.loaded) setTimeout(() => loadGuests());
+  const L0 = tpLayout(), by = tableGroups(), now = Date.now();
+  // zoom to the part of the plan that is used (empty space around it would only make the tables smaller)
+  let L = L0;
+  if (L0.items.length) {
+    const pad = 30, x0 = Math.max(0, Math.min(...L0.items.map((i) => i.x)) - pad), y0 = Math.max(0, Math.min(...L0.items.map((i) => i.y)) - pad);
+    const x1 = Math.min(L0.w, Math.max(...L0.items.map((i) => i.x + i.w)) + pad), y1 = Math.min(L0.h, Math.max(...L0.items.map((i) => i.y + i.h)) + pad);
+    L = { w: Math.max(200, x1 - x0), h: Math.max(150, y1 - y0), items: L0.items.map((i) => ({ ...i, x: i.x - x0, y: i.y - y0 })) };
+  }
+  const onPlan = new Set(L.items.filter((i) => i.kind === 'table').map((i) => tpNorm(i.no)));
+  const all = S.guest.unpaid, nReady = new Set(all.filter((g) => g.ready).map((g) => tpNorm(g.table))).size;
+  const nPrep = [...by.entries()].filter(([, l]) => !l.some((g) => g.ready)).length;
+  const tableInfo = (k) => {
+    const l = by.get(k) || [];
+    if (!l.length) return { cls: 'st-free', inner: '' };
+    const ready = l.some((g) => g.ready), sum = l.reduce((a, g) => a + g.total, 0);
+    const mins = Math.floor((now - Math.min(...l.map((g) => g.ts))) / 60000);
+    return { cls: `${ready ? 'st-ready' : 'st-prep'} ${mins >= 20 ? 'st-long' : ''}`,
+      inner: `<span class="tcnt">${l.length}</span><span class="tinfo">${money(sum)}</span><span class="twait">${mins} ${t('tpWait')}</span>` };
+  };
+  const ratio = L.w / L.h;
+  const missing = [...by.keys()].filter((k) => !onPlan.has(k));
+  return `<div class="page tpmonpage">
+    <div class="svhead"><h2>🗺️ ${t('tables')}</h2>
+      <div class="tplegend"><span class="lg st-ready">${t('tpReady')} <b>${nReady}</b></span><span class="lg st-prep">${t('tpPrep')} <b>${nPrep}</b></span><span class="lg st-free">${t('tpFree')}</span>
+        <span class="svsum">${t('svToCollect')}: <b>${money(all.reduce((a, g) => a + g.total, 0))}</b></span>
+        ${S.me.role === 'admin' ? `<button class="small" data-act="tpGoEdit">✏️ ${t('tpEditPlan')}</button>` : ''}</div></div>
+    ${L.items.length ? `<div class="tpscroll"><div class="tpmon" style="width:min(100%, calc((100vh - 150px) * ${ratio.toFixed(4)})); width:min(100%, calc((100dvh - 150px) * ${ratio.toFixed(4)}))">
+      <div class="tpstage" data-w="${L.w}" style="aspect-ratio:${L.w} / ${L.h}">
+        ${L.items.map((it) => { if (it.kind !== 'table') return tpItemHtml(L, it); const i = tableInfo(tpNorm(it.no)); return tpItemHtml(L, it, { cls: i.cls, inner: i.inner, attrs: `data-act="tpOpen" data-no="${esc(it.no)}" role="button"` }); }).join('')}
+      </div></div></div>` : `<div class="card"><p class="muted">${t('tpNoPlan')}</p></div>`}
+    ${missing.length ? `<div class="card"><b>${t('tpNotOnPlan')}:</b> ${missing.map((k) => { const l = by.get(k); return `<button class="small ${l.some((g) => g.ready) ? 'ok' : ''}" data-act="tpOpen" data-no="${esc(l[0].table || '')}">${t('tpTable')} ${esc(l[0].table || '?')} (${l.length})</button>`; }).join(' ')}</div>` : ''}
+  </div>`;
 }
 
 // ------------------------------------------------------------------ kitchen monitor
@@ -1480,7 +1682,7 @@ function connectLive() {
     if (S.kds.online) { S.kds.online = false; if (S.view === 'kitchen' && !S.modal) render(); }
     if (es.readyState === 2) { S.es = null; setTimeout(() => S.token && connectLive(), 3000); }
   });
-  const onOrders = () => { if (S.view === 'kitchen') loadKitchen(); else if (S.view === 'service' || S.view === 'pos') loadGuests(true); };
+  const onOrders = () => { if (S.view === 'kitchen') loadKitchen(); else if (S.view === 'service' || S.view === 'pos' || S.view === 'tables') loadGuests(true); };
   es.addEventListener('order', onOrders);
   es.addEventListener('change', onOrders);
   es.addEventListener('guest', () => loadGuests(true));
@@ -1494,7 +1696,7 @@ function connectLive() {
     }
     if (!S.modal && (S.view === 'pos' || (S.view === 'admin' && S.adminTab === 'products' && !document.activeElement?.dataset?.bind))) render();
   });
-  es.addEventListener('printerror', (ev) => { if (canView('pos') || canView('service')) { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
+  es.addEventListener('printerror', (ev) => { if (canView('pos') || canView('service') || canView('tables')) { try { toast(`${t('printFailed')}: ${JSON.parse(ev.data).message}`, true); } catch {} } });
   es.addEventListener('config', async (ev) => {
     let info = {}; try { info = JSON.parse(ev.data || '{}'); } catch {}
     if (info.eventChanged) { // another event was activated: start fresh everywhere
@@ -1508,7 +1710,7 @@ function connectLive() {
     if (fresh && fresh.me && fresh.me.views.join() !== before) { // an admin changed my menu items
       Object.assign(S, { me: fresh.me, settings: fresh.settings, users: fresh.users, events: fresh.events });
       if (!canView(S.view)) { S.modal = null; S.view = firstView(); if (S.view === 'kitchen') { loadKitchen(); return; } }
-      if (canView('pos') || canView('service')) loadGuests();
+      if (canView('pos') || canView('service') || canView('tables')) loadGuests();
       if (!S.modal) render();
       return;
     }
@@ -1520,7 +1722,7 @@ function connectLive() {
   });
 }
 // refresh the "minutes waiting" display and poll as a safety net
-setInterval(() => { if (S.view === 'kitchen' && S.me) loadKitchen(); else if ((S.view === 'pos' || S.view === 'service') && S.me) loadGuests(true); }, 20000);
+setInterval(() => { if (S.view === 'kitchen' && S.me) loadKitchen(); else if ((S.view === 'pos' || S.view === 'service' || S.view === 'tables') && S.me) loadGuests(true); }, 20000);
 // sound (iPad needs one tap before audio may play)
 let audioCtx = null;
 function unlockAudio() { try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); } catch {} }
@@ -1538,7 +1740,7 @@ function beep() {
 let wakeLock = null;
 async function keepAwake() { try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.view === 'kitchen') { keepAwake(); loadKitchen(); } });
-document.addEventListener('pointerdown', () => { if (S.me) unlockAudio(); if (S.view === 'kitchen' || S.view === 'service') keepAwake(); }, { passive: true });
+document.addEventListener('pointerdown', () => { if (S.me) unlockAudio(); if (S.view === 'kitchen' || S.view === 'service' || S.view === 'tables') keepAwake(); }, { passive: true });
 
 // ------------------------------------------------------------------ events
 const ACT = {
@@ -1654,6 +1856,23 @@ const ACT = {
   viewToggle: (d) => { const u = S.users.find((x) => x.id === d.id); if (!u) return; saveViews(u.id, u.views.includes(d.v) ? u.views.filter((v) => v !== d.v) : [...u.views, d.v]); },
   viewReset: (d) => saveViews(d.id, null),
   cartToggle: () => { S.cartOpen = !S.cartOpen; render(); },
+  tpAdd: (d) => { tpAddItem(d.k); render(); },
+  tpRowOpen: () => { S.modal = { kind: 'tpRow' }; render(); },
+  tpRowCreate: () => {
+    const n = Math.max(1, Math.min(60, parseInt(document.getElementById('tpRowN').value, 10) || 1));
+    tpCreateRow(n, document.getElementById('tpRowS').value, document.getElementById('tpRowD').value, document.getElementById('tpRowF').value);
+    S.modal = null; render();
+  },
+  tpAuto: () => { tpAuto(Number(S.settings.guestTables) || 0); render(); },
+  tpDup: () => { const tp = tpState(), it = tp.lay.items.find((i) => i.id === tp.sel); if (!it) return; tpAddItem(it.kind === 'table' ? it.shape : it.kind, { ...it, id: undefined, x: it.x + 20, y: it.y + 20, no: it.kind === 'table' ? tpNextNo(tp.lay) : '' }); render(); },
+  tpDel: () => { const tp = tpState(); tp.lay.items = tp.lay.items.filter((i) => i.id !== tp.sel); tp.sel = null; tp.dirty = true; render(); },
+  tpColor: (d) => { const tp = tpState(), it = tp.lay.items.find((i) => i.id === tp.sel); if (it) { it.color = d.v; tp.dirty = true; render(); } },
+  tpReset: () => { S.tp = null; tpState(); render(); },
+  tpSave: async () => {
+    try { const r = await api('PUT', 'table-layout', S.tp.lay); S.settings.tableLayout = r.tableLayout; S.tp = null; tpState(); toast(t('tpSaved')); render(); } catch (e) { fail(e); }
+  },
+  tpOpen: (d) => { S.modal = { kind: 'tableOrders', no: d.no }; render(); },
+  tpGoEdit: () => { S.view = 'admin'; S.adminTab = 'tableplan'; render(); },
   custDisplay: () => { S.modal = { kind: 'cdisplay' }; render(); if (cdOn()) syncDisplay(true); },
   cdToggle: () => {
     const on = !cdOn(); localStorage.setItem('regDisplayOn', on ? '1' : '0');
@@ -1722,6 +1941,11 @@ document.addEventListener('click', (e) => {
   const fn = ACT[el.dataset.act]; if (fn) fn(el.dataset, el, e);
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset && e.target.dataset.bind === 'tpProp' && (e.target.dataset.k === 'no' || e.target.dataset.k === 'label')) {
+    const tp = tpState(), it = tp.lay.items.find((i) => i.id === tp.sel);
+    if (it) { it[e.target.dataset.k] = e.target.value; tp.dirty = true; const n = document.querySelector(`.tpitem[data-id="${it.id}"] .tno, .tpitem[data-id="${it.id}"] .tlabel`); if (n) n.textContent = e.target.value; }
+    return;
+  }
   const b = e.target.dataset.bind;
   if (b === 'note' && S.modal) { S.modal.note = e.target.value; return; }
   if (b === 'given' && S.modal) {
@@ -1740,6 +1964,20 @@ document.addEventListener('change', async (e) => {
   else if (b === 'repUser') { S.rep.userId = el.value; loadReport(); }
   else if (b === 'qrUrl') { S.qr.url = el.value; render(); }
   else if (b === 'qrLayout') { localStorage.setItem('qrLayout', el.value); render(); }
+  else if (b === 'tpProp') {
+    const tp = tpState(), it = tp.lay.items.find((i) => i.id === tp.sel); if (!it) return;
+    const k = el.dataset.k;
+    if (k === 'w' || k === 'h') { const v = Math.max(20, Math.round(Number(el.value) || 0)); it[k] = Math.min(v, k === 'w' ? tp.lay.w - it.x : tp.lay.h - it.y); }
+    else it[k] = el.value.trim();
+    tp.dirty = true; render();
+  }
+  else if (b === 'tpGrid') { tpState().grid = el.checked; render(); }
+  else if (b === 'tpCanvas') {
+    const tp = tpState(), k = el.dataset.k;
+    tp.lay[k] = Math.max(k === 'w' ? 400 : 300, Math.min(k === 'w' ? 4000 : 3000, Math.round(Number(el.value) || 0)));
+    for (const it of tp.lay.items) { it.w = Math.min(it.w, tp.lay.w); it.h = Math.min(it.h, tp.lay.h); it.x = Math.max(0, Math.min(it.x, tp.lay.w - it.w)); it.y = Math.max(0, Math.min(it.y, tp.lay.h - it.h)); }
+    tp.dirty = true; render();
+  }
   else if (b === 'stockInline') {
     const v = el.value.trim();
     try { const r = await api('POST', `products/${el.dataset.id}/stock`, { stock: v === '' ? null : Math.max(0, Math.round(Number(v.replace(',', '.'))) || 0) }); const p = prodById(el.dataset.id); if (p) p.stock = r.product.stock; toast(t('saved')); render(); } catch (e) { fail(e); }
