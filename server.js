@@ -225,14 +225,19 @@ const MAP_850 = { 'Ç': 0x80, 'ü': 0x81, 'é': 0x82, 'â': 0x83, 'ä': 0x84, '�
   'ù': 0x97, 'Ö': 0x99, 'Ü': 0x9a, '£': 0x9c, 'á': 0xa0, 'í': 0xa1, 'ó': 0xa2, 'ú': 0xa3, 'ñ': 0xa4, 'Ñ': 0xa5, '½': 0xab,
   'ß': 0xe1, '°': 0xf8, '§': 0xf5, '·': 0xfa };
 const TRANSLIT = { 'ä': 'ae', 'ö': 'oe', 'ü': 'ue', 'Ä': 'Ae', 'Ö': 'Oe', 'Ü': 'Ue', 'ß': 'ss', '€': 'EUR', 'é': 'e', 'è': 'e', 'á': 'a', 'à': 'a', '½': '1/2', '–': '-', '—': '-', '„': '"', '“': '"', '”': '"', '’': "'" };
-const CODEPAGES = { cp858: 19, cp850: 2, cp437: 0, ascii: null };
+const CODEPAGES = { cp858: 19, cp1252: 16, cp850: 2, cp437: 0, ascii: null };
+// Windows-1252: Latin-1 letters keep their code, plus € and typographic quotes (supported by many low-cost printers)
+const MAP_1252 = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97 };
 
 function encode(str, codepage) {
   const out = [];
   for (const ch of str) {
     const c = ch.codePointAt(0);
     if (c < 128) { out.push(c); continue; }
-    if (codepage !== 'ascii') {
+    if (codepage === 'cp1252') {
+      if (MAP_1252[ch] !== undefined) { out.push(MAP_1252[ch]); continue; }
+      if (c >= 0xa0 && c <= 0xff) { out.push(c); continue; }
+    } else if (codepage !== 'ascii') {
       if (ch === '€' && codepage === 'cp858') { out.push(0xd5); continue; }
       if (MAP_850[ch] !== undefined && !(codepage === 'cp437' && ['§', '·'].includes(ch))) { out.push(MAP_850[ch]); continue; }
     }
@@ -245,7 +250,7 @@ function encode(str, codepage) {
 // A print "document" is a list of simple ops, rendered either to ESC/POS bytes
 // (server-side printers) or to HTML (browser printing on the cash desk device).
 function toEscPos(doc, printer) {
-  const cp = printer.codepage || 'cp858';
+  let cp = printer.codepage || 'cp858';
   const b = [0x1b, 0x40];
   if (CODEPAGES[cp] !== null && CODEPAGES[cp] !== undefined) b.push(0x1b, 0x74, CODEPAGES[cp]);
   const width = printer.width || 48;
@@ -263,6 +268,9 @@ function toEscPos(doc, printer) {
       b.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1d, 0x21, 0, ...encode('-'.repeat(width), cp), 0x0a);
     } else if (op.t === 'feed') {
       b.push(0x1b, 0x64, op.n || 1);
+    } else if (op.t === 'cp' && CODEPAGES[op.cp] !== undefined) { // switch character set (used by the test print)
+      cp = op.cp;
+      if (CODEPAGES[cp] !== null) b.push(0x1b, 0x74, CODEPAGES[cp]);
     } else if (op.t === 'cut') {
       b.push(0x1b, 0x64, 4);
       if (printer.cut !== false) b.push(0x1d, 0x56, 0x42, 0x00);
@@ -1251,8 +1259,16 @@ async function api(req, res, url) {
       { t: 'lr', l: '1 x Schnitzelsemmel', r: fmt(650) },
       { t: 'lr', l: 'Breite', r: `${p.width || 48} Zeichen` },
       { t: 'text', s: '1234567890'.repeat(5).slice(0, p.width || 48) },
-      { t: 'cut' },
     ];
+    if (p.type !== 'browser') { // which character set prints € and umlauts correctly on this printer?
+      const cur = p.codepage || 'cp858';
+      doc.push({ t: 'line' }, { t: 'text', s: 'Zeichensatz-Test', bold: true }, { t: 'text', s: 'Welche Zeile zeigt € und Umlaute richtig?' });
+      for (const [cp, label] of [['cp858', 'A CP858'], ['cp1252', 'B Win-1252'], ['cp850', 'C CP850'], ['cp437', 'D CP437']]) {
+        doc.push({ t: 'cp', cp }, { t: 'text', s: `${label}${cp === cur ? ' *' : ''}: € 6,50 äöü ÄÖÜ ß` });
+      }
+      doc.push({ t: 'cp', cp: cur }, { t: 'text', s: '* = aktuell eingestellt' });
+    }
+    doc.push({ t: 'cut' });
     const print = await printDocs(p.id, [doc], { drawer: true });
     return send(res, 200, { print });
   }
