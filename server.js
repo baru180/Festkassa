@@ -229,6 +229,17 @@ const CODEPAGES = { cp858: 19, cp1252: 16, cp850: 2, cp437: 0, ascii: null };
 // Windows-1252: Latin-1 letters keep their code, plus € and typographic quotes (supported by many low-cost printers)
 const MAP_1252 = { '€': 0x80, '‚': 0x82, '„': 0x84, '…': 0x85, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97 };
 
+// can this character be printed as one byte in the given character set? (otherwise it is written out, e.g. € → EUR)
+function canEncode(ch, cp) {
+  const c = ch.codePointAt(0);
+  if (c < 128) return true;
+  if (cp === 'ascii') return false;
+  if (cp === 'cp1252') return MAP_1252[ch] !== undefined || (c >= 0xa0 && c <= 0xff);
+  if (ch === '€') return cp === 'cp858';
+  return MAP_850[ch] !== undefined && !(cp === 'cp437' && ['§', '·'].includes(ch));
+}
+// replace characters the printer can't print BEFORE laying out columns, so the line widths stay right
+const printable = (s, cp) => [...String(s)].map((ch) => (canEncode(ch, cp) ? ch : (TRANSLIT[ch] || '?'))).join('');
 function encode(str, codepage) {
   const out = [];
   for (const ch of str) {
@@ -265,7 +276,7 @@ function toEscPos(doc, printer) {
       // printers without a € sign would print "EUR" on every line – keep product lines short, the total shows the currency
       const r = op.item && !['cp858', 'cp1252'].includes(cp) ? String(op.r).replace(/^€\s/, '') : op.r;
       b.push(0x1b, 0x61, 0, 0x1b, 0x45, op.bold ? 1 : 0, 0x1d, 0x21, op.big ? 0x11 : 0);
-      b.push(...encode(padLR(op.l, r, w), cp), 0x0a);
+      b.push(...encode(padLR(printable(op.l, cp), printable(r, cp), w), cp), 0x0a);
     } else if (op.t === 'line') {
       b.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1d, 0x21, 0, ...encode('-'.repeat(width), cp), 0x0a);
     } else if (op.t === 'feed') {
