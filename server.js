@@ -262,8 +262,10 @@ function toEscPos(doc, printer) {
       b.push(...encode(op.s, cp), 0x0a);
     } else if (op.t === 'lr') {
       const w = op.big ? Math.floor(width / 2) : width;
+      // printers without a € sign would print "EUR" on every line – keep product lines short, the total shows the currency
+      const r = op.item && !['cp858', 'cp1252'].includes(cp) ? String(op.r).replace(/^€\s/, '') : op.r;
       b.push(0x1b, 0x61, 0, 0x1b, 0x45, op.bold ? 1 : 0, 0x1d, 0x21, op.big ? 0x11 : 0);
-      b.push(...encode(padLR(op.l, op.r, w), cp), 0x0a);
+      b.push(...encode(padLR(op.l, r, w), cp), 0x0a);
     } else if (op.t === 'line') {
       b.push(0x1b, 0x61, 0, 0x1b, 0x45, 0, 0x1d, 0x21, 0, ...encode('-'.repeat(width), cp), 0x0a);
     } else if (op.t === 'feed') {
@@ -312,7 +314,7 @@ function receiptDoc(sale) {
   if (sale.unpaid) d.push({ t: 'text', s: '*** NOCH NICHT BEZAHLT ***', align: 'center', bold: true });
   if (sale.voided) d.push({ t: 'text', s: '*** STORNIERT ***', align: 'center', bold: true, big: true });
   d.push({ t: 'line' });
-  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty) });
+  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), item: true });
   d.push({ t: 'line' });
   d.push({ t: 'lr', l: 'SUMME', r: fmt(sale.total), bold: true, big: true });
   if (sale.currency !== base().code) d.push({ t: 'lr', l: `in ${sale.currency}`, r: fmt(sale.total, sale.currency) });
@@ -334,7 +336,7 @@ function orderSlipDoc(sale, items, printerName) {
   if (sale.table || sale.guestName) d.push({ t: 'text', s: [sale.table && `Tisch ${sale.table}`, sale.guestName].filter(Boolean).join(' · '), bold: true, big: !!sale.table });
   if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
   d.push({ t: 'line' });
-  for (const it of items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), bold: true });
+  for (const it of items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), bold: true, item: true });
   if (items.length > 1) { d.push({ t: 'line' }); d.push({ t: 'lr', l: 'Summe', r: fmt(items.reduce((a, i) => a + i.price * i.qty, 0)) }); }
   d.push({ t: 'cut' });
   return d;
@@ -481,7 +483,7 @@ function serviceSlipDoc(sale) {
   if (sale.guestName) d.push({ t: 'text', s: sale.guestName, bold: true });
   if (sale.note) d.push({ t: 'text', s: `Notiz: ${sale.note}`, bold: true });
   d.push({ t: 'line' });
-  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty) });
+  for (const it of sale.items) d.push({ t: 'lr', l: `${it.qty} x ${it.name}`, r: fmt(it.price * it.qty), item: true });
   d.push({ t: 'line' });
   d.push({ t: 'lr', l: sale.unpaid ? 'ZU KASSIEREN' : 'BEZAHLT', r: fmt(sale.total), bold: true, big: true });
   d.push({ t: 'feed', n: 1 }, { t: 'text', s: db.settings.festivalName || '', align: 'center' }, { t: 'cut' });
