@@ -89,15 +89,25 @@ class Printer {
         }
     }
 
+    private long lastUse = 0;
+    /** the built-in printer silently drops an idle Bluetooth connection; writing into it then "succeeds" but nothing prints */
+    private static final long IDLE_RECONNECT_MS = 15000;
+
     private void send(byte[] data) throws Exception {
+        if (socket != null && System.currentTimeMillis() - lastUse > IDLE_RECONNECT_MS) { closeQuietly(); Thread.sleep(300); }
         connect();
-        // send in chunks so the small printer buffer is not overrun
-        int chunk = 512;
+        // send in small pieces and give the printer time to print the lines, so its small buffer never overflows
+        // (an overflowing buffer loses whole vouchers without any error)
+        int chunk = 256;
         for (int i = 0; i < data.length; i += chunk) {
-            out.write(data, i, Math.min(chunk, data.length - i));
+            int n = Math.min(chunk, data.length - i);
+            out.write(data, i, n);
             out.flush();
-            if (data.length > chunk) Thread.sleep(30);
+            int lines = 0;
+            for (int k = i; k < i + n; k++) if (data[k] == 0x0a) lines++;
+            Thread.sleep(Math.max(20, lines * 35));
         }
+        lastUse = System.currentTimeMillis();
     }
 
     private void connect() throws Exception {
