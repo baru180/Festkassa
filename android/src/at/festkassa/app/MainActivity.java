@@ -130,41 +130,59 @@ public class MainActivity extends Activity {
         try { startActivity(i); return true; } catch (Exception e) { return false; }
     }
 
-    // ------------------------------------------------------------------ certificate (Android 6 does not know the Let's Encrypt root)
-    /** true if Android (system or user certificates) already trusts ISRG Root X1 → Chrome shows no warning */
-    private boolean rootTrusted() {
+    // ------------------------------------------------------------------ certificates (Android 6 does not know the Let's Encrypt roots)
+    // Let's Encrypt has two roots: X1 (RSA certificates) and X2 (ECDSA certificates, which Caddy uses by default).
+    // Both are installed so Chrome trusts the server whichever chain it sends.
+    private static final int[] ROOTS = { R.raw.isrg_root_x1, R.raw.isrg_root_x2 };
+    private static final String[] ROOT_NAMES = { "ISRG Root X1 (Let's Encrypt)", "ISRG Root X2 (Let's Encrypt)" };
+
+    private X509Certificate bundledRoot(int res) throws Exception {
+        InputStream in = getResources().openRawResource(res);
+        try { return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in); } finally { in.close(); }
+    }
+
+    /** true if Android (system or user certificates) already contains this root */
+    private boolean trusted(int idx) {
         try {
-            X509Certificate root = bundledRoot();
+            byte[] want = bundledRoot(ROOTS[idx]).getEncoded();
             KeyStore ks = KeyStore.getInstance("AndroidCAStore");
             ks.load(null, null);
             for (Enumeration<String> e = ks.aliases(); e.hasMoreElements(); ) {
                 Certificate c = ks.getCertificate(e.nextElement());
-                if (c != null && Arrays.equals(c.getEncoded(), root.getEncoded())) return true;
+                if (c != null && Arrays.equals(c.getEncoded(), want)) return true;
             }
         } catch (Exception ignored) { }
         return false;
     }
 
-    private X509Certificate bundledRoot() throws Exception {
-        InputStream in = getResources().openRawResource(R.raw.isrg_root_x1);
-        try { return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in); } finally { in.close(); }
-    }
+    private boolean rootTrusted() { return trusted(0) && trusted(1); }
 
+    /** installs the next missing root; called again after each one until both are there */
     private void installRoot() {
-        try {
-            Intent i = KeyChain.createInstallIntent();
-            i.putExtra(KeyChain.EXTRA_CERTIFICATE, bundledRoot().getEncoded());
-            i.putExtra(KeyChain.EXTRA_NAME, "ISRG Root X1 (Let's Encrypt)");
-            startActivityForResult(i, REQ_CERT);
-        } catch (Exception e) {
-            Toast.makeText(this, "Zertifikat konnte nicht installiert werden: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        for (int idx = 0; idx < ROOTS.length; idx++) {
+            if (trusted(idx)) continue;
+            try {
+                Intent i = KeyChain.createInstallIntent();
+                i.putExtra(KeyChain.EXTRA_CERTIFICATE, bundledRoot(ROOTS[idx]).getEncoded());
+                i.putExtra(KeyChain.EXTRA_NAME, ROOT_NAMES[idx]);
+                startActivityForResult(i, REQ_CERT + idx);
+            } catch (Exception e) {
+                Toast.makeText(this, "Zertifikat konnte nicht installiert werden: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            }
+            return;
         }
+        showSetup(null);
     }
 
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
-        if (req == REQ_CERT) showSetup(rootTrusted() ? null : "Zertifikat wurde nicht installiert.");
+        if (req != REQ_CERT && req != REQ_CERT + 1) return;
+        int idx = req - REQ_CERT;
+        if (!trusted(idx)) { showSetup("Zertifikat wurde nicht installiert."); return; }
+        if (!rootTrusted()) { installRoot(); return; }
+        Toast.makeText(this, "Zertifikate installiert. Bitte Chrome einmal schließen (Beenden erzwingen), damit es sie verwendet.", Toast.LENGTH_LONG).show();
+        showSetup(null);
     }
 
     static int major(String v) { try { return Integer.parseInt(v.split("\\.")[0]); } catch (Exception e) { return 0; } }
@@ -284,7 +302,7 @@ public class MainActivity extends Activity {
             boolean trusted = rootTrusted();
             String webApp = server().isEmpty() ? null : installedWebApp(server());
             TextView st = new TextView(this);
-            st.setText((trusted ? "✓ Zertifikat vertraut" : "✗ Zertifikat fehlt – Chrome zeigt eine Warnung, Installieren als App nicht möglich")
+            st.setText((trusted ? "✓ Zertifikate vertraut (ISRG Root X1 + X2)" : "✗ Zertifikat fehlt (" + (trusted(0) ? "" : "X1 ") + (trusted(1) ? "" : "X2") + ") – Chrome zeigt eine Warnung, Installieren als App nicht möglich")
                 + "\n" + (webApp != null ? "✓ Vollbild-App installiert – wird automatisch geöffnet"
                     : "✗ Vollbild-App noch nicht installiert: in Festkassa unter Verwaltung → Geräte „Als Vollbild-App installieren“ antippen"));
             st.setTextSize(14);
@@ -297,7 +315,7 @@ public class MainActivity extends Activity {
                 box.addView(cert, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
                 cert.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { installRoot(); } });
                 TextView ch = new TextView(this);
-                ch.setText("Android fragt nach einem Namen (einfach OK) und verlangt eine Displaysperre (PIN oder Muster), falls noch keine eingestellt ist.");
+                ch.setText("Es werden zwei Zertifikate nacheinander installiert – jeweils OK antippen. Android verlangt eine Displaysperre (PIN oder Muster), falls noch keine eingestellt ist. Danach Chrome einmal schließen (Einstellungen → Apps → Chrome → Beenden erzwingen).");
                 ch.setTextSize(13);
                 ch.setTextColor(Color.GRAY);
                 box.addView(ch);
