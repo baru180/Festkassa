@@ -12,6 +12,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.security.KeyChain;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
+import android.content.pm.ResolveInfo;
+import java.util.Enumeration;
+import java.util.List;
 import android.text.InputType;
 import android.util.Base64;
 import android.util.TypedValue;
@@ -62,6 +68,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "festkassa";
     private static final String KEY_URL = "serverUrl";
     private static final String KEY_TRUSTED = "trustedCerts";
+    static final String KEY_AUTOSTART = "autostart";
+    private static final int REQ_CERT = 7;
 
     private SharedPreferences prefs;
     private WebView web;
@@ -92,7 +100,71 @@ public class MainActivity extends Activity {
      */
     private void open(String url) {
         startService(new Intent(this, PrintService.class));
-        if (useChrome()) { openChrome(url); finish(); } else showWeb(url);
+        if (useChrome()) {
+            // kiosk: Festkassa installed from Chrome as a full-screen app ("Zum Startbildschirm hinzufügen") → open that one
+            if (!openInstalledWebApp(url)) openChrome(url);
+            finish();
+        } else showWeb(url);
+    }
+
+    /** Chrome installs web apps as small separate apps ("WebAPK", package org.chromium.webapk.…) that open the page full screen. */
+    private String installedWebApp(String url) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url + "/"));
+            i.addCategory(Intent.CATEGORY_BROWSABLE);
+            List<ResolveInfo> list = getPackageManager().queryIntentActivities(i, 0);
+            for (ResolveInfo r : list) {
+                String pkg = r.activityInfo != null ? r.activityInfo.packageName : null;
+                if (pkg != null && pkg.startsWith("org.chromium.webapk")) return pkg;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private boolean openInstalledWebApp(String url) {
+        String pkg = installedWebApp(url);
+        if (pkg == null) return false;
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url + "/?src=app"));
+        i.setPackage(pkg);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); return true; } catch (Exception e) { return false; }
+    }
+
+    // ------------------------------------------------------------------ certificate (Android 6 does not know the Let's Encrypt root)
+    /** true if Android (system or user certificates) already trusts ISRG Root X1 → Chrome shows no warning */
+    private boolean rootTrusted() {
+        try {
+            X509Certificate root = bundledRoot();
+            KeyStore ks = KeyStore.getInstance("AndroidCAStore");
+            ks.load(null, null);
+            for (Enumeration<String> e = ks.aliases(); e.hasMoreElements(); ) {
+                Certificate c = ks.getCertificate(e.nextElement());
+                if (c != null && Arrays.equals(c.getEncoded(), root.getEncoded())) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private X509Certificate bundledRoot() throws Exception {
+        InputStream in = getResources().openRawResource(R.raw.isrg_root_x1);
+        try { return (X509Certificate) CertificateFactory.getInstance("X.509").generateCertificate(in); } finally { in.close(); }
+    }
+
+    private void installRoot() {
+        try {
+            Intent i = KeyChain.createInstallIntent();
+            i.putExtra(KeyChain.EXTRA_CERTIFICATE, bundledRoot().getEncoded());
+            i.putExtra(KeyChain.EXTRA_NAME, "ISRG Root X1 (Let's Encrypt)");
+            startActivityForResult(i, REQ_CERT);
+        } catch (Exception e) {
+            Toast.makeText(this, "Zertifikat konnte nicht installiert werden: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int result, Intent data) {
+        super.onActivityResult(req, result, data);
+        if (req == REQ_CERT) showSetup(rootTrusted() ? null : "Zertifikat wurde nicht installiert.");
     }
 
     static int major(String v) { try { return Integer.parseInt(v.split("\\.")[0]); } catch (Exception e) { return 0; } }
@@ -148,13 +220,13 @@ public class MainActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(24), dp(32), dp(24), dp(24));
-        box.setBackgroundColor(Color.rgb(0xf6, 0xf1, 0xea));
+        box.setBackgroundColor(Color.rgb(0xf3, 0xf4, 0xf1));
 
         TextView title = new TextView(this);
         title.setText("Festkassa");
         title.setTextSize(30);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setTextColor(Color.rgb(0x7c, 0x2d, 0x12));
+        title.setTextColor(Color.rgb(0x13, 0x2a, 0x6b));
         box.addView(title);
 
         TextView info = new TextView(this);
@@ -198,6 +270,47 @@ public class MainActivity extends Activity {
                 printer.print(testPage());
             }
         });
+
+        if (useChrome()) {
+            // --- kiosk: full-screen web app + certificate
+            TextView kh = new TextView(this);
+            kh.setText("Vollbild-App (Kiosk)");
+            kh.setTextSize(18);
+            kh.setTypeface(Typeface.DEFAULT_BOLD);
+            kh.setTextColor(Color.rgb(0x13, 0x2a, 0x6b));
+            kh.setPadding(0, dp(24), 0, dp(4));
+            box.addView(kh);
+
+            boolean trusted = rootTrusted();
+            String webApp = server().isEmpty() ? null : installedWebApp(server());
+            TextView st = new TextView(this);
+            st.setText((trusted ? "✓ Zertifikat vertraut" : "✗ Zertifikat fehlt – Chrome zeigt eine Warnung, Installieren als App nicht möglich")
+                + "\n" + (webApp != null ? "✓ Vollbild-App installiert – wird automatisch geöffnet"
+                    : "✗ Vollbild-App noch nicht installiert: in Festkassa unter Verwaltung → Geräte „Als Vollbild-App installieren“ antippen"));
+            st.setTextSize(14);
+            st.setTextColor(Color.rgb(0x33, 0x3d, 0x55));
+            box.addView(st);
+
+            if (!trusted) {
+                Button cert = new Button(this);
+                cert.setText("Zertifikat installieren");
+                box.addView(cert, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+                cert.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { installRoot(); } });
+                TextView ch = new TextView(this);
+                ch.setText("Android fragt nach einem Namen (einfach OK) und verlangt eine Displaysperre (PIN oder Muster), falls noch keine eingestellt ist.");
+                ch.setTextSize(13);
+                ch.setTextColor(Color.GRAY);
+                box.addView(ch);
+            }
+
+            CheckBox auto = new CheckBox(this);
+            auto.setText("Beim Einschalten des Geräts automatisch starten");
+            auto.setChecked(prefs.getBoolean(KEY_AUTOSTART, true));
+            auto.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override public void onCheckedChanged(CompoundButton b, boolean on) { prefs.edit().putBoolean(KEY_AUTOSTART, on).apply(); }
+            });
+            box.addView(auto);
+        }
 
         TextView ver = new TextView(this);
         ver.setText("App " + version() + " · Drucker: " + printer.describe()
