@@ -504,11 +504,27 @@ function syncAttrs(o, n) {
   for (let i = o.attributes.length - 1; i >= 0; i--) { const a = o.attributes[i].name; if (!n.hasAttribute(a)) o.removeAttribute(a); }
   for (let i = 0; i < n.attributes.length; i++) { const a = n.attributes[i]; if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); }
 }
+// ------------------------------------------------------------------ line icons (top bar)
+const ICONS = {
+  pos: '<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><rect x="8" y="5.5" width="8" height="4" rx="1"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 16.5h.01M12 16.5h.01M15.5 16.5h.01"/>',
+  service: '<path d="M4 17h16M5.5 17a6.5 6.5 0 0 1 13 0M12 7.5V6M10.5 6h3M3 20h18"/>',
+  tables: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><circle cx="17.5" cy="6.5" r="3.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  kitchen: '<path d="M7 21h10M8 17h8v4H8zM8 17c-3 0-5-2.2-5-4.8C3 9.6 5 8 7.2 8.2 7.8 5.8 9.7 4 12 4s4.2 1.8 4.8 4.2C19 8 21 9.6 21 12.2 21 14.8 19 17 16 17"/>',
+  reports: '<path d="M4 20h16M7 16V11M12 16V6M17 16v-3"/>',
+  admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  logo: '<path d="M4 4h16v16l-2.7-1.6L14.7 20 12 18.4 9.3 20l-2.6-1.6L4 20z"/><path d="M8 9h8M8 13h5"/>',
+  fsOn: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  fsOff: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  logout: '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+};
+const ico = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 let lastAutofocus = null;
 function render() {
   if (DRAG) { DRAG.pendingRender = true; return; } // finish the drag first
   if (S.view === 'login' || !S.me) { morph($app, renderLogin()); return; }
-  const label = { tables: `🗺️ ${t('tables')}`, pos: t('pos'), service: `🍽️ ${t('service')}${S.guest.unpaid.length && S.me.role !== 'waiter' ? ` (${S.guest.unpaid.length})` : ''}`, kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
+  const label = { tables: t('tables'), pos: t('pos'), service: t('service'), kitchen: t('kitchen'), reports: t('reports'), admin: t('admin') };
+  const navBadge = { service: S.guest.unpaid.length && S.me.role !== 'waiter' ? S.guest.unpaid.length : 0 };
   const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
   let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
   if (S.view === 'pos') body = renderPos();
@@ -518,9 +534,9 @@ function render() {
   else if (S.view === 'service') body = renderService();
   else if (S.view === 'tables') body = renderTables();
   morph($app, `<div class="app">
-    <div class="topbar noprint"><span class="title">${esc(S.settings.festivalName || 'Festkassa')}</span>
-      <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}">${l}</button>`).join('')}</nav>
-      <div class="who">${fsSupported() ? `<button class="small" data-act="fullscreen" title="${t('fullscreen')}">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}${isPhone() ? '' : langBtn()}<button class="small me" data-act="myPin" title="${t('changePin')}">👤 ${esc(S.me.name)}</button><button class="small" data-act="logout" title="${t('logout')}">${isPhone() ? '⏻' : t('logout')}</button></div>
+    <div class="topbar noprint"><span class="title"><span class="logo">${ico('logo')}</span><span class="tt">${esc(S.settings.festivalName || 'Festkassa')}</span></span>
+      <nav>${nav.map(([k, l]) => `<button data-act="nav" data-v="${k}" class="${S.view === k ? 'active' : ''}" title="${esc(l)}" aria-label="${esc(l)}">${ico(k)}<span class="nl">${esc(l)}</span>${navBadge[k] ? `<span class="nb">${navBadge[k]}</span>` : ''}</button>`).join('')}</nav>
+      <div class="who">${fsSupported() ? `<button class="small ic" data-act="fullscreen" title="${t('fullscreen')}" aria-label="${t('fullscreen')}">${ico(document.fullscreenElement ? 'fsOff' : 'fsOn')}</button>` : ''}${isPhone() ? '' : langBtn()}<button class="small me ${isPhone() ? 'ic' : ''}" data-act="myPin" title="${esc(S.me.name)} – ${t('changePin')}">${ico('user')}${isPhone() ? '' : esc(S.me.name)}</button><button class="small ic" data-act="logout" title="${t('logout')}" aria-label="${t('logout')}">${ico('logout')}</button></div>
     </div>
     ${S.me.defaultPin ? `<div class="pinwarn noprint">⚠️ ${t('defaultPinWarn')} <button class="small primary" data-act="myPin">${t('changeNow')}</button></div>` : ''}
     <div class="main">${body}</div></div>${S.modal ? renderModal() : ''}`);
@@ -555,13 +571,14 @@ function renderPos() {
     <div class="left">
       <div class="cats">
         <button data-act="cat" data-id="" class="${!picked.length ? 'active' : ''}">${t('all')}</button>
-        ${usedCats.map((c) => `<button data-act="cat" data-id="${c.id}" style="--c:${esc(c.color)}" class="${picked.includes(c.id) ? 'active' : ''}" aria-pressed="${picked.includes(c.id)}">${picked.includes(c.id) ? '✓ ' : ''}${esc(c.name)}</button>`).join('')}
+        ${usedCats.map((c) => `<button data-act="cat" data-id="${c.id}" style="--c:${esc(c.color)}" class="${picked.includes(c.id) ? 'active' : ''}" aria-pressed="${picked.includes(c.id)}"><span class="dot"></span>${esc(c.name)}</button>`).join('')}
       </div>
       <div class="grid">${shown.map((p) => {
         const q = qtyOf(p.id);
         const st = stockOf(p), out = st !== null && st <= 0, low = st !== null && !out && st < lowLimit();
-        return `<button class="prod ${p.price < 0 ? 'neg' : ''} ${out ? 'soldout' : ''} ${low ? 'low' : ''}" style="--c:${esc(catById(p.categoryId)?.color || '#475569')}" ${out ? 'disabled aria-disabled="true"' : `data-act="addProd" data-id="${p.id}"`}>
-          <span>${esc(p.name)}</span><span class="price">${money(p.price)}</span>${q ? `<span class="badge">${q}</span>` : ''}
+        const cat = catById(p.categoryId);
+        return `<button class="prod ${p.price < 0 ? 'neg' : ''} ${out ? 'soldout' : ''} ${low ? 'low' : ''} ${q ? 'incart' : ''}" style="--c:${esc(cat?.color || '#475569')}" ${out ? 'disabled aria-disabled="true"' : `data-act="addProd" data-id="${p.id}"`}>
+          <span class="pic">${esc(window.festIcon ? window.festIcon.product(p, cat) : '🍽️')}</span><span class="pn">${esc(p.name)}</span><span class="price">${money(p.price)}</span>${q ? `<span class="badge">${q}</span>` : ''}
           ${out ? `<span class="stocktag out">${t('soldOut')}</span>` : st !== null ? `<span class="stocktag ${low ? 'low' : ''}">${t('left')} ${st}</span>` : ''}</button>`;
       }).join('')}</div>
     </div>
