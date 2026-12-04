@@ -952,6 +952,16 @@ function readBody(req) {
   });
 }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/manifest+json' };
+// installable web app: "Add to home screen" in Chrome opens Festkassa full screen without the address bar (kiosk use on handhelds)
+function serveManifest(res) {
+  const name = String(db.settings.festivalName || 'Festkassa').slice(0, 60);
+  const m = { name, short_name: name.length > 12 ? 'Festkassa' : name, id: '/', start_url: '/?src=app', scope: '/', display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
+    orientation: 'any', background_color: '#f3f4f1', theme_color: '#132a6b', lang: 'de',
+    icons: [{ src: '/app-192.png', sizes: '192x192', type: 'image/png' }, { src: '/app-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/app-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }] };
+  res.writeHead(200, { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-cache' });
+  res.end(JSON.stringify(m));
+}
 function serveStatic(req, res, pathname) {
   let p = pathname === '/' ? '/index.html' : (pathname === '/order' || pathname === '/order/') ? '/guest.html' : (pathname === '/display' || pathname === '/display/') ? '/display.html' : (pathname === '/m' || pathname === '/m/') ? '/guest-m.html' : pathname;
   const file = path.normalize(path.join(PUBLIC_DIR, p));
@@ -1627,6 +1637,7 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(file).pipe(res);
     }
     if (url.pathname === '/app/festkassa.apk') return serveApk(res);
+    if (url.pathname === '/manifest.webmanifest') return serveManifest(res);
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(req, res, url.pathname);
   } catch (e) {

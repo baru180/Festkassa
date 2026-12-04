@@ -22,6 +22,11 @@ const I18N = {
     tCups: 'USB/Netz – Systemdrucker roh (macOS/Linux CUPS)', tBrowser: 'Browser-Druck (jeder installierte Drucker am Kassagerät)', tHandheld: 'Handgerät – eingebauter Drucker (Festkassa-App, z. B. JP-Q2)',
     handheldShort: 'Handgerät (App)', needApp: 'Dieser Drucker funktioniert nur in der Festkassa-App am Handgerät', appPrintFail: 'Gerätedrucker', handheldInfo: 'Druckt auf dem eingebauten Drucker des Handgeräts, auf dem gerade verkauft wird. In der Festkassa-App wird er automatisch als „Drucker dieser Kassa“ verwendet. Ein solcher Drucker reicht für alle Handgeräte.',
     devices: 'Geräte', devTitle: 'Handgeräte mit eingebautem Drucker (Android)', devIntro: 'Kassa-Handgeräte wie der JP-Q2 brauchen die Festkassa-App: Sie druckt Beleg und Einzelbons direkt am Gerät und funktioniert auch auf alten Android-Versionen.', devStep1: 'Am Handgerät diesen QR-Code scannen (oder die Adresse im Browser öffnen) und die App herunterladen.', devStep2: 'Datei antippen → bei „Unbekannte Quellen“ einmalig erlauben → Installieren.', devStep3: 'App öffnen und diese Server-Adresse eingeben:', devStep4: 'Mit PIN anmelden – der eingebaute Drucker wird automatisch verwendet.', devPrinterOk: 'Drucker vom Typ „Handgerät“ ist angelegt', devPrinterMissing: 'Es gibt noch keinen Drucker vom Typ „Handgerät“.', devCreatePrinter: 'Jetzt anlegen', devMatrixHint: 'In der Druck-Matrix bestimmt die Spalte „Drucker dieser Kassa“, was am Handgerät gedruckt wird (z. B. Einzelbons für Speisen und Getränke).', devThisApp: 'Dieses Gerät verwendet die Festkassa-App', devAppVersion: 'App-Version', devPrinterFound: 'Drucker', devTestHere: 'Testdruck auf diesem Gerät', devUpdate: 'Update: neue App herunterladen und installieren. Meldet Android „App nicht installiert“, die alte App vorher deinstallieren und danach die Server-Adresse neu eingeben.', devDownload: 'App herunterladen', fullscreen: 'Vollbild (bleibt auf diesem Gerät eingeschaltet)', appServer: 'Server-Adresse ändern',
+    kioskTitle: 'Vollbild-App (Kiosk) am Handgerät', kioskIntro: 'Festkassa lässt sich als App am Startbildschirm installieren. Sie startet dann immer im Vollbild – ohne Adressleiste und ohne Chrome-Menü. Die Festkassa-App öffnet sie automatisch.',
+    kioskInstall: 'Als Vollbild-App installieren', kioskRunning: 'Festkassa läuft hier als Vollbild-App.', kioskDone: 'Festkassa wurde als App installiert ✓',
+    kioskMenu: 'Zum Installieren in Chrome das Menü ⋮ öffnen → „Zum Startbildschirm hinzufügen“ bzw. „App installieren“.',
+    kioskInsecure: 'Installieren geht erst, wenn Chrome dem Zertifikat vertraut (keine Warnung mehr). Am JP-Q2: in der Festkassa-App „Zertifikat installieren“ antippen.',
+    kioskStep1: 'Festkassa-App öffnen → „Zertifikat installieren“ (nur bei Android 6, einmalig).', kioskStep2: 'Hier „Als Vollbild-App installieren“ antippen (oder Chrome-Menü → „Zum Startbildschirm hinzufügen“).', kioskStep3: 'Ab jetzt öffnet die Festkassa-App automatisch die Vollbild-App – auch nach dem Einschalten des Geräts.',
     code: 'Code', symbol: 'Symbol', rate: 'Kurs (pro 1 Basiswährung)', decimals: 'Nachkommastellen', base: 'Basis',
     festivalName: 'Name des Festes', receiptHeader: 'Bon-Kopf', receiptFooter: 'Bon-Fußzeile', baseCurrency: 'Basiswährung (Preise)',
     ticketMode: 'Was wird gedruckt?', modeReceipt: 'Ein Kassenbon pro Verkauf', modeTickets: 'Einzelbons (ein Zettel pro Artikel, z. B. für Ausgabe)',
@@ -112,6 +117,11 @@ const I18N = {
     tCups: 'USB/Net – raw system printer (macOS/Linux CUPS)', tBrowser: 'Browser print (any printer installed on the register device)', tHandheld: 'Handheld – built-in printer (Festkassa app, e.g. JP-Q2)',
     handheldShort: 'Handheld (app)', needApp: 'This printer only works in the Festkassa app on the handheld', appPrintFail: 'Device printer', handheldInfo: 'Prints on the built-in printer of the handheld that makes the sale. In the Festkassa app it is used automatically as “printer for this register”. One such printer covers all handhelds.',
     devices: 'Devices', devTitle: 'Handhelds with built-in printer (Android)', devIntro: 'Handheld registers such as the JP-Q2 need the Festkassa app: it prints receipt and vouchers right on the device and also works on old Android versions.', devStep1: 'Scan this QR code on the handheld (or open the address in the browser) and download the app.', devStep2: 'Tap the file → allow “unknown sources” once → Install.', devStep3: 'Open the app and enter this server address:', devStep4: 'Log in with your PIN – the built-in printer is used automatically.', devPrinterOk: 'A printer of type “handheld” exists', devPrinterMissing: 'There is no printer of type “handheld” yet.', devCreatePrinter: 'Create now', devMatrixHint: 'In the print matrix, the column “printer for this register” decides what prints on the handheld (e.g. vouchers for food and drinks).', devThisApp: 'This device uses the Festkassa app', devAppVersion: 'App version', devPrinterFound: 'Printer', devTestHere: 'Test print on this device', devUpdate: 'Update: download and install the new app. If Android says “App not installed”, uninstall the old app first and enter the server address again afterwards.', devDownload: 'Download app', fullscreen: 'Full screen (stays on for this device)', appServer: 'Change server address',
+    kioskTitle: 'Full-screen app (kiosk) on handhelds', kioskIntro: 'Festkassa can be installed as an app on the home screen. It then always starts full screen – no address bar and no Chrome menu. The Festkassa app opens it automatically.',
+    kioskInstall: 'Install as full-screen app', kioskRunning: 'Festkassa is running here as a full-screen app.', kioskDone: 'Festkassa was installed as an app ✓',
+    kioskMenu: 'To install, open the Chrome menu ⋮ → “Add to Home screen” or “Install app”.',
+    kioskInsecure: 'Installing only works once Chrome trusts the certificate (no warning). On the JP-Q2: tap “Install certificate” in the Festkassa app.',
+    kioskStep1: 'Open the Festkassa app → “Install certificate” (Android 6 only, once).', kioskStep2: 'Tap “Install as full-screen app” here (or Chrome menu → “Add to Home screen”).', kioskStep3: 'From now on the Festkassa app opens the full-screen app automatically – also after switching the device on.',
     code: 'Code', symbol: 'Symbol', rate: 'Rate (per 1 base currency)', decimals: 'Decimals', base: 'Base',
     festivalName: 'Festival name', receiptHeader: 'Receipt header', receiptFooter: 'Receipt footer', baseCurrency: 'Base currency (prices)',
     ticketMode: 'What gets printed?', modeReceipt: 'One receipt per sale', modeTickets: 'Item vouchers (one slip per item, e.g. for food counter)',
@@ -434,11 +444,18 @@ setInterval(() => { if (!cdOn() || !S.me) return; cdBeat++; if ((S.modal && S.mo
 // ------------------------------------------------------------------ full screen (hides Chrome's address bar, e.g. on handhelds)
 // Browsers only allow full screen after a tap, so when it is switched on for this device,
 // the first tap after loading (or after returning to the page) enters full screen again.
-const fsSupported = () => !!(document.documentElement.requestFullscreen && document.fullscreenEnabled) && ('ontouchstart' in window || /Android/i.test(navigator.userAgent));
+// running as the installed full-screen app ("Zum Startbildschirm hinzufügen") → already full screen, no button needed
+const isInstalledApp = () => !!(window.matchMedia && (matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: standalone)').matches));
+const fsSupported = () => !isInstalledApp() && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled) && ('ontouchstart' in window || /Android/i.test(navigator.userAgent));
 const fsWanted = () => localStorage.getItem('fullscreen') === '1';
 function enterFs() { if (!document.fullscreenElement && fsSupported()) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); }
 document.addEventListener('pointerup', () => { if (fsWanted() && !document.fullscreenElement) enterFs(); }, true);
 document.addEventListener('fullscreenchange', () => { if (S.me) render(); });
+// service worker: only needed so Chrome offers to install Festkassa as a full-screen app
+let installPrompt = null;
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPrompt = e; if (S.me) render(); });
+window.addEventListener('appinstalled', () => { installPrompt = null; toast(t('kioskDone')); if (S.me) render(); });
 
 // ------------------------------------------------------------------ menu access
 const VIEW_ORDER = ['pos', 'service', 'tables', 'kitchen', 'reports', 'admin'];
@@ -1339,6 +1356,13 @@ function renderDevices() {
     <p>${hp ? `✅ ${t('devPrinterOk')}: <b>${esc(hp.name)}</b>` : `⚠️ ${t('devPrinterMissing')} <button class="small primary" data-act="devCreatePrinter">${t('devCreatePrinter')}</button>`}</p>
     <p class="muted">🖨️ ${t('devMatrixHint')} <a href="#" data-act="adminTab" data-v="printmatrix">${t('printmatrix')}</a></p>
     <p class="muted small">🔄 ${t('devUpdate')}</p>
+  </div>
+  <div class="card"><h2>⛶ ${t('kioskTitle')}</h2>
+    <p class="muted">${t('kioskIntro')}</p>
+    ${isInstalledApp() ? `<div class="hint" style="background:#dcfce7">✅ ${t('kioskRunning')}</div>`
+      : installPrompt ? `<p><button class="primary" data-act="installApp">⬇ ${t('kioskInstall')}</button></p>`
+      : `<p class="muted">${window.isSecureContext ? t('kioskMenu') : t('kioskInsecure')}</p>`}
+    <ol class="devsteps"><li>${t('kioskStep1')}</li><li>${t('kioskStep2')}</li><li>${t('kioskStep3')}</li></ol>
   </div>`;
 }
 function renderPrintMatrix() {
@@ -1910,6 +1934,7 @@ const ACT = {
   viewReset: (d) => saveViews(d.id, null),
   cartToggle: () => { S.cartOpen = !S.cartOpen; render(); },
   appSetup: () => { if (APP && APP.setup) APP.setup(); },
+  installApp: async () => { if (!installPrompt) return; const p = installPrompt; installPrompt = null; try { await p.prompt(); await p.userChoice; } catch (e) {} render(); },
   fullscreen: () => {
     if (document.fullscreenElement) { localStorage.setItem('fullscreen', '0'); document.exitFullscreen().catch(() => {}); }
     else { localStorage.setItem('fullscreen', '1'); enterFs(); }
