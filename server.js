@@ -521,6 +521,19 @@ const validTable = (v) => { // tables are numbered 1 … guestTables (0 = any nu
 };
 
 // what: 'auto' (new sale) | 'receipt' (customer receipt only) | 'kitchen' (matrix only)
+// vouchers always come out in the same order: category order (as set in Verwaltung), then product order,
+// regardless of the order in which items were tapped
+function catRank(id) {
+  const i = db.categories.findIndex((c) => c.id === id);
+  return i < 0 ? 1e9 : (Number(db.categories[i].sort) || 0) * 1e4 + i;
+}
+function byPrintOrder(sale, idxs) {
+  const prodRank = (it) => { const i = db.products.findIndex((p) => p.id === it.productId); return i < 0 ? 1e9 : (Number(db.products[i].sort) || 0) * 1e4 + i; };
+  return idxs.map((i) => sale.items[i])
+    .map((it, n) => ({ it, n }))
+    .sort((a, b) => catRank(a.it.categoryId) - catRank(b.it.categoryId) || prodRank(a.it) - prodRank(b.it) || a.n - b.n)
+    .map((x) => x.it);
+}
 function matrixJobs(sale, station) {
   const per = new Map(); // printerId -> { slip: Set(item index), vouchers: Set(item index) }
   const matrix = db.settings.printMatrix || {};
@@ -542,12 +555,11 @@ function matrixJobs(sale, station) {
     const name = db.printers.find((p) => p.id === pid)?.name || '';
     const docs = [];
     if (e.slip.size) docs.push(orderSlipDoc(sale, [...e.slip].map((i) => sale.items[i]), name));
-    const catOrder = (id) => { const i = db.categories.findIndex((c) => c.id === id); return i < 0 ? 1e9 : i; };
-    for (const [cid, idxs] of [...e.cats].sort((a, b) => catOrder(a[0]) - catOrder(b[0]))) {
+    for (const [cid, idxs] of [...e.cats].sort((a, b) => catRank(a[0]) - catRank(b[0]))) {
       const items = idxs.map((i) => sale.items[i]);
       docs.push(categoryVoucherDoc(sale, db.categories.find((c) => c.id === cid)?.name || items[0].category || '', items));
     }
-    docs.push(...ticketDocs(sale, [...e.vouchers].map((i) => sale.items[i])));
+    docs.push(...ticketDocs(sale, byPrintOrder(sale, [...e.vouchers])));
     out.set(pid, docs);
   }
   return out;

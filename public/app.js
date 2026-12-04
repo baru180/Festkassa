@@ -216,6 +216,17 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // - in Chrome, on devices whose web view is too old: the app's print helper at http://127.0.0.1:41414
 let APP = window.FestkassaApp || null;
 const HELPER = 'http://127.0.0.1:41414';
+let helperQueue = Promise.resolve();
+async function sendToHelper(b64) {
+  try {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const tm = ctl ? setTimeout(() => ctl.abort(), 90000) : null;
+    const r = await fetch(`${HELPER}/print`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: b64, signal: ctl ? ctl.signal : undefined });
+    if (tm) clearTimeout(tm);
+    const j = await r.json();
+    if (!j.ok) window.festkassaPrintResult(false, j.error || '?');
+  } catch (e) { window.festkassaPrintResult(false, e.message); }
+}
 async function probePrintHelper() {
   if (APP || !/Android/i.test(navigator.userAgent)) return;
   try {
@@ -227,9 +238,8 @@ async function probePrintHelper() {
     if (!info || !info.ok) return;
     APP = {
       helper: true,
-      print: (b64) => fetch(`${HELPER}/print`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: b64 })
-        .then((x) => x.json()).then((j) => { if (!j.ok) window.festkassaPrintResult(false, j.error || '?'); })
-        .catch((e) => window.festkassaPrintResult(false, e.message)),
+      // one job at a time: the next one is only sent once the printer has taken the previous one
+      print: (b64) => { helperQueue = helperQueue.then(() => sendToHelper(b64)); return helperQueue; },
       info: () => JSON.stringify(info),
       setup: () => { fetch(`${HELPER}/setup`, { method: 'POST' }).catch(() => {}); },
     };
@@ -334,11 +344,19 @@ function browserPrint(docs, width = 48) {
   f.srcdoc = html;
   f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast(e.message, true); } };
 }
+function joinB64(list) {
+  if (list.length === 1) return list[0];
+  let bin = '';
+  for (const b64 of list) bin += atob(b64);
+  return btoa(bin);
+}
 function handlePrint(print) {
   if (!print) return;
   if (print.browserDocs && print.browserDocs.length) browserPrint(print.browserDocs, print.width);
   if (print.deviceData && print.deviceData.length) {
-    if (APP) for (const b64 of print.deviceData) APP.print(b64);
+    // all documents of one checkout go to the built-in printer as ONE job, in the order the server built them
+    // (receipt first, then vouchers) – separate jobs could overtake each other or get lost
+    if (APP) APP.print(joinB64(print.deviceData));
     else toast(t('needApp'), true);
   }
   for (const e of print.errors || []) toast(`${t('printFailed')}: ${e}`, true);
