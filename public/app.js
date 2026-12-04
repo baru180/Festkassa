@@ -67,7 +67,7 @@ const I18N = {
     timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
     access: 'Menü-Rechte', acIntro: 'Lege fest, welche Benutzer welche Menüpunkte sehen. Ohne Anpassung gilt der Standard der Rolle. Der Server prüft die Rechte mit – ein ausgeblendeter Bereich ist also auch über einen Link nicht erreichbar.', acStd: 'Standard', acCustom: 'Angepasst', acReset: 'Standard', acResetTitle: 'Auf den Standard der Rolle zurücksetzen', acAdminAll: 'Admins sehen immer alles', acUser: 'Benutzer', acNone: 'Für deinen Benutzer ist noch kein Menüpunkt freigeschaltet. Bitte eine/n Admin fragen (Verwaltung → Menü-Rechte).', acServiceHint: 'Service zeigt offene Tisch-Bestellungen – sinnvoll, wenn bei der Gäste-Bestellung „Tischservice“ eingestellt ist.', acRoleChange: 'Wenn du die Rolle eines Benutzers änderst, gilt wieder der Standard der neuen Rolle.', acSaved: 'Gespeichert – gilt sofort, auch auf bereits angemeldeten Geräten.',
     netTimeout: 'Der Server antwortet nicht – Internet/WLAN prüfen', netError: 'Keine Verbindung zum Server', jsError: 'Fehler',
-    printmatrix: 'Druck-Matrix', pmIntro: 'Der Kassenbon für den Gast (alle Produkte, Summe, Gegeben/Retour) bleibt wie er ist. Zusätzlich legst du pro Drucker und Kategorie fest, welche Abholbons gedruckt werden: „Sammelbon je Kategorie“ = ein Bon pro Kategorie mit allen Produkten daraus – der Gast holt damit z. B. Getränke an der Schank und Speisen an der Küche ab. „Einzelbons“ = ein Bon pro Stück. „Bon (gesamt)“ = ein Zettel mit allen Artikeln dieser Kategorien (z. B. als Küchenzettel).',
+    printmatrix: 'Druck-Matrix', pmIntro: 'Hier legst du fest, was bei jeder Bestellung wo gedruckt wird: wohin der Kassenbon für den Gast geht und welche Abholbons es pro Kategorie und Drucker gibt. „Sammelbon je Kategorie“ = ein Bon pro Kategorie mit allen Produkten daraus – der Gast holt damit z. B. Getränke an der Schank und Speisen an der Küche ab. „Einzelbons“ = ein Bon pro Stück. „Bon (gesamt)“ = ein Zettel mit allen Artikeln dieser Kategorien (z. B. als Küchenzettel). Die Standard-Matrix gilt für alle; einzelne Benutzer können eine eigene bekommen.',
     pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon (gesamt)', pmCategory: 'Sammelbon je Kategorie', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
     stock: 'Lagerstand', stockPh: 'leer = unbegrenzt', unlimited: 'unbegrenzt', soldOut: 'ausverkauft', left: 'noch', lowStockSetting: 'Warnung an den Kassen, wenn Lagerstand unter',
@@ -92,6 +92,10 @@ const I18N = {
     evConfirmActivate: 'Zu „{n}“ wechseln? Alle Kassen, die Küche und die Gäste-Seite arbeiten dann mit dieser Veranstaltung. Die aktuelle bleibt vollständig gespeichert.',
     evConfirmDelete: 'Zum endgültigen Löschen von „{n}“ den Namen genau eintippen. Vorher wird automatisch eine Sicherung angelegt.', evSwitched: 'Veranstaltung gewechselt', evCreated: 'Veranstaltung angelegt',
     evOpenGuests: 'Es gibt noch offene Gastbestellungen – trotzdem wechseln?', evPastHint: 'Gespeicherte Veranstaltung – nur ansehen', evCurrent: 'aktuelle', dragHint: 'Zum Umsortieren am Griff ziehen – die Reihenfolge gilt sofort an allen Kassen.', orderSaved: 'Reihenfolge gespeichert',
+    pmFor: 'Gilt für', pmStd: 'Standard', pmStdHint: 'Standard = für alle Benutzer ohne eigene Druck-Matrix.', pmOwnBadge: 'eigene', pmUsesStd: '{n} verwendet die Standard-Matrix.',
+    pmMakeOwn: 'Eigene Druck-Matrix für {n} anlegen', pmMakeOwnHint: 'Startet als Kopie der Standard-Matrix. Gilt für alle Verkäufe, die {n} macht – an jedem Gerät.',
+    pmDropOwn: 'Eigene Matrix löschen (wieder Standard)', pmEditing: 'Eigene Druck-Matrix von {n}', pmReceiptTo: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour)',
+    pmReceiptNone: 'nicht drucken', pmTitleUser: 'Druck-Matrix: {n}',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
@@ -162,7 +166,7 @@ const I18N = {
     timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
     access: 'Menu access', acIntro: 'Choose which users see which menu items. Without changes, the standard of the role applies. The server checks these rights too – a hidden area can’t be reached via a link either.', acStd: 'Standard', acCustom: 'Custom', acReset: 'Standard', acResetTitle: 'Reset to the standard of the role', acAdminAll: 'Admins always see everything', acUser: 'User', acNone: 'No menu item is enabled for your user yet. Please ask an admin (Admin → Menu access).', acServiceHint: 'Service shows open table orders – useful when guest ordering is set to “table service”.', acRoleChange: 'If you change a user’s role, the standard of the new role applies again.', acSaved: 'Saved – applies immediately, also on devices already logged in.',
     netTimeout: 'The server is not responding – check internet/Wi-Fi', netError: 'No connection to the server', jsError: 'Error',
-    printmatrix: 'Print matrix', pmIntro: 'The customer receipt (all products, total, given/change) stays as it is. In addition, choose per printer and category which pickup vouchers are printed: “Voucher per category” = one voucher per category with all its products – guests fetch e.g. drinks at the bar and food at the kitchen with them. “Vouchers” = one voucher per item. “Slip (combined)” = one slip with all items of these categories (e.g. as a kitchen slip).',
+    printmatrix: 'Print matrix', pmIntro: 'Set what gets printed where for every order: where the customer receipt goes and which pickup vouchers are printed per category and printer. “Voucher per category” = one voucher per category with all its products – guests fetch e.g. drinks at the bar and food at the kitchen with them. “Vouchers” = one voucher per item. “Slip (combined)” = one slip with all items of these categories (e.g. as a kitchen ticket). The standard matrix applies to everyone; individual users can get their own.',
     pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip (combined)', pmCategory: 'Voucher per category', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
     stock: 'On stock', stockPh: 'empty = unlimited', unlimited: 'unlimited', soldOut: 'sold out', left: 'left', lowStockSetting: 'Warn the registers when stock falls below',
@@ -187,6 +191,10 @@ const I18N = {
     evConfirmActivate: 'Switch to “{n}”? All registers, the kitchen and the guest page will then use this event. The current one stays fully stored.',
     evConfirmDelete: 'To delete “{n}” permanently, type its exact name. A backup is made automatically first.', evSwitched: 'Event switched', evCreated: 'Event created',
     evOpenGuests: 'There are still open guest orders – switch anyway?', evPastHint: 'Stored event – view only', evCurrent: 'current', dragHint: 'Drag the handle to reorder – the order applies to all registers right away.', orderSaved: 'Order saved',
+    pmFor: 'Applies to', pmStd: 'Standard', pmStdHint: 'Standard = for all users without their own print matrix.', pmOwnBadge: 'own', pmUsesStd: '{n} uses the standard matrix.',
+    pmMakeOwn: 'Create own print matrix for {n}', pmMakeOwnHint: 'Starts as a copy of the standard matrix. Applies to every sale {n} makes – on any device.',
+    pmDropOwn: 'Delete own matrix (back to standard)', pmEditing: 'Own print matrix of {n}', pmReceiptTo: 'Customer receipt (all items with prices, given/change)',
+    pmReceiptNone: 'do not print', pmTitleUser: 'Print matrix: {n}',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
@@ -1325,10 +1333,21 @@ async function importPreview() {
 }
 
 // ------------------------------------------------------------------ print matrix (admin)
+// S.pm.std = standard profile, S.pm.users[userId] = own profile of a user, S.pm.who = '' (standard) or a user id
 function pmDraft() {
-  if (!S.pm) S.pm = { matrix: JSON.parse(JSON.stringify(S.settings.printMatrix || {})), customer: S.settings.customerReceipt !== false, drawer: !!S.settings.openDrawer, dirty: false };
+  if (!S.pm) {
+    const clone = (x) => JSON.parse(JSON.stringify(x || {}));
+    const std = { matrix: clone(S.settings.printMatrix), receiptTo: S.settings.receiptTo || (S.settings.customerReceipt === false ? 'none' : 'station') };
+    S.pm = { std, users: clone(S.settings.userPrint), who: S.pmWho || '', drawer: !!S.settings.openDrawer, dirty: false };
+  }
   return S.pm;
 }
+const pmProfile = (d) => (d.who ? d.users[d.who] : d.std); // null = user uses the standard
+const pmUsers = () => {
+  const order = { admin: 0, cashier: 1, mobile: 2, waiter: 3, kitchen: 4 };
+  return [...S.users].filter((u) => u.active !== false && (u.role === 'admin' || (u.views || []).some((v) => v === 'pos' || v === 'service' || v === 'tables')))
+    .sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || a.name.localeCompare(b.name));
+};
 function renderAccess() {
   const cols = ['pos', 'service', 'tables', 'kitchen', 'reports'];
   const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, tables: `🗺️ ${t('tables')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
@@ -1385,33 +1404,57 @@ function renderDevices() {
 }
 function renderPrintMatrix() {
   const d = pmDraft();
+  const users = pmUsers();
+  if (d.who && !users.some((u) => u.id === d.who)) d.who = '';
+  const who = users.find((u) => u.id === d.who);
+  const prof = pmProfile(d);
   const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
   const modes = [['', t('pmNone')], ['category', t('pmCategory')], ['voucher', t('pmVoucher')], ['receipt', t('pmReceipt')], ['both', t('pmBoth')]];
+  const fill = (k, n) => t(k).replace(/\{n\}/g, esc(n));
+  // who: standard + every user who sells
+  const chips = `<div class="pmwho"><span class="muted">${t('pmFor')}:</span>
+    <button class="${!d.who ? 'active' : ''}" data-act="pmWho" data-id="">⭐ ${t('pmStd')}</button>
+    ${users.map((u) => `<button class="${d.who === u.id ? 'active' : ''}" data-act="pmWho" data-id="${u.id}">${esc(u.name)}${d.users[u.id] ? ` <span class="pill">${t('pmOwnBadge')}</span>` : ''}</button>`).join('')}</div>`;
+  const head = `<div class="card"><div class="row" style="justify-content:space-between"><h2>🖨️ ${who ? fill('pmTitleUser', who.name) : t('printmatrix')}</h2>
+      <span class="row">${d.dirty ? `<span class="pill" style="background:#fff3c4">${t('pmUnsaved')}</span>` : ''}<button class="primary" data-act="pmSave" ${d.dirty ? '' : 'disabled'}>${t('save')}</button></span></div>
+    <p class="muted">${t('pmIntro')}</p>
+    ${!S.printers.length ? `<div class="hint">${t('pmNoPrinters')}</div>` : ''}
+    ${chips}`;
+  if (!prof) { // user without own matrix
+    return `${head}
+      <div class="hint">${fill('pmUsesStd', who.name)}</div>
+      <p><button class="primary" data-act="pmMakeOwn">＋ ${fill('pmMakeOwn', who.name)}</button></p>
+      <p class="muted small">${fill('pmMakeOwnHint', who.name)}</p>
+    </div>`;
+  }
   const cell = (cid, col) => {
-    const v = (d.matrix[cid] || {})[col] || '';
+    const v = (prof.matrix[cid] || {})[col] || '';
     return `<select class="pmsel ${v ? 'on m-' + v : ''}" data-bind="pmCell" data-cat="${cid}" data-col="${col}">${modes.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   };
+  const rto = prof.receiptTo || 'station';
+  const rtoName = rto === 'none' ? '' : rto === 'station' ? t('pmStation') : printerName(rto);
   // plain-language summary of what one order prints
   const lines = [];
-  if (d.customer) lines.push(`🧾 ${t('pmCustomer').split(' (')[0]} → ${esc(t('pmStation'))}`);
+  if (rto !== 'none') lines.push(`🧾 ${t('pmReceiptTo').split(' (')[0]} → ${esc(rtoName)}`);
   for (const col of cols) {
     const slip = [], vou = [], cv = [];
-    for (const c of cats()) { const m = (d.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); if (m === 'category') cv.push(c.name); }
+    for (const c of cats()) { const m = (prof.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); if (m === 'category') cv.push(c.name); }
     for (const n of cv) lines.push(`🎫 ${t('pmCategory')}: ${esc(n)} → ${esc(col.name)}`);
     if (slip.length) lines.push(`📄 ${t('pmReceipt')} (${esc(slip.join(', '))}) → ${esc(col.name)}`);
     if (vou.length) lines.push(`🎟️ ${t('pmVoucher')} (${esc(vou.join(', '))}) → ${esc(col.name)}`);
   }
-  return `<div class="card"><div class="row" style="justify-content:space-between"><h2>🖨️ ${t('printmatrix')}</h2>
-      <span class="row">${d.dirty ? `<span class="pill" style="background:#fff3c4">${t('pmUnsaved')}</span>` : ''}<button class="primary" data-act="pmSave" ${d.dirty ? '' : 'disabled'}>${t('save')}</button></span></div>
-    <p class="muted">${t('pmIntro')}</p>
-    ${!S.printers.length ? `<div class="hint">${t('pmNoPrinters')}</div>` : ''}
-    <label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.6em 0;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmCustomer" ${d.customer ? 'checked' : ''}>${t('pmCustomer')}</label>
-    <label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.2em 0 1em;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmDrawer" ${d.drawer ? 'checked' : ''}>${t('openDrawer')}</label>
+  return `${head}
+    ${who ? `<div class="hint pmown">✏️ ${fill('pmEditing', who.name)} <button class="small" data-act="pmDropOwn">↺ ${t('pmDropOwn')}</button></div>` : `<p class="muted small">ℹ️ ${t('pmStdHint')}</p>`}
+    <label class="pmrto">${t('pmReceiptTo')}:
+      <select data-bind="pmReceiptTo"><option value="station" ${rto === 'station' ? 'selected' : ''}>${t('pmStation')}</option>
+        ${S.printers.map((p) => `<option value="${p.id}" ${rto === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+        <option value="none" ${rto === 'none' ? 'selected' : ''}>${t('pmReceiptNone')}</option></select></label>
+    ${!who ? `<label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.2em 0 1em;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmDrawer" ${d.drawer ? 'checked' : ''}>${t('openDrawer')}</label>` : ''}
     <div class="pmwrap"><table class="pm"><tr><th>${t('category')}</th>${cols.map((c) => `<th title="${esc(c.hint)}">${esc(c.name)}${c.id === 'station' ? ' ⓘ' : ''}</th>`).join('')}</tr>
       <tr class="pmall"><td class="muted">${t('pmAll')}</td>${cols.map((c) => `<td><select class="pmsel" data-bind="pmCol" data-col="${c.id}"><option value="">${t('pmAll')}</option>${modes.map(([k, l]) => `<option value="${k || 'none'}">${l}</option>`).join('')}</select></td>`).join('')}</tr>
       ${cats().map((c) => `<tr><td><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${cols.map((col) => `<td>${cell(c.id, col.id)}</td>`).join('')}</tr>`).join('')}
     </table></div>
-    <h3>${t('pmSummary')}</h3>
+    <h3>${t('pmSummary')}${who ? ` – ${esc(who.name)}` : ''}</h3>
     <div class="pmsum">${lines.length ? lines.map((l) => `<div>${l}</div>`).join('') : `<div class="muted">${t('pmNothing')}</div>`}</div>
   </div>`;
 }
@@ -1873,7 +1916,7 @@ const ACT = {
   station: () => { S.modal = { kind: 'station' }; render(); },
   saveStation: () => { localStorage.setItem('stationPrinter', document.getElementById('stationSel').value); S.modal = null; render(); },
   reprint: async (d) => {
-    try { const r = await api('POST', `sales/${d.id}/reprint`, { printerId: stationPrinter() || undefined, what: S.settings.customerReceipt !== false ? 'receipt' : 'kitchen' }); handlePrint(r.print); if (!r.print.errors.length) toast(t('reprint') + ' ✓'); } catch (e) { fail(e); }
+    try { const r = await api('POST', `sales/${d.id}/reprint`, { printerId: stationPrinter() || undefined, what: 'auto' }); handlePrint(r.print); if (!r.print.errors.length) toast(t('reprint') + ' ✓'); } catch (e) { fail(e); }
   },
   void: async (d) => {
     const s = S.lastSale?.id === d.id ? S.lastSale : S.rep.sales.find((x) => x.id === d.id);
@@ -1942,8 +1985,14 @@ const ACT = {
   },
   pmSave: async () => {
     const d = pmDraft();
-    try { await api('PUT', 'settings', { printMatrix: d.matrix, customerReceipt: d.customer, openDrawer: d.drawer }); S.pm = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }
+    try {
+      await api('PUT', 'settings', { printMatrix: d.std.matrix, receiptTo: d.std.receiptTo, userPrint: d.users, openDrawer: d.drawer });
+      S.pmWho = d.who; S.pm = null; toast(t('saved')); await boot();
+    } catch (e) { fail(e); }
   },
+  pmWho: (x) => { const d = pmDraft(); d.who = x.id || ''; S.pmWho = d.who; render(); },
+  pmMakeOwn: () => { const d = pmDraft(); if (!d.who) return; d.users[d.who] = JSON.parse(JSON.stringify(d.std)); d.dirty = true; render(); },
+  pmDropOwn: () => { const d = pmDraft(); if (!d.who) return; delete d.users[d.who]; d.dirty = true; render(); },
   kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
   kdsReady: (d) => markReady(d.id, false),
   svFilter: (d) => { S.svFilter = d.v; render(); },
@@ -2093,9 +2142,9 @@ document.addEventListener('change', async (e) => {
     if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(buf); // Excel on Windows saves CSV as ANSI
     S.modal.content = text; importPreview();
   }
-  else if (b === 'pmCell') { const d = pmDraft(); const row = (d.matrix[el.dataset.cat] = d.matrix[el.dataset.cat] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; d.dirty = true; render(); }
-  else if (b === 'pmCol') { if (!el.value) return; const d = pmDraft(); for (const c of cats()) { const row = (d.matrix[c.id] = d.matrix[c.id] || {}); if (el.value === 'none') delete row[el.dataset.col]; else row[el.dataset.col] = el.value; } d.dirty = true; render(); }
-  else if (b === 'pmCustomer') { const d = pmDraft(); d.customer = el.checked; d.dirty = true; render(); }
+  else if (b === 'pmCell') { const d = pmDraft(), pr = pmProfile(d); if (!pr) return; const row = (pr.matrix[el.dataset.cat] = pr.matrix[el.dataset.cat] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; d.dirty = true; render(); }
+  else if (b === 'pmCol') { if (!el.value) return; const d = pmDraft(), pr = pmProfile(d); if (!pr) return; for (const c of cats()) { const row = (pr.matrix[c.id] = pr.matrix[c.id] || {}); if (el.value === 'none') delete row[el.dataset.col]; else row[el.dataset.col] = el.value; } d.dirty = true; render(); }
+  else if (b === 'pmReceiptTo') { const d = pmDraft(), pr = pmProfile(d); if (!pr) return; pr.receiptTo = el.value; d.dirty = true; render(); }
   else if (b === 'pmDrawer') { const d = pmDraft(); d.drawer = el.checked; d.dirty = true; render(); }
   else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
   else if (b === 'qrTo') { S.qr.to = el.value; render(); }
