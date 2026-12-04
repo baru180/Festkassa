@@ -413,6 +413,61 @@ function reportDoc(rep, title, name) {
   return d;
 }
 
+// Windows: send the ESC/POS bytes unchanged ("RAW") to an installed Windows printer, by its name as shown
+// in Settings → Printers. Uses the Windows print spooler (winspool) via PowerShell – no extra software needed.
+const WIN_RAW_PS = `$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @"
+using System; using System.Runtime.InteropServices; using System.ComponentModel;
+public class FkRaw {
+  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public class DOCINFO { public string pDocName; public string pOutputFile; public string pDataType; }
+  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)] public static extern bool OpenPrinter(string name, out IntPtr h, IntPtr d);
+  [DllImport("winspool.drv", SetLastError = true)] public static extern bool ClosePrinter(IntPtr h);
+  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)] public static extern int StartDocPrinter(IntPtr h, int level, [In] DOCINFO di);
+  [DllImport("winspool.drv", SetLastError = true)] public static extern bool EndDocPrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] public static extern bool StartPagePrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] public static extern bool EndPagePrinter(IntPtr h);
+  [DllImport("winspool.drv", SetLastError = true)] public static extern bool WritePrinter(IntPtr h, byte[] b, int n, out int written);
+  public static void Send(string printer, byte[] data) {
+    IntPtr h;
+    if (!OpenPrinter(printer, out h, IntPtr.Zero)) throw new Exception("Windows-Drucker nicht gefunden: " + printer);
+    try {
+      DOCINFO di = new DOCINFO(); di.pDocName = "Festkassa"; di.pDataType = "RAW";
+      if (StartDocPrinter(h, 1, di) == 0) throw new Win32Exception();
+      StartPagePrinter(h);
+      int written; bool ok = WritePrinter(h, data, data.Length, out written);
+      EndPagePrinter(h); EndDocPrinter(h);
+      if (!ok || written != data.Length) throw new Win32Exception();
+    } finally { ClosePrinter(h); }
+  }
+}
+"@
+[FkRaw]::Send($env:FK_PRINTER, [IO.File]::ReadAllBytes($env:FK_FILE))
+`;
+function winRawPrint(name, buf) {
+  return new Promise((resolve, reject) => {
+    if (!name) return reject(new Error('Kein Windows-Druckername eingetragen'));
+    const base = path.join(os.tmpdir(), `festkassa-${process.pid}-${crypto.randomBytes(6).toString('hex')}`);
+    const tmp = `${base}.bin`, script = `${base}.ps1`;
+    fs.writeFileSync(tmp, buf);
+    fs.writeFileSync(script, '\ufeff' + WIN_RAW_PS); // BOM: Windows PowerShell 5 reads the file as UTF-8
+    const cleanup = () => { fs.unlink(tmp, () => {}); fs.unlink(script, () => {}); };
+    const p = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script],
+      { env: { ...process.env, FK_PRINTER: name, FK_FILE: tmp }, windowsHide: true });
+    let err = '';
+    const timer = setTimeout(() => p.kill(), 30000);
+    p.stderr.on('data', (x) => (err += x));
+    p.stdout.on('data', () => {});
+    p.on('error', (e) => { clearTimeout(timer); cleanup(); reject(e); });
+    p.on('close', (code) => {
+      clearTimeout(timer); cleanup();
+      if (code === 0) return resolve();
+      const msg = (err.match(/(Windows-Drucker nicht gefunden[^\r\n"]*)/) || [])[1] || err.split(/\r?\n/).find((l) => l.trim()) || `PowerShell exited with ${code}`;
+      reject(new Error(msg.trim()));
+    });
+    p.stdin.end();
+  });
+}
+
 // one queue per printer so jobs don't interleave
 const queues = new Map();
 function sendRaw(printer, buf) {
@@ -426,6 +481,8 @@ function sendRaw(printer, buf) {
       sock.on('error', (e) => { clearTimeout(timer); reject(e); });
     } else if (printer.type === 'device') {
       fs.writeFile(printer.path, buf, (e) => (e ? reject(e) : resolve()));
+    } else if (printer.type === 'cups' && process.platform === 'win32') {
+      winRawPrint(printer.queue, buf).then(resolve, reject);
     } else if (printer.type === 'cups') {
       const p = spawn('lp', ['-d', printer.queue, '-o', 'raw']);
       let err = '';
