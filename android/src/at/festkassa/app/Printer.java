@@ -90,22 +90,35 @@ class Printer {
     }
 
     private long lastUse = 0;
+    private long doneAt = 0;       // estimated time when the printer has printed everything sent so far
+    private boolean big = false;   // double-size text is active (those lines take twice as long)
+    private static final long LINE_MS = 90;   // one normal text line on the 58 mm printer (measured ~12 lines/s, with margin)
+    private static final long LEAD_MS = 1000; // allowed head start ≈ 11 lines ≈ 400 bytes, well below the printer's memory
     /** the built-in printer silently drops an idle Bluetooth connection; writing into it then "succeeds" but nothing prints */
     private static final long IDLE_RECONNECT_MS = 15000;
 
     private void send(byte[] data) throws Exception {
         if (socket != null && System.currentTimeMillis() - lastUse > IDLE_RECONNECT_MS) { closeQuietly(); Thread.sleep(300); }
         connect();
-        // send in small pieces and give the printer time to print the lines, so its small buffer never overflows
-        // (an overflowing buffer loses whole vouchers without any error)
-        int chunk = 256;
+        // The built-in printer has a very small memory and no working flow control: bytes sent while it is full are
+        // simply dropped (lost letters, a lost ESC byte → wrong text size, missing vouchers). So we estimate how long
+        // each line takes to print and never run more than about a dozen lines ahead of the print head.
+        int chunk = 64;
         for (int i = 0; i < data.length; i += chunk) {
             int n = Math.min(chunk, data.length - i);
+            long cost = 0;
+            for (int k = i; k < i + n; k++) {
+                int c = data[k] & 0xff;
+                if (c == 0x1d && k + 2 < data.length && (data[k + 1] & 0xff) == 0x21) big = data[k + 2] != 0; // GS ! n = text size
+                if (c == 0x0a) cost += big ? 2 * LINE_MS : LINE_MS;
+                if (c == 0x1b && k + 2 < data.length && (data[k + 1] & 0xff) == 0x64) cost += (data[k + 2] & 0xff) * LINE_MS; // ESC d n = feed n lines
+            }
+            long now = System.currentTimeMillis();
+            doneAt = Math.max(doneAt, now) + cost + n / 4; // + a little for the bytes themselves
+            long ahead = doneAt - now;
+            if (ahead > LEAD_MS) Thread.sleep(ahead - LEAD_MS);
             out.write(data, i, n);
             out.flush();
-            int lines = 0;
-            for (int k = i; k < i + n; k++) if (data[k] == 0x0a) lines++;
-            Thread.sleep(Math.max(20, lines * 35));
         }
         lastUse = System.currentTimeMillis();
     }
