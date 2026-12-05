@@ -37,12 +37,16 @@ Under **Verwaltung → Drucker → + Neu**, add each printer. Then use **Testdru
 
 - **Zeichensatz:** keep *CP858* (prints € and umlauts on Epson). If umlauts come out wrong, try CP850 or CP437, or ASCII as a last resort.
 - **Each cash desk picks its own printer:** tap the 🖨️ button above the cart on that device. The choice is saved on that device only.
-- **Druck-Matrix (who prints what):** under *Verwaltung → Druck-Matrix*, choose for every category and printer:
-  - **Bon:** one slip per order listing all items of those categories, for example for the kitchen or the bar.
-  - **Einzelbons:** one slip per item, handed out to collect the food or drink.
-  - **Bon + Einzelbons:** both.
+- **Kassen & Druck (who sells and prints what):** under *Verwaltung → Kassen & Druck*. A cashier desk is a login, e.g. *Hauptkassa*, *Schank* or *Kalte Küche*. Waiters with a handheld are listed separately.
+  1. **Verkauf:** tick the categories each desk sells. The register then shows only those, and other categories are refused. Main desks: *Alle*.
+  2. **Druck:** pick a desk. Tick where the **Kassenbon für den Gast** prints (one or more printers, or none). For each category it sells, choose per printer:
+     - **Sammelbon:** one pickup voucher per category with all its items, e.g. drinks at the bar, food at the kitchen.
+     - **Einzelbons:** one voucher per item.
+     - **Bestellzettel:** one slip with all items, e.g. for the kitchen.
+     - **Zettel + Einzelbons:** both.
 
-  The column **Drucker der Kassa** means whichever printer the selling register device uses. The checkbox **Kassenbon für den Gast** switches the full receipt with prices and change on or off. Below the table you'll see in plain words what gets printed for each order.
+     The column *Drucker dieses Geräts* means the printer of the selling device (for waiters: the handheld's built-in printer). *Schnell: alles auf …* sends everything of a desk to one printer in one step, e.g. *Schank → Schank*. One waiter's setup can be copied to all waiters.
+  3. **Gäste-Bestellungen (QR)** and **Neue Benutzer (Standard)** (users created later) are set up the same way. The **Übersicht** at the bottom lists every desk in plain words.
 - **Cash drawer:** tick *Kassenlade öffnen* on the printer and in the settings (the drawer must be plugged into the printer).
 
 ## 3. Selling
@@ -101,7 +105,7 @@ Guests can withdraw their order as long as it hasn't been paid. The register can
 Under *Einstellungen → Gäste-Bestellung*, choose **"Ein – Gast bestellt mit Tischnummer …"**. Then it works like this:
 
 1. **The guest orders on the phone.** The table number is required. With a table QR code (*Gäste-QR*, cards per table) it's filled in automatically, otherwise the guest types it in on the start screen. With **Anzahl Tische** (e.g. 30), only numbers from 1 to 30 are accepted.
-2. **The order is sent** and goes straight to the kitchen. A **service slip** with a large table number, the items and **"ZU KASSIEREN € …"** is printed at the **Drucker für Gästebestellungen**. Kitchen and bar slips come from the *Druck-Matrix* as usual. This printer must be a network, USB or bridge printer, not browser print.
+2. **The order is sent** and goes straight to the kitchen. A **service slip** with a large table number, the items and **"ZU KASSIEREN € …"** is printed at the **Drucker für Gästebestellungen**. Kitchen and bar slips come from *Kassen & Druck → Gäste-Bestellungen (QR)*. This printer must be a network, USB or bridge printer, not browser print.
 3. **Waiters** log in with the role **"Service (Kellner/in)"** and see the **Service** screen. It lists all open table orders, and a notification with a sound appears as soon as the kitchen marks an order ready (*"Tisch 12 ist fertig – bitte liefern"*).
 4. **At the table**, the waiter taps **Kassieren**, types in the amount received and sees the change. The order disappears from the list, and the guest's phone shows *"Bezahlt – Guten Appetit!"*.
 
@@ -119,9 +123,9 @@ In the reports, the revenue counts for the waiter who collected it. Orders not y
 
 ## 7. Events (Veranstaltungen)
 
-Under *Verwaltung → Veranstaltungen* you manage separate events, such as *Pfarrfest 2026*, *Pfarrfest 2027* or *Adventmarkt*. Each event keeps its own products, prices, stock, print matrix, sales, receipt numbers and reports. Users, printers and currencies are shared.
+Under *Verwaltung → Veranstaltungen* you manage separate events, such as *Pfarrfest 2026*, *Pfarrfest 2027* or *Adventmarkt*. Each event keeps its own products, prices, stock, register and print setup, sales, receipt numbers and reports. Users, printers and currencies are shared.
 
-- **Neue Veranstaltung:** give it a name and choose whether to copy the products, categories and print matrix from an earlier event. Stock levels are copied only if you tick the box. Receipt numbers start again at 1.
+- **Neue Veranstaltung:** give it a name and choose whether to copy the products, categories and register/print setup from an earlier event. Stock levels are copied only if you tick the box. Receipt numbers start again at 1.
 - **Aktivieren:** all cash desks, the kitchen monitors and the guest page switch over at once, and open carts are emptied. The previous event stays stored completely, and you can switch back to it any time.
 - **Bericht:** opens the reports of any event, including PDF, CSV and the receipt-printer summary. Stored events are view only. Admins choose the event at the top of *Berichte*. Cashiers see only their own sales of the running event.
 - **Löschen** works only for events that aren't active, and only after typing the exact name. A backup is made automatically first.
@@ -194,7 +198,7 @@ Receipts and vouchers print on the device's **printer for this register** (🖨�
 Waiters can walk around with handheld registers, take the order, collect the money and hand out the **receipt and vouchers** printed right on the device. The guest collects the food with the vouchers.
 
 1. **Verwaltung → Geräte → Jetzt anlegen** creates a printer of type *Handgerät*. One is enough for all devices.
-2. **Druck-Matrix:** in the column *Drucker dieser Kassa*, choose *Einzelbons* (or *Bon + Einzelbons*) for the categories, and tick *Kundenbeleg* if guests should get a receipt.
+2. **Kassen & Druck:** choose the waiter under *Kellner mit Handgerät*. In the column *Handgerät (eingebauter Drucker)*, tick *Kassenbon* and choose *Sammelbon* or *Einzelbons* for the categories. *Diese Einstellung für alle Kellner übernehmen* copies it to the other waiters.
 3. On each handheld: scan the QR code under *Verwaltung → Geräte*, download the **Festkassa app** and install it. Android asks once to allow installing from this source.
 4. Open the app and enter the server address. Log in with your PIN. The built-in printer is used automatically, and the user's name is printed on the receipt.
 
