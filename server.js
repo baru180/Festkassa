@@ -80,7 +80,7 @@ function load() {
 // ---------------------------------------------------------------- events (Veranstaltungen)
 // The ACTIVE event's data lives at the top level of db (categories, products, sales, …) so all
 // selling/printing code works unchanged. Stored events keep the same fields in event.data.
-const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'receiptTo', 'userPrint', 'lowStock', 'guestPrinterId', 'guestTables', 'tableLayout'];
+const EVENT_SETTINGS = ['festivalName', 'receiptHeader', 'receiptFooter', 'guestWelcome', 'guestMode', 'guestServe', 'printMatrix', 'customerReceipt', 'receiptTo', 'userPrint', 'desks', 'lowStock', 'guestPrinterId', 'guestTables', 'tableLayout'];
 const activeEvent = () => db.events.find((e) => e.id === db.activeEventId);
 function stashActive() { // move the active event's data from the top level into its record
   const ev = activeEvent();
@@ -138,6 +138,7 @@ function migrate() {
   // where the customer receipt prints: 'station' (printer of the register) | printer id | 'none'
   if (!db.settings.receiptTo) db.settings.receiptTo = db.settings.customerReceipt === false ? 'none' : 'station';
   if (!db.settings.userPrint || typeof db.settings.userPrint !== 'object') db.settings.userPrint = {};
+  migrateDesks();
   if (db.settings.lowStock === undefined) db.settings.lowStock = 5;
   for (const p of db.products) if (p.stock === undefined) p.stock = null; // null = not counted
   const g = { guestMode: 'off', guestServe: 'pickup', guestWelcome: 'Willkommen! Einfach auswählen und bestellen.', wifiSsid: '', wifiPassword: '', publicUrl: '', guestPrinterId: '', guestTables: 0, tableLayout: { w: 1200, h: 800, items: [] } };
@@ -566,7 +567,7 @@ async function printTableOrder(sale) { // service slip at the guest-order printe
   const jobs = new Map();
   const add = (pid, docs) => { if (pid && docs.length) jobs.set(pid, [...(jobs.get(pid) || []), ...docs]); };
   add(station, [serviceSlipDoc(sale)]);
-  for (const [pid, docs] of matrixJobs(sale, station)) add(pid, docs);
+  for (const [pid, docs] of matrixJobs(sale, station, deskFor('guest').matrix || {})) add(pid, docs);
   const results = await Promise.all([...jobs].map(([pid, docs]) => printDocs(pid, docs)));
   const r = mergeResults(results);
   for (const e of r.errors) { console.error('Print:', e); broadcast('printerror', { message: e }); }
@@ -594,6 +595,36 @@ function byPrintOrder(sale, idxs) {
     .sort((a, b) => catRank(a.it.categoryId) - catRank(b.it.categoryId) || prodRank(a.it) - prodRank(b.it) || a.n - b.n)
     .map((x) => x.it);
 }
+// ---------------------------------------------------------------- cashier desks ("Kassen & Druck")
+// A cashier desk is a login (user), e.g. "Schank", "Kalte Küche", "Hauptkassa", or a waiter with a handheld.
+// settings.desks[key] = {
+//   cats:    null (sells every category) | [categoryId, …] (the register only shows and sells these),
+//   receipt: [target, …]   where the customer receipt prints (empty = no receipt),
+//   matrix:  { categoryId: { target: 'category' | 'voucher' | 'receipt' | 'both' } }   pickup vouchers / slips
+// }
+//   key = user id | '*' (users without their own entry, e.g. created later) | 'guest' (QR guest orders)
+//   target = printer id | 'station' (the printer of the device that sells: register printer, the
+//            handheld's built-in printer, or for guest orders the guest-order printer)
+const DESK_MODES = ['category', 'voucher', 'receipt', 'both'];
+function migrateDesks() { // build the desks from the previous print matrix (same printing as before)
+  const s = db.settings;
+  if (s.desks && typeof s.desks === 'object') return;
+  const clone = (x) => JSON.parse(JSON.stringify(x || {}));
+  const tgt = (to) => (!to || to === 'none' ? [] : [to]);
+  const std = { cats: null, receipt: tgt(s.receiptTo || (s.customerReceipt === false ? 'none' : 'station')), matrix: clone(s.printMatrix) };
+  s.desks = { '*': std, guest: { cats: null, receipt: [], matrix: clone(s.printMatrix) } };
+  for (const u of db.users || []) {
+    if (u.role === 'kitchen') continue;
+    const own = (s.userPrint || {})[u.id];
+    s.desks[u.id] = own && own.matrix ? { cats: null, receipt: tgt(own.receiptTo || 'station'), matrix: clone(own.matrix) } : clone(std);
+  }
+}
+function deskFor(key) {
+  const d = (db.settings.desks || {})[key] || (db.settings.desks || {})['*'];
+  return d || { cats: null, receipt: ['station'], matrix: {} };
+}
+const deskSells = (desk, catId) => !Array.isArray(desk.cats) || desk.cats.includes(catId);
+
 // Print profile of the user who made the sale: their own matrix + receipt target if the admin set one up,
 // otherwise the standard matrix (settings.printMatrix / settings.receiptTo).
 //   settings.userPrint[userId] = { matrix: { categoryId: { printerId | 'station': mode } }, receiptTo }
@@ -642,11 +673,11 @@ async function printSale(sale, stationPrinterId, what = 'auto') {
   const isNew = what === 'auto';
   const jobs = new Map();
   const add = (pid, docs) => { if (pid && docs.length) jobs.set(pid, [...(jobs.get(pid) || []), ...docs]); };
-  const prof = printProfile(sale.userId);
-  const rp = receiptPrinter(prof, station);
-  if (what === 'receipt') add(rp || station, [receiptDoc(sale)]); // reprint on request even if normally none
-  else if (isNew && rp) add(rp, [receiptDoc(sale)]);
-  if (what === 'kitchen' || isNew) for (const [pid, docs] of matrixJobs(sale, station, prof.matrix)) add(pid, docs);
+  const desk = deskFor(sale.userId);
+  const targets = [...new Set((desk.receipt || []).map((t) => (t === 'station' ? station : t)))].filter((pid) => db.printers.some((p) => p.id === pid));
+  if (what === 'receipt') for (const pid of targets.length ? targets : [station]) add(pid, [receiptDoc(sale)]); // reprint on request even if normally none
+  else if (isNew) for (const pid of targets) add(pid, [receiptDoc(sale)]);
+  if (what === 'kitchen' || isNew) for (const [pid, docs] of matrixJobs(sale, station, desk.matrix || {})) add(pid, docs);
   const results = await Promise.all([...jobs].map(([pid, docs]) => printDocs(pid, docs, { drawer: isNew && s.openDrawer && pid === station })));
   return mergeResults(results);
 }
@@ -1215,6 +1246,11 @@ async function api(req, res, url) {
       const items = buildItems(b.items, false);
       if (!items.length) throw new HttpError(400, 'Cart is empty');
       const go = b.guestOrderId ? db.guestOrders.find((g) => g.id === b.guestOrderId && g.status === 'pending') : null;
+      if (!go && !isAdmin) { // a desk only sells its categories ("Kassen & Druck"); paying a guest order is always allowed
+        const desk = deskFor(me.id);
+        const bad = items.find((it) => !deskSells(desk, it.categoryId));
+        if (bad) throw new HttpError(400, `„${bad.category || bad.name}“ wird an dieser Kassa nicht verkauft / not sold at this register`);
+      }
       checkStock(items);
       const total = items.reduce((a, it) => a + it.price * it.qty, 0);
       const currency = cur(b.currency) ? b.currency : base().code;
@@ -1287,7 +1323,7 @@ async function api(req, res, url) {
       const b = await readBody(req);
       if (b.what === 'service') { const r = await printTableOrder(sale); return send(res, 200, { print: { ...r, browserDocs: [] } }); }
       // 'auto': the customer receipt if the seller's print profile prints one, otherwise the vouchers
-      const what = b.what === 'auto' ? (receiptPrinter(printProfile(sale.userId), 'station') ? 'receipt' : 'kitchen') : b.what;
+      const what = b.what === 'auto' ? ((deskFor(sale.userId).receipt || []).length ? 'receipt' : 'kitchen') : b.what;
       const print = await printSale(sale, b.printerId, what === 'kitchen' || what === 'tickets' ? 'kitchen' : 'receipt');
       return send(res, 200, { print });
     }
@@ -1420,6 +1456,25 @@ async function api(req, res, url) {
     if (b.printMatrix !== undefined) s.printMatrix = cleanMatrix(b.printMatrix);
     if (b.receiptTo !== undefined) { s.receiptTo = cleanTarget(b.receiptTo); s.customerReceipt = s.receiptTo !== 'none'; }
     else if (b.customerReceipt !== undefined) s.receiptTo = b.customerReceipt ? (s.receiptTo && s.receiptTo !== 'none' ? s.receiptTo : 'station') : 'none';
+    if (b.desks !== undefined) {
+      const cols = new Set(['station', ...db.printers.map((p) => p.id)]);
+      const catIds = new Set(db.categories.map((c) => c.id));
+      const out = {};
+      for (const [key, d] of Object.entries(b.desks || {})) {
+        if (!d || !(key === '*' || key === 'guest' || db.users.some((u) => u.id === key))) continue;
+        out[key] = {
+          cats: Array.isArray(d.cats) ? [...new Set(d.cats.filter((c) => catIds.has(c)))] : null,
+          receipt: Array.isArray(d.receipt) ? [...new Set(d.receipt.filter((t) => cols.has(t)))] : [],
+          matrix: cleanMatrix(d.matrix),
+        };
+        if (key === 'guest') out[key].receipt = [];
+        // vouchers only for categories the desk sells
+        if (out[key].cats) for (const cid of Object.keys(out[key].matrix)) if (!out[key].cats.includes(cid)) delete out[key].matrix[cid];
+      }
+      if (!out['*']) out['*'] = { cats: null, receipt: ['station'], matrix: {} };
+      if (!out.guest) out.guest = { cats: null, receipt: [], matrix: {} };
+      s.desks = out;
+    }
     if (b.userPrint !== undefined) {
       const up = {};
       for (const [uid, prof] of Object.entries(b.userPrint || {})) {
@@ -1526,6 +1581,10 @@ async function api(req, res, url) {
       const remap = (mx) => { const m = {}; for (const [cid, row] of Object.entries(mx || {})) if (catMap.has(cid)) m[catMap.get(cid)] = row; return m; };
       settings.printMatrix = remap(settings.printMatrix);
       if (settings.userPrint) for (const prof of Object.values(settings.userPrint)) prof.matrix = remap(prof.matrix);
+      if (settings.desks) for (const d of Object.values(settings.desks)) {
+        d.matrix = remap(d.matrix);
+        if (Array.isArray(d.cats)) d.cats = d.cats.filter((c) => catMap.has(c)).map((c) => catMap.get(c));
+      }
       settings.festivalName = name;
       // first line of the receipt header = event name, further lines (e.g. "Danke …") are kept
       settings.receiptHeader = [name, ...String(settings.receiptHeader || '').split('\n').slice(1)].join('\n');
@@ -1649,6 +1708,11 @@ async function api(req, res, url) {
       if (name === 'categories' && db.settings.printMatrix) delete db.settings.printMatrix[item.id];
       if (name === 'categories') for (const prof of Object.values(db.settings.userPrint || {})) delete (prof.matrix || {})[item.id];
       if (name === 'users' && db.settings.userPrint) delete db.settings.userPrint[item.id];
+      if (name === 'users' && db.settings.desks) delete db.settings.desks[item.id];
+      for (const d of Object.values(db.settings.desks || {})) {
+        if (name === 'printers') { d.receipt = (d.receipt || []).filter((t) => t !== item.id); for (const row of Object.values(d.matrix || {})) delete row[item.id]; }
+        if (name === 'categories') { delete (d.matrix || {})[item.id]; if (Array.isArray(d.cats)) d.cats = d.cats.filter((c) => c !== item.id); }
+      }
       list.splice(idx, 1); save(); broadcast('config'); // sales keep a copy of names, so reports stay complete
       return send(res, 200, { ok: true });
     }

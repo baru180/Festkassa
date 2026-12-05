@@ -67,7 +67,7 @@ const I18N = {
     timeZone: 'Zeitzone (für Bons & Berichte)', via: 'Wer druckt?',
     access: 'Menü-Rechte', acIntro: 'Lege fest, welche Benutzer welche Menüpunkte sehen. Ohne Anpassung gilt der Standard der Rolle. Der Server prüft die Rechte mit – ein ausgeblendeter Bereich ist also auch über einen Link nicht erreichbar.', acStd: 'Standard', acCustom: 'Angepasst', acReset: 'Standard', acResetTitle: 'Auf den Standard der Rolle zurücksetzen', acAdminAll: 'Admins sehen immer alles', acUser: 'Benutzer', acNone: 'Für deinen Benutzer ist noch kein Menüpunkt freigeschaltet. Bitte eine/n Admin fragen (Verwaltung → Menü-Rechte).', acServiceHint: 'Service zeigt offene Tisch-Bestellungen – sinnvoll, wenn bei der Gäste-Bestellung „Tischservice“ eingestellt ist.', acRoleChange: 'Wenn du die Rolle eines Benutzers änderst, gilt wieder der Standard der neuen Rolle.', acSaved: 'Gespeichert – gilt sofort, auch auf bereits angemeldeten Geräten.',
     netTimeout: 'Der Server antwortet nicht – Internet/WLAN prüfen', netError: 'Keine Verbindung zum Server', jsError: 'Fehler',
-    printmatrix: 'Druck-Matrix', pmIntro: 'Hier legst du fest, was bei jeder Bestellung wo gedruckt wird: wohin der Kassenbon für den Gast geht und welche Abholbons es pro Kategorie und Drucker gibt. „Sammelbon je Kategorie“ = ein Bon pro Kategorie mit allen Produkten daraus – der Gast holt damit z. B. Getränke an der Schank und Speisen an der Küche ab. „Einzelbons“ = ein Bon pro Stück. „Bon (gesamt)“ = ein Zettel mit allen Artikeln dieser Kategorien (z. B. als Küchenzettel). Die Standard-Matrix gilt für alle; einzelne Benutzer können eine eigene bekommen.',
+    printmatrix: 'Kassen & Druck', pmIntro: 'Hier legst du fest, was bei jeder Bestellung wo gedruckt wird: wohin der Kassenbon für den Gast geht und welche Abholbons es pro Kategorie und Drucker gibt. „Sammelbon je Kategorie“ = ein Bon pro Kategorie mit allen Produkten daraus – der Gast holt damit z. B. Getränke an der Schank und Speisen an der Küche ab. „Einzelbons“ = ein Bon pro Stück. „Bon (gesamt)“ = ein Zettel mit allen Artikeln dieser Kategorien (z. B. als Küchenzettel). Die Standard-Matrix gilt für alle; einzelne Benutzer können eine eigene bekommen.',
     pmStation: 'Drucker der Kassa', pmStationHint: 'der Drucker, den das jeweilige Kassagerät verwendet (🖨️ über der Bestellung)', pmNone: '–', pmReceipt: 'Bon (gesamt)', pmCategory: 'Sammelbon je Kategorie', pmVoucher: 'Einzelbons', pmBoth: 'Bon + Einzelbons',
     pmCustomer: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour) am Drucker der Kassa', pmAll: 'alle …', pmNoPrinters: 'Lege zuerst unter „Drucker“ mindestens einen Drucker an.',
     stock: 'Lagerstand', stockPh: 'leer = unbegrenzt', unlimited: 'unbegrenzt', soldOut: 'ausverkauft', left: 'noch', lowStockSetting: 'Warnung an den Kassen, wenn Lagerstand unter',
@@ -96,6 +96,16 @@ const I18N = {
     pmMakeOwn: 'Eigene Druck-Matrix für {n} anlegen', pmMakeOwnHint: 'Startet als Kopie der Standard-Matrix. Gilt für alle Verkäufe, die {n} macht – an jedem Gerät.',
     pmDropOwn: 'Eigene Matrix löschen (wieder Standard)', pmEditing: 'Eigene Druck-Matrix von {n}', pmReceiptTo: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour)',
     pmReceiptNone: 'nicht drucken', pmTitleUser: 'Druck-Matrix: {n}',
+    kdTitle: 'Kassen & Druck', kdIntro: 'Eine Kassa ist ein Login (z. B. „Schank“, „Kalte Küche“, „Hauptkassa“) – bzw. ein Kellner mit Handgerät. Hier legst du fest, was jede Kassa verkauft und was sie auf welchem Drucker druckt.',
+    kdSellTitle: '1 · Verkauf – welche Kassa verkauft welche Kategorien', kdSellHint: 'Die Kassa zeigt nur die angehakten Kategorien. Hauptkassen: „Alle“.',
+    kdPrintTitle: '2 · Druck – was geht von welcher Kassa auf welchen Drucker', kdGroupDesks: 'Kassen', kdGroupWaiters: 'Kellner mit Handgerät', kdGroupOther: 'Weitere',
+    kdGuest: 'Gäste-Bestellungen (QR)', kdNew: 'Neue Benutzer (Standard)', kdNewHint: 'gilt für Benutzer, die erst später angelegt werden', kdAll: 'Alle', kdStdPill: 'wie Standard',
+    kdReceipt: 'Kassenbon für den Gast', kdReceiptHint: 'alle Artikel mit Preisen, Summe, Gegeben/Retour', kdStation: 'Drucker dieses Geräts', kdStationHint: 'der Drucker, den das verkaufende Gerät verwendet (🖨️ über der Bestellung)',
+    kdHandheld: 'Handgerät (eingebauter Drucker)', kdGuestPrinter: 'Gäste-Drucker', kdModeCat: 'Sammelbon', kdModeVoucher: 'Einzelbons', kdModeSlip: 'Bestellzettel', kdModeBoth: 'Zettel + Einzelbons',
+    kdModesHint: 'Sammelbon = ein Abholbon pro Kategorie mit allen Produkten daraus · Einzelbons = ein Bon pro Stück · Bestellzettel = ein Zettel mit allen Artikeln (z. B. für die Küche)',
+    kdQuick: 'Schnell: alles von {n} auf', kdQuickAs: 'als', kdApply: 'Übernehmen', kdCopyWaiters: 'Diese Einstellung für alle Kellner übernehmen', kdCopyDesks: 'Diese Einstellung für alle Kassen übernehmen',
+    kdCopyConfirm: 'Verkauf und Druck von {n} auf {k} übernehmen?', kdCopied: 'Übernommen – noch speichern', kdNothing: 'Diese Kassa druckt nichts.', kdNoCats: 'verkauft keine Kategorie',
+    kdOverview: 'Übersicht', kdSells: 'verkauft', kdSellsAll: 'alles', kdNoReceipt: 'kein Kassenbon', kdPrintsFor: 'Pro Bestellung von {n} wird gedruckt', kdUnsaved: 'Nicht gespeicherte Änderungen', kdNotSold: 'wird hier nicht verkauft',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
@@ -166,7 +176,7 @@ const I18N = {
     timeZone: 'Time zone (receipts & reports)', via: 'Who prints?',
     access: 'Menu access', acIntro: 'Choose which users see which menu items. Without changes, the standard of the role applies. The server checks these rights too – a hidden area can’t be reached via a link either.', acStd: 'Standard', acCustom: 'Custom', acReset: 'Standard', acResetTitle: 'Reset to the standard of the role', acAdminAll: 'Admins always see everything', acUser: 'User', acNone: 'No menu item is enabled for your user yet. Please ask an admin (Admin → Menu access).', acServiceHint: 'Service shows open table orders – useful when guest ordering is set to “table service”.', acRoleChange: 'If you change a user’s role, the standard of the new role applies again.', acSaved: 'Saved – applies immediately, also on devices already logged in.',
     netTimeout: 'The server is not responding – check internet/Wi-Fi', netError: 'No connection to the server', jsError: 'Error',
-    printmatrix: 'Print matrix', pmIntro: 'Set what gets printed where for every order: where the customer receipt goes and which pickup vouchers are printed per category and printer. “Voucher per category” = one voucher per category with all its products – guests fetch e.g. drinks at the bar and food at the kitchen with them. “Vouchers” = one voucher per item. “Slip (combined)” = one slip with all items of these categories (e.g. as a kitchen ticket). The standard matrix applies to everyone; individual users can get their own.',
+    printmatrix: 'Registers & printing', pmIntro: 'Set what gets printed where for every order: where the customer receipt goes and which pickup vouchers are printed per category and printer. “Voucher per category” = one voucher per category with all its products – guests fetch e.g. drinks at the bar and food at the kitchen with them. “Vouchers” = one voucher per item. “Slip (combined)” = one slip with all items of these categories (e.g. as a kitchen ticket). The standard matrix applies to everyone; individual users can get their own.',
     pmStation: 'Register printer', pmStationHint: 'the printer the selling register device uses (🖨️ above the order)', pmNone: '–', pmReceipt: 'Slip (combined)', pmCategory: 'Voucher per category', pmVoucher: 'Vouchers', pmBoth: 'Slip + vouchers',
     pmCustomer: 'Customer receipt (all items with prices, given/change) at the register printer', pmAll: 'all …', pmNoPrinters: 'First add at least one printer under “Printers”.',
     stock: 'On stock', stockPh: 'empty = unlimited', unlimited: 'unlimited', soldOut: 'sold out', left: 'left', lowStockSetting: 'Warn the registers when stock falls below',
@@ -195,6 +205,16 @@ const I18N = {
     pmMakeOwn: 'Create own print matrix for {n}', pmMakeOwnHint: 'Starts as a copy of the standard matrix. Applies to every sale {n} makes – on any device.',
     pmDropOwn: 'Delete own matrix (back to standard)', pmEditing: 'Own print matrix of {n}', pmReceiptTo: 'Customer receipt (all items with prices, given/change)',
     pmReceiptNone: 'do not print', pmTitleUser: 'Print matrix: {n}',
+    kdTitle: 'Registers & printing', kdIntro: 'A register is a login (e.g. “Bar”, “Cold kitchen”, “Main register”) – or a waiter with a handheld. Set what each register sells and what it prints on which printer.',
+    kdSellTitle: '1 · Selling – which register sells which categories', kdSellHint: 'The register only shows the ticked categories. Main registers: “All”.',
+    kdPrintTitle: '2 · Printing – what goes from which register to which printer', kdGroupDesks: 'Registers', kdGroupWaiters: 'Waiters with handheld', kdGroupOther: 'Other',
+    kdGuest: 'Guest orders (QR)', kdNew: 'New users (standard)', kdNewHint: 'applies to users created later', kdAll: 'All', kdStdPill: 'as standard',
+    kdReceipt: 'Customer receipt', kdReceiptHint: 'all items with prices, total, given/change', kdStation: 'This device’s printer', kdStationHint: 'the printer the selling device uses (🖨️ above the order)',
+    kdHandheld: 'Handheld (built-in printer)', kdGuestPrinter: 'Guest-order printer', kdModeCat: 'Category voucher', kdModeVoucher: 'Single vouchers', kdModeSlip: 'Order slip', kdModeBoth: 'Slip + vouchers',
+    kdModesHint: 'Category voucher = one pickup voucher per category with all its products · Single vouchers = one per item · Order slip = one slip with all items (e.g. for the kitchen)',
+    kdQuick: 'Quick: everything from {n} to', kdQuickAs: 'as', kdApply: 'Apply', kdCopyWaiters: 'Use this setup for all waiters', kdCopyDesks: 'Use this setup for all registers',
+    kdCopyConfirm: 'Copy selling and printing of {n} to {k}?', kdCopied: 'Copied – remember to save', kdNothing: 'This register prints nothing.', kdNoCats: 'sells no category',
+    kdOverview: 'Overview', kdSells: 'sells', kdSellsAll: 'everything', kdNoReceipt: 'no receipt', kdPrintsFor: 'Printed for each order from {n}', kdUnsaved: 'Unsaved changes', kdNotSold: 'not sold here',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
@@ -596,8 +616,12 @@ const catById = (id) => S.categories.find((c) => c.id === id);
 const prodById = (id) => S.products.find((p) => p.id === id);
 const cartTotal = () => S.cart.reduce((a, l) => a + (prodById(l.productId)?.price || 0) * l.qty, 0);
 
+// categories this register (logged-in user) sells – set by the admin under "Kassen & Druck"
+function myDesk() { const ds = S.settings.desks || {}; return ds[S.me?.id] || ds['*'] || { cats: null }; }
+const deskCats = () => { const d = myDesk(); return Array.isArray(d.cats) ? d.cats : null; };
 function renderPos() {
-  const active = S.products.filter((p) => p.active);
+  const dc = deskCats();
+  const active = S.products.filter((p) => p.active && (!dc || dc.includes(p.categoryId)));
   const usedCats = cats().filter((c) => active.some((p) => p.categoryId === c.id));
   // several categories can be picked at once (kept per device); none picked = all
   const picked = S.cats.filter((id) => usedCats.some((c) => c.id === id));
@@ -973,7 +997,7 @@ function renderAdmin() {
   if (tab === 'settings') body = renderSettings();
   else if (tab === 'data') body = renderData();
   else if (tab === 'guestqr') body = renderGuestQr();
-  else if (tab === 'printmatrix') body = renderPrintMatrix();
+  else if (tab === 'printmatrix') body = renderDesks();
   else if (tab === 'access') body = renderAccess();
   else if (tab === 'devices') body = renderDevices();
   else if (tab === 'tableplan') body = renderTablePlan();
@@ -1333,21 +1357,6 @@ async function importPreview() {
 }
 
 // ------------------------------------------------------------------ print matrix (admin)
-// S.pm.std = standard profile, S.pm.users[userId] = own profile of a user, S.pm.who = '' (standard) or a user id
-function pmDraft() {
-  if (!S.pm) {
-    const clone = (x) => JSON.parse(JSON.stringify(x || {}));
-    const std = { matrix: clone(S.settings.printMatrix), receiptTo: S.settings.receiptTo || (S.settings.customerReceipt === false ? 'none' : 'station') };
-    S.pm = { std, users: clone(S.settings.userPrint), who: S.pmWho || '', drawer: !!S.settings.openDrawer, dirty: false };
-  }
-  return S.pm;
-}
-const pmProfile = (d) => (d.who ? d.users[d.who] : d.std); // null = user uses the standard
-const pmUsers = () => {
-  const order = { admin: 0, cashier: 1, mobile: 2, waiter: 3, kitchen: 4 };
-  return [...S.users].filter((u) => u.active !== false && (u.role === 'admin' || (u.views || []).some((v) => v === 'pos' || v === 'service' || v === 'tables')))
-    .sort((a, b) => (order[a.role] ?? 9) - (order[b.role] ?? 9) || a.name.localeCompare(b.name));
-};
 function renderAccess() {
   const cols = ['pos', 'service', 'tables', 'kitchen', 'reports'];
   const head = { pos: `🛒 ${t('pos')}`, service: `🍽️ ${t('service')}`, tables: `🗺️ ${t('tables')}`, kitchen: `👩‍🍳 ${t('kitchen')}`, reports: `📊 ${t('reports')}` };
@@ -1402,61 +1411,121 @@ function renderDevices() {
     <ol class="devsteps"><li>${t('kioskStep1')}</li><li>${t('kioskStep2')}</li><li>${t('kioskStep3')}</li></ol>
   </div>`;
 }
-function renderPrintMatrix() {
-  const d = pmDraft();
-  const users = pmUsers();
-  if (d.who && !users.some((u) => u.id === d.who)) d.who = '';
-  const who = users.find((u) => u.id === d.who);
-  const prof = pmProfile(d);
-  const cols = [{ id: 'station', name: t('pmStation'), hint: `${t('pmStationHint')} · ${t('useDefault')}: ${printerName(S.settings.defaultPrinterId)}` }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: p.type === 'browser' ? 'Browser' : '' }))];
-  const modes = [['', t('pmNone')], ['category', t('pmCategory')], ['voucher', t('pmVoucher')], ['receipt', t('pmReceipt')], ['both', t('pmBoth')]];
-  const fill = (k, n) => t(k).replace(/\{n\}/g, esc(n));
-  // who: standard + every user who sells
-  const chips = `<div class="pmwho"><span class="muted">${t('pmFor')}:</span>
-    <button class="${!d.who ? 'active' : ''}" data-act="pmWho" data-id="">⭐ ${t('pmStd')}</button>
-    ${users.map((u) => `<button class="${d.who === u.id ? 'active' : ''}" data-act="pmWho" data-id="${u.id}">${esc(u.name)}${d.users[u.id] ? ` <span class="pill">${t('pmOwnBadge')}</span>` : ''}</button>`).join('')}</div>`;
-  const head = `<div class="card"><div class="row" style="justify-content:space-between"><h2>🖨️ ${who ? fill('pmTitleUser', who.name) : t('printmatrix')}</h2>
-      <span class="row">${d.dirty ? `<span class="pill" style="background:#fff3c4">${t('pmUnsaved')}</span>` : ''}<button class="primary" data-act="pmSave" ${d.dirty ? '' : 'disabled'}>${t('save')}</button></span></div>
-    <p class="muted">${t('pmIntro')}</p>
-    ${!S.printers.length ? `<div class="hint">${t('pmNoPrinters')}</div>` : ''}
-    ${chips}`;
-  if (!prof) { // user without own matrix
-    return `${head}
-      <div class="hint">${fill('pmUsesStd', who.name)}</div>
-      <p><button class="primary" data-act="pmMakeOwn">＋ ${fill('pmMakeOwn', who.name)}</button></p>
-      <p class="muted small">${fill('pmMakeOwnHint', who.name)}</p>
-    </div>`;
-  }
-  const cell = (cid, col) => {
-    const v = (prof.matrix[cid] || {})[col] || '';
-    return `<select class="pmsel ${v ? 'on m-' + v : ''}" data-bind="pmCell" data-cat="${cid}" data-col="${col}">${modes.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  };
-  const rto = prof.receiptTo || 'station';
-  const rtoName = rto === 'none' ? '' : rto === 'station' ? t('pmStation') : printerName(rto);
-  // plain-language summary of what one order prints
+// ------------------------------------------------------------------ registers & printing (admin)
+// settings.desks[userId | '*' | 'guest'] = { cats: null | [catId], receipt: [target], matrix: { catId: { target: mode } } }
+// target = printer id | 'station' (the printer of the selling device)
+const clone = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
+function kdDraft() {
+  if (!S.pm) S.pm = { desks: clone(S.settings.desks || {}) || {}, sel: S.pmSel || '', drawer: !!S.settings.openDrawer, dirty: false };
+  if (!S.pm.desks['*']) S.pm.desks['*'] = { cats: null, receipt: ['station'], matrix: {} };
+  if (!S.pm.desks.guest) S.pm.desks.guest = { cats: null, receipt: [], matrix: {} };
+  return S.pm;
+}
+const isWaiter = (u) => u.role === 'mobile' || u.role === 'waiter';
+function kdUsers() {
+  const sells = (u) => u.active !== false && u.role !== 'kitchen' && (u.role === 'admin' || (u.views || []).includes('pos') || isWaiter(u));
+  const list = S.users.filter(sells).sort((a, b) => a.name.localeCompare(b.name));
+  return { desks: list.filter((u) => !isWaiter(u)), waiters: list.filter(isWaiter) };
+}
+const kdName = (key) => key === '*' ? t('kdNew') : key === 'guest' ? t('kdGuest') : (S.users.find((u) => u.id === key)?.name || '?');
+// the entry that applies to a key (users without their own entry use the standard '*')
+const kdGet = (d, key) => d.desks[key] || d.desks['*'];
+function kdOwn(d, key) { // make sure the key has its own entry before editing it
+  if (!d.desks[key]) d.desks[key] = clone(d.desks['*']);
+  d.dirty = true;
+  return d.desks[key];
+}
+const kdSellsCat = (desk, cid) => !Array.isArray(desk.cats) || desk.cats.includes(cid);
+function kdStationLabel(key) {
+  if (key === 'guest') return `${t('kdGuestPrinter')}${S.settings.guestPrinterId ? ` (${printerName(S.settings.guestPrinterId)})` : ''}`;
+  const u = S.users.find((x) => x.id === key);
+  return u && isWaiter(u) ? `📱 ${t('kdHandheld')}` : `🖥️ ${t('kdStation')}`;
+}
+const KD_MODES = () => [['', '–'], ['category', t('kdModeCat')], ['voucher', t('kdModeVoucher')], ['receipt', t('kdModeSlip')], ['both', t('kdModeBoth')]];
+function kdSummary(key, desk) {
+  const tname = (tg) => (tg === 'station' ? kdStationLabel(key) : printerName(tg));
   const lines = [];
-  if (rto !== 'none') lines.push(`🧾 ${t('pmReceiptTo').split(' (')[0]} → ${esc(rtoName)}`);
-  for (const col of cols) {
-    const slip = [], vou = [], cv = [];
-    for (const c of cats()) { const m = (prof.matrix[c.id] || {})[col.id]; if (m === 'receipt' || m === 'both') slip.push(c.name); if (m === 'voucher' || m === 'both') vou.push(c.name); if (m === 'category') cv.push(c.name); }
-    for (const n of cv) lines.push(`🎫 ${t('pmCategory')}: ${esc(n)} → ${esc(col.name)}`);
-    if (slip.length) lines.push(`📄 ${t('pmReceipt')} (${esc(slip.join(', '))}) → ${esc(col.name)}`);
-    if (vou.length) lines.push(`🎟️ ${t('pmVoucher')} (${esc(vou.join(', '))}) → ${esc(col.name)}`);
+  if (key !== 'guest') lines.push((desk.receipt || []).length ? `🧾 ${t('kdReceipt')} → ${desk.receipt.map((x) => esc(tname(x))).join(', ')}` : `🧾 <span class="muted">${t('kdNoReceipt')}</span>`);
+  const by = new Map(); // "target|mode" → category names
+  for (const c of cats()) {
+    if (!kdSellsCat(desk, c.id)) continue;
+    for (const [tg, m] of Object.entries((desk.matrix || {})[c.id] || {})) { const k = `${tg}|${m}`; if (!by.has(k)) by.set(k, []); by.get(k).push(c.name); }
   }
-  return `${head}
-    ${who ? `<div class="hint pmown">✏️ ${fill('pmEditing', who.name)} <button class="small" data-act="pmDropOwn">↺ ${t('pmDropOwn')}</button></div>` : `<p class="muted small">ℹ️ ${t('pmStdHint')}</p>`}
-    <label class="pmrto">${t('pmReceiptTo')}:
-      <select data-bind="pmReceiptTo"><option value="station" ${rto === 'station' ? 'selected' : ''}>${t('pmStation')}</option>
-        ${S.printers.map((p) => `<option value="${p.id}" ${rto === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
-        <option value="none" ${rto === 'none' ? 'selected' : ''}>${t('pmReceiptNone')}</option></select></label>
-    ${!who ? `<label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:.2em 0 1em;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmDrawer" ${d.drawer ? 'checked' : ''}>${t('openDrawer')}</label>` : ''}
-    <div class="pmwrap"><table class="pm"><tr><th>${t('category')}</th>${cols.map((c) => `<th title="${esc(c.hint)}">${esc(c.name)}${c.id === 'station' ? ' ⓘ' : ''}</th>`).join('')}</tr>
-      <tr class="pmall"><td class="muted">${t('pmAll')}</td>${cols.map((c) => `<td><select class="pmsel" data-bind="pmCol" data-col="${c.id}"><option value="">${t('pmAll')}</option>${modes.map(([k, l]) => `<option value="${k || 'none'}">${l}</option>`).join('')}</select></td>`).join('')}</tr>
-      ${cats().map((c) => `<tr><td><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${cols.map((col) => `<td>${cell(c.id, col.id)}</td>`).join('')}</tr>`).join('')}
+  const ml = Object.fromEntries(KD_MODES());
+  for (const [k, names] of by) { const [tg, m] = k.split('|'); lines.push(`${m === 'category' ? '🎫' : m === 'voucher' ? '🎟️' : '📄'} ${ml[m]}: ${esc(names.join(', '))} → <b>${esc(tname(tg))}</b>`); }
+  return lines;
+}
+function renderDesks() {
+  const d = kdDraft();
+  const { desks, waiters } = kdUsers();
+  const keys = [...desks.map((u) => u.id), ...waiters.map((u) => u.id), 'guest', '*'];
+  if (!keys.includes(d.sel)) d.sel = keys[0] || '*';
+  const allCats = cats();
+  const fill = (k, n) => t(k).replace(/\{n\}/g, esc(n));
+  const pill = (key) => (key !== '*' && key !== 'guest' && !d.desks[key] ? ` <span class="pill">${t('kdStdPill')}</span>` : '');
+
+  // ---- 1: selling matrix
+  const sellRow = (key) => {
+    const desk = kdGet(d, key), all = !Array.isArray(desk.cats);
+    return `<tr><td><b>${esc(kdName(key))}</b>${pill(key)}${key === '*' ? `<div class="muted small">${t('kdNewHint')}</div>` : ''}</td>
+      <td><button class="kdtick all ${all ? 'on' : ''}" data-act="kdSellAll" data-k="${key}">${all ? '✓ ' : ''}${t('kdAll')}</button></td>
+      ${allCats.map((c) => { const on = kdSellsCat(desk, c.id); return `<td><button class="kdtick ${on ? 'on' : ''}" style="--c:${esc(c.color)}" data-act="kdSell" data-k="${key}" data-c="${c.id}" aria-pressed="${on}">${on ? '✓' : ''}</button></td>`; }).join('')}</tr>`;
+  };
+  const grp = (title, list) => (list.length ? `<tr class="kdgrp"><td colspan="${allCats.length + 2}">${title}</td></tr>${list.join('')}` : '');
+  const sellCard = `<div class="card"><h2>🛒 ${t('kdSellTitle')}</h2><p class="muted">${t('kdSellHint')}</p>
+    <div class="pmwrap"><table class="pm kdsell"><tr><th></th><th></th>${allCats.map((c) => `<th><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</th>`).join('')}</tr>
+      ${grp(`🖥️ ${t('kdGroupDesks')}`, desks.map((u) => sellRow(u.id)))}
+      ${grp(`📱 ${t('kdGroupWaiters')}`, waiters.map((u) => sellRow(u.id)))}
+      ${grp(`➕ ${t('kdGroupOther')}`, [sellRow('*')])}
+    </table></div></div>`;
+
+  // ---- 2: print routing for the selected register
+  const key = d.sel, desk = kdGet(d, key);
+  const chip = (k) => `<button class="${d.sel === k ? 'active' : ''}" data-act="kdSel" data-k="${k}">${esc(kdName(k))}${pill(k)}</button>`;
+  const cols = [{ id: 'station', name: kdStationLabel(key), hint: t('kdStationHint') }, ...S.printers.map((p) => ({ id: p.id, name: p.name, hint: '' }))];
+  const rowCats = allCats.filter((c) => (key === 'guest' ? c.guest !== false : kdSellsCat(desk, c.id)));
+  const cell = (cid, col) => {
+    const v = ((desk.matrix || {})[cid] || {})[col] || '';
+    return `<select class="pmsel ${v ? 'on m-' + v : ''}" data-bind="kdCell" data-c="${cid}" data-col="${col}">${KD_MODES().map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  };
+  const rcell = (col) => { const on = (desk.receipt || []).includes(col); return `<button class="kdtick ${on ? 'on' : ''}" data-act="kdReceipt" data-col="${col}" aria-pressed="${on}">${on ? '✓' : ''}</button>`; };
+  const u = S.users.find((x) => x.id === key);
+  const lines = kdSummary(key, desk);
+  const printCard = `<div class="card"><h2>🖨️ ${t('kdPrintTitle')}</h2>
+    <div class="pmwho"><span class="muted">🖥️ ${t('kdGroupDesks')}:</span>${desks.map((x) => chip(x.id)).join('')}</div>
+    ${waiters.length ? `<div class="pmwho"><span class="muted">📱 ${t('kdGroupWaiters')}:</span>${waiters.map((x) => chip(x.id)).join('')}</div>` : ''}
+    <div class="pmwho"><span class="muted">➕ ${t('kdGroupOther')}:</span>${chip('guest')}${chip('*')}</div>
+    ${!S.printers.length ? `<div class="hint">${t('pmNoPrinters')}</div>` : ''}
+    <h3>${esc(kdName(key))}</h3>
+    <div class="kdquick">${fill('kdQuick', kdName(key))}
+      <select id="kdQP">${cols.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select> ${t('kdQuickAs')}
+      <select id="kdQM">${KD_MODES().slice(1).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <button class="small primary" data-act="kdQuick">${t('kdApply')}</button></div>
+    <div class="pmwrap"><table class="pm"><tr><th></th>${cols.map((c) => `<th title="${esc(c.hint)}">${esc(c.name)}</th>`).join('')}</tr>
+      ${key !== 'guest' ? `<tr class="kdrrow"><td><b>🧾 ${t('kdReceipt')}</b><div class="muted small">${t('kdReceiptHint')}</div></td>${cols.map((c) => `<td>${rcell(c.id)}</td>`).join('')}</tr>` : ''}
+      ${rowCats.length ? rowCats.map((c) => `<tr><td><span class="swatch" style="background:${esc(c.color)}"></span>${esc(c.name)}</td>${cols.map((col) => `<td>${cell(c.id, col.id)}</td>`).join('')}</tr>`).join('')
+        : `<tr><td colspan="${cols.length + 1}" class="muted">${t('kdNoCats')}</td></tr>`}
     </table></div>
-    <h3>${t('pmSummary')}${who ? ` – ${esc(who.name)}` : ''}</h3>
-    <div class="pmsum">${lines.length ? lines.map((l) => `<div>${l}</div>`).join('') : `<div class="muted">${t('pmNothing')}</div>`}</div>
+    <p class="muted small">ℹ️ ${t('kdModesHint')}</p>
+    ${u && isWaiter(u) && waiters.length > 1 ? `<p><button class="small" data-act="kdCopy" data-to="waiters">📋 ${t('kdCopyWaiters')}</button></p>` : ''}
+    ${u && !isWaiter(u) && desks.length > 1 ? `<p><button class="small" data-act="kdCopy" data-to="desks">📋 ${t('kdCopyDesks')}</button></p>` : ''}
+    <h3>${fill('kdPrintsFor', kdName(key))}</h3>
+    <div class="pmsum">${lines.map((l) => `<div>${l}</div>`).join('')}</div>
+    <label class="row" style="flex-wrap:nowrap;align-items:flex-start;margin:1em 0 0;color:var(--ink);font-size:1em"><input type="checkbox" data-bind="pmDrawer" ${d.drawer ? 'checked' : ''}>${t('openDrawer')}</label>
   </div>`;
+
+  // ---- overview of all registers
+  const ov = [...desks.map((x) => x.id), ...waiters.map((x) => x.id), 'guest'].map((k) => {
+    const dk = kdGet(d, k);
+    const sells = k === 'guest' ? '' : !Array.isArray(dk.cats) ? t('kdSellsAll') : dk.cats.map((c) => catById(c)?.name).filter(Boolean).join(', ') || '–';
+    return `<tr><td><a href="#" data-act="kdSel" data-k="${k}"><b>${esc(kdName(k))}</b></a></td><td>${esc(sells)}</td><td>${kdSummary(k, dk).join('<br>') || '<span class="muted">–</span>'}</td></tr>`;
+  }).join('');
+  const ovCard = `<div class="card"><h2>📋 ${t('kdOverview')}</h2><div class="pmwrap"><table class="pm kdov"><tr><th></th><th>${t('kdSells')}</th><th>🖨️</th></tr>${ov}</table></div></div>`;
+
+  return `<div class="card kdhead"><div class="row" style="justify-content:space-between"><h2>🧾 ${t('kdTitle')}</h2>
+      <span class="row">${d.dirty ? `<span class="pill" style="background:#fff3c4">${t('kdUnsaved')}</span>` : ''}<button class="primary" data-act="pmSave" ${d.dirty ? '' : 'disabled'}>${t('save')}</button></span></div>
+    <p class="muted">${t('kdIntro')}</p></div>
+    ${sellCard}${printCard}${ovCard}`;
 }
 
 // ------------------------------------------------------------------ print bridge panel (admin → printers)
@@ -1984,15 +2053,36 @@ const ACT = {
     } catch (e) { fail(e); }
   },
   pmSave: async () => {
-    const d = pmDraft();
-    try {
-      await api('PUT', 'settings', { printMatrix: d.std.matrix, receiptTo: d.std.receiptTo, userPrint: d.users, openDrawer: d.drawer });
-      S.pmWho = d.who; S.pm = null; toast(t('saved')); await boot();
-    } catch (e) { fail(e); }
+    const d = kdDraft();
+    try { await api('PUT', 'settings', { desks: d.desks, openDrawer: d.drawer }); S.pmSel = d.sel; S.pm = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }
   },
-  pmWho: (x) => { const d = pmDraft(); d.who = x.id || ''; S.pmWho = d.who; render(); },
-  pmMakeOwn: () => { const d = pmDraft(); if (!d.who) return; d.users[d.who] = JSON.parse(JSON.stringify(d.std)); d.dirty = true; render(); },
-  pmDropOwn: () => { const d = pmDraft(); if (!d.who) return; delete d.users[d.who]; d.dirty = true; render(); },
+  kdSel: (x, el, e) => { if (e) e.preventDefault(); const d = kdDraft(); d.sel = x.k; S.pmSel = x.k; render(); },
+  kdSellAll: (x) => { const d = kdDraft(); const dk = kdOwn(d, x.k); dk.cats = Array.isArray(dk.cats) ? null : []; render(); },
+  kdSell: (x) => {
+    const d = kdDraft(); const dk = kdOwn(d, x.k);
+    const all = cats().map((c) => c.id);
+    let list = Array.isArray(dk.cats) ? [...dk.cats] : [...all];
+    list = list.includes(x.c) ? list.filter((c) => c !== x.c) : [...list, x.c];
+    dk.cats = all.every((c) => list.includes(c)) ? null : list;
+    render();
+  },
+  kdReceipt: (x) => { const d = kdDraft(); const dk = kdOwn(d, d.sel); const r = new Set(dk.receipt || []); r.has(x.col) ? r.delete(x.col) : r.add(x.col); dk.receipt = [...r]; render(); },
+  kdQuick: () => {
+    const d = kdDraft(); const dk = kdOwn(d, d.sel);
+    const pid = document.getElementById('kdQP').value, mode = document.getElementById('kdQM').value;
+    if (d.sel !== 'guest') dk.receipt = [pid];
+    dk.matrix = {};
+    for (const c of cats()) if (d.sel === 'guest' ? c.guest !== false : kdSellsCat(dk, c.id)) dk.matrix[c.id] = { [pid]: mode };
+    render();
+  },
+  kdCopy: (x) => {
+    const d = kdDraft(); const { desks, waiters } = kdUsers();
+    const targets = (x.to === 'waiters' ? waiters : desks).filter((u) => u.id !== d.sel);
+    if (!targets.length || !confirm(t('kdCopyConfirm').replace('{n}', kdName(d.sel)).replace('{k}', targets.map((u) => u.name).join(', ')))) return;
+    const src = kdGet(d, d.sel);
+    for (const u of targets) d.desks[u.id] = clone(src);
+    d.dirty = true; toast(t('kdCopied')); render();
+  },
   kdsCat: (d) => { const sel = new Set(kdsCats()); sel.has(d.id) ? sel.delete(d.id) : sel.add(d.id); localStorage.setItem('kdsCats', JSON.stringify([...sel])); unlockAudio(); render(); },
   kdsReady: (d) => markReady(d.id, false),
   svFilter: (d) => { S.svFilter = d.v; render(); },
@@ -2142,10 +2232,8 @@ document.addEventListener('change', async (e) => {
     if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(buf); // Excel on Windows saves CSV as ANSI
     S.modal.content = text; importPreview();
   }
-  else if (b === 'pmCell') { const d = pmDraft(), pr = pmProfile(d); if (!pr) return; const row = (pr.matrix[el.dataset.cat] = pr.matrix[el.dataset.cat] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; d.dirty = true; render(); }
-  else if (b === 'pmCol') { if (!el.value) return; const d = pmDraft(), pr = pmProfile(d); if (!pr) return; for (const c of cats()) { const row = (pr.matrix[c.id] = pr.matrix[c.id] || {}); if (el.value === 'none') delete row[el.dataset.col]; else row[el.dataset.col] = el.value; } d.dirty = true; render(); }
-  else if (b === 'pmReceiptTo') { const d = pmDraft(), pr = pmProfile(d); if (!pr) return; pr.receiptTo = el.value; d.dirty = true; render(); }
-  else if (b === 'pmDrawer') { const d = pmDraft(); d.drawer = el.checked; d.dirty = true; render(); }
+  else if (b === 'kdCell') { const d = kdDraft(); const dk = kdOwn(d, d.sel); dk.matrix = dk.matrix || {}; const row = (dk.matrix[el.dataset.c] = dk.matrix[el.dataset.c] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; render(); }
+  else if (b === 'pmDrawer') { const d = kdDraft(); d.drawer = el.checked; d.dirty = true; render(); }
   else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
   else if (b === 'qrTo') { S.qr.to = el.value; render(); }
   else if (b === 'qrGeneral') { S.qr.general = el.checked; render(); }
