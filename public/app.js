@@ -96,6 +96,10 @@ const I18N = {
     pmMakeOwn: 'Eigene Druck-Matrix für {n} anlegen', pmMakeOwnHint: 'Startet als Kopie der Standard-Matrix. Gilt für alle Verkäufe, die {n} macht – an jedem Gerät.',
     pmDropOwn: 'Eigene Matrix löschen (wieder Standard)', pmEditing: 'Eigene Druck-Matrix von {n}', pmReceiptTo: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour)',
     pmReceiptNone: 'nicht drucken', pmTitleUser: 'Druck-Matrix: {n}',
+    dashTab: 'Dashboard', tablesTab: 'Tabellen', dashCompare: 'Vergleichen', dashCompareHint: 'bis zu 4 Veranstaltungen', dashRevenue: 'Umsatz', dashSales: 'Verkäufe', dashItems: 'Artikel',
+    dashAvg: 'Ø pro Verkauf', dashByCat: 'Umsatz nach Kategorie', dashTopProd: 'Top-Produkte', dashByUser: 'Umsatz nach Kassa / Kellner', dashCurve: 'Umsatzverlauf (kumuliert, ab dem ersten Verkauf)',
+    dashHours: 'Umsatz nach Uhrzeit', dashByDay: 'Umsatz pro Tag', dashAll: 'Dashboard', dashCat: 'Kategorie', dashProd: 'Produkt', dashUser: 'Kassa', dashClickHint: 'Balken antippen für Details',
+    dashNoData: 'Noch keine Verkäufe.', dashShowAll: 'alle {n} anzeigen', dashShowLess: 'weniger', dashHoursSince: 'Stunden nach dem ersten Verkauf', dashVs: 'ggü.', dashOnlyActive: 'Für Kassiere: nur eigene Verkäufe der laufenden Veranstaltung.',
     kdTitle: 'Kassen & Druck', kdIntro: 'Eine Kassa ist ein Login (z. B. „Schank“, „Kalte Küche“, „Hauptkassa“) – bzw. ein Kellner mit Handgerät. Hier legst du fest, was jede Kassa verkauft und was sie auf welchem Drucker druckt.',
     kdSellTitle: '1 · Verkauf – welche Kassa verkauft welche Kategorien', kdSellHint: 'Die Kassa zeigt nur die angehakten Kategorien. Hauptkassen: „Alle“.',
     kdPrintTitle: '2 · Druck – was geht von welcher Kassa auf welchen Drucker', kdGroupDesks: 'Kassen', kdGroupWaiters: 'Kellner mit Handgerät', kdGroupOther: 'Weitere',
@@ -205,6 +209,10 @@ const I18N = {
     pmMakeOwn: 'Create own print matrix for {n}', pmMakeOwnHint: 'Starts as a copy of the standard matrix. Applies to every sale {n} makes – on any device.',
     pmDropOwn: 'Delete own matrix (back to standard)', pmEditing: 'Own print matrix of {n}', pmReceiptTo: 'Customer receipt (all items with prices, given/change)',
     pmReceiptNone: 'do not print', pmTitleUser: 'Print matrix: {n}',
+    dashTab: 'Dashboard', tablesTab: 'Tables', dashCompare: 'Compare', dashCompareHint: 'up to 4 events', dashRevenue: 'Revenue', dashSales: 'Sales', dashItems: 'Items',
+    dashAvg: 'Avg. per sale', dashByCat: 'Revenue by category', dashTopProd: 'Top products', dashByUser: 'Revenue by register / waiter', dashCurve: 'Revenue over time (cumulative, from the first sale)',
+    dashHours: 'Revenue by time of day', dashByDay: 'Revenue per day', dashAll: 'Dashboard', dashCat: 'Category', dashProd: 'Product', dashUser: 'Register', dashClickHint: 'Tap a bar for details',
+    dashNoData: 'No sales yet.', dashShowAll: 'show all {n}', dashShowLess: 'less', dashHoursSince: 'hours after the first sale', dashVs: 'vs.', dashOnlyActive: 'For cashiers: only own sales of the running event.',
     kdTitle: 'Registers & printing', kdIntro: 'A register is a login (e.g. “Bar”, “Cold kitchen”, “Main register”) – or a waiter with a handheld. Set what each register sells and what it prints on which printer.',
     kdSellTitle: '1 · Selling – which register sells which categories', kdSellHint: 'The register only shows the ticked categories. Main registers: “All”.',
     kdPrintTitle: '2 · Printing – what goes from which register to which printer', kdGroupDesks: 'Registers', kdGroupWaiters: 'Waiters with handheld', kdGroupOther: 'Other',
@@ -236,6 +244,8 @@ const S = {
   guest: { pending: [], unpaid: [] }, guestOrder: null, qr: { urls: [], url: '', from: 1, to: 20, general: true },
   fests: null,
   rep: { eventId: '', range: 'today', from: '', to: '', userId: '', data: null, sales: [] },
+  repTab: localStorage.getItem('repTab') || 'dash',
+  dash: { events: [], path: [], data: null, key: '', more: {} },
 };
 const $app = document.getElementById('app');
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -372,6 +382,22 @@ function browserPrint(docs, width = 48) {
   f.srcdoc = html;
   f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { toast(e.message, true); } };
 }
+// ------------------------------------------------------------------ chart tooltips (data-tip on any element)
+let vtip = null;
+function showTip(el, x, y) {
+  if (!vtip) { vtip = document.createElement('div'); vtip.id = 'vtip'; document.body.appendChild(vtip); }
+  vtip.textContent = el.getAttribute('data-tip');
+  vtip.style.display = 'block';
+  const r = vtip.getBoundingClientRect(), vw = window.innerWidth;
+  vtip.style.left = `${Math.max(6, Math.min(vw - r.width - 6, x + 14))}px`;
+  vtip.style.top = `${Math.max(6, y - r.height - 12)}px`;
+  const svg = el.ownerSVGElement, gx = el.getAttribute('data-gx');
+  if (svg) { const g = svg.querySelector('.guide'); if (g) { if (gx) { g.setAttribute('x1', gx); g.setAttribute('x2', gx); g.style.display = ''; } else g.style.display = 'none'; } }
+}
+function hideTip() { if (vtip) vtip.style.display = 'none'; document.querySelectorAll('svg .guide').forEach((g) => (g.style.display = 'none')); }
+document.addEventListener('pointermove', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el, e.clientX, e.clientY); else if (vtip && vtip.style.display === 'block') hideTip(); });
+document.addEventListener('pointerdown', (e) => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && e.pointerType !== 'mouse') showTip(el, e.clientX, e.clientY); });
+document.addEventListener('scroll', hideTip, true);
 function joinB64(list) {
   if (list.length === 1) return list[0];
   let bin = '';
@@ -591,7 +617,7 @@ function render() {
   const nav = VIEW_ORDER.filter(canView).map((v) => [v, label[v]]);
   let body = `<div class="page"><div class="card hint">🔒 ${t('acNone')}</div></div>`;
   if (S.view === 'pos') body = renderPos();
-  else if (S.view === 'reports') body = renderReports();
+  else if (S.view === 'reports') body = repTabs() + (S.repTab === 'dash' ? renderDash() : renderReports());
   else if (S.view === 'admin') body = renderAdmin();
   else if (S.view === 'kitchen') body = renderKitchen();
   else if (S.view === 'service') body = renderService();
@@ -841,6 +867,151 @@ async function loadReport() {
     S.rep.data = rep; S.rep.sales = sales.sales; render();
   } catch (e) { fail(e); }
 }
+// ------------------------------------------------------------------ dashboard (Berichte → Dashboard)
+// Validated categorical order (blue, orange, aqua, yellow): one fixed color per compared event.
+const DASH_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+function repTabs() {
+  return `<div class="reptabs noprint"><button class="${S.repTab === 'dash' ? 'active' : ''}" data-act="repTab" data-v="dash">📊 ${t('dashTab')}</button><button class="${S.repTab !== 'dash' ? 'active' : ''}" data-act="repTab" data-v="table">📋 ${t('tablesTab')}</button></div>`;
+}
+const dashFilter = () => { const f = {}; for (const p of S.dash.path) f[p.kind] = p.key; return f; };
+async function loadDash() {
+  const d = S.dash;
+  if (!d.events.length) d.events = [S.event?.id].filter(Boolean);
+  const f = dashFilter();
+  const qs = new URLSearchParams({ events: d.events.join(',') });
+  for (const [k, v] of Object.entries(f)) qs.set(k, v);
+  const key = qs.toString();
+  d.key = key; d.loading = true;
+  try { const r = await api('GET', `report/dash?${qs}`); if (d.key === key) { d.data = r; d.loading = false; render(); } }
+  catch (e) { d.loading = false; fail(e); }
+}
+const dashShort = (cents) => { // compact money for axes: € 1.200
+  const v = cents / Math.pow(10, baseCur().decimals ?? 2);
+  return `${baseCur().symbol} ${Math.round(v).toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB')}`;
+};
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
+// horizontal bars, one bar per compared event in each row; rows are clickable for the drill-down
+function dashBars(rows, series, kind, opts = {}) {
+  const max = Math.max(1, ...rows.flatMap((r) => r.vals.map((v) => Math.abs(v || 0))));
+  const lim = opts.limit || 0, open = S.dash.more[kind];
+  const shown = lim && !open ? rows.slice(0, lim) : rows;
+  if (!rows.length) return `<div class="muted">${t('dashNoData')}</div>`;
+  return `<div class="dbars ${series.length > 1 ? 'multi' : ''}">${shown.map((r) => {
+    const tip = `${r.label}${r.sub ? ` · ${r.sub}` : ''}\n${series.map((s, i) => `${series.length > 1 ? `${s.name}: ` : ''}${money(r.vals[i] || 0)}${r.qty && r.qty[i] != null ? ` · ${r.qty[i]}×` : ''}`).join('\n')}`;
+    return `<button class="drow" ${kind ? `data-act="dashDrill" data-kind="${kind}" data-key="${esc(r.key)}" data-label="${esc(r.label)}"` : ''} data-tip="${esc(tip)}">
+      <span class="dl">${r.swatch ? `<span class="swatch" style="background:${esc(r.swatch)}"></span>` : ''}<span class="dlt"><span class="dln">${esc(r.label)}</span>${r.sub ? `<span class="muted dsub">${esc(r.sub)}</span>` : ''}</span></span>
+      <span class="dtr">${series.map((s, i) => `<span class="dbar"><span class="dfill" style="width:${Math.max(0, (r.vals[i] || 0)) / max * 100}%;background:${s.color}"></span><span class="dv num">${r.vals[i] ? money(r.vals[i]) : '–'}</span></span>`).join('')}</span>
+    </button>`;
+  }).join('')}${lim && rows.length > lim ? `<button class="small ghost dmore" data-act="dashMore" data-kind="${kind}">${open ? t('dashShowLess') : t('dashShowAll').replace('{n}', rows.length)}</button>` : ''}</div>`;
+}
+// merge per-event lists by name (events have their own copies of products/categories)
+function dashRows(evs, pick, keyOf, labelOf, extra) {
+  const m = new Map();
+  evs.forEach((e, i) => { for (const it of pick(e)) { const k = keyOf(it); if (!m.has(k)) m.set(k, { key: k, label: labelOf(it), vals: evs.map(() => 0), qty: evs.map(() => null), ...(extra ? extra(it) : {}) }); const r = m.get(k); r.vals[i] += it.total; r.qty[i] = (r.qty[i] || 0) + (it.qty ?? it.count ?? 0); } });
+  return [...m.values()].sort((a, b) => b.vals[0] - a.vals[0] || b.vals.reduce((x, y) => x + y, 0) - a.vals.reduce((x, y) => x + y, 0));
+}
+// charts are drawn at the real width of their card, so text stays 11 px at every screen size
+function dashW() {
+  const el = document.querySelector('.dash .dwide .dcard') || document.querySelector('.dash .dgrid');
+  if (!el) return Math.max(300, Math.min(1400, window.innerWidth - 90));
+  const cs = getComputedStyle(el);
+  return Math.max(260, Math.round(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)));
+}
+let dashLastW = 0;
+window.addEventListener('resize', () => { if (S.view === 'reports' && S.repTab === 'dash' && Math.abs(dashW() - dashLastW) > 30) render(); });
+function dashAxisY(max, h, padL, w) {
+  return [0, 0.5, 1].map((f) => { const y = h - f * h; return `<line x1="${padL}" x2="${w}" y1="${y}" y2="${y}" class="grid"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" class="tick">${dashShort(max * f)}</text>`; }).join('');
+}
+// time of day: grouped columns per hour (only the hours with sales)
+function dashHours(evs, series) {
+  const used = [...Array(24).keys()].filter((h) => evs.some((e) => e.byHourOfDay[h].total));
+  if (!used.length) return `<div class="muted">${t('dashNoData')}</div>`;
+  const lo = Math.min(...used), hi = Math.max(...used), hours = [...Array(hi - lo + 1).keys()].map((i) => lo + i);
+  const H = 180, padL = 58, padB = 22, w = dashW(), plotW = w - padL, slot = plotW / hours.length;
+  const max = niceMax(Math.max(...hours.flatMap((h) => evs.map((e) => e.byHourOfDay[h].total))));
+  const gap = 2, bw = Math.max(3, Math.min(26, (slot - 6) / series.length - gap));
+  const bars = hours.map((h, j) => {
+    const x0 = padL + j * slot + (slot - (bw + gap) * series.length + gap) / 2;
+    const cols = evs.map((e, i) => { const v = e.byHourOfDay[h].total, bh = v / max * H; return v ? `<path d="${colPath(x0 + i * (bw + gap), H - bh, bw, bh)}" fill="${series[i].color}"/>` : ''; }).join('');
+    const tip = `${String(h).padStart(2, '0')}:00–${String((h + 1) % 24).padStart(2, '0')}:00\n${evs.map((e, i) => `${series.length > 1 ? `${series[i].name}: ` : ''}${money(e.byHourOfDay[h].total)} · ${e.byHourOfDay[h].count} ${t('dashSales')}`).join('\n')}`;
+    return `${cols}<rect class="hit" x="${padL + j * slot}" y="0" width="${slot}" height="${H}" data-tip="${esc(tip)}"/>${slot >= 22 || h % 2 === 0 ? `<text x="${padL + j * slot + slot / 2}" y="${H + 16}" text-anchor="middle" class="tick">${h}</text>` : ''}`;
+  }).join('');
+  return `<svg class="dchart" viewBox="0 0 ${w} ${H + padB}" role="img" aria-label="${t('dashHours')}">${dashAxisY(max, H, padL, w)}${bars}<line x1="${padL}" x2="${w}" y1="${H}" y2="${H}" class="base"/></svg>`;
+}
+function colPath(x, y, w, h) { // column with 4px rounded top, square at the baseline
+  const r = Math.min(4, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+// cumulative revenue from the first sale: one line per event (aligned at "hours after opening")
+function dashCurve(evs, series) {
+  const maxM = Math.max(...evs.map((e) => (e.curve.length ? e.curve[e.curve.length - 1].m : 0)));
+  if (!maxM) return `<div class="muted">${t('dashNoData')}</div>`;
+  const H = 220, padL = 58, padB = 24, w = dashW(), plotW = w - padL - 8;
+  const max = niceMax(Math.max(...evs.map((e) => e.curve.length ? e.curve[e.curve.length - 1].total : 0)));
+  const X = (m) => padL + m / maxM * plotW, Y = (v) => H - v / max * H;
+  const lines = evs.map((e, i) => e.curve.length ? `<polyline fill="none" stroke="${series[i].color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${X(0)},${Y(0)} ${e.curve.map((p) => `${X(p.m).toFixed(1)},${Y(p.total).toFixed(1)}`).join(' ')}"/>` : '').join('');
+  const hoursN = Math.ceil(maxM / 60), every = hoursN > 24 ? 6 : hoursN > 12 ? 2 : 1;
+  const ticks = [...Array(hoursN + 1).keys()].filter((h) => h % every === 0 && h * 60 <= maxM).map((h) => `<text x="${X(h * 60)}" y="${H + 16}" text-anchor="middle" class="tick">${h}h</text>`).join('');
+  const steps = Math.min(96, Math.ceil(maxM / 15)), sw = plotW / steps;
+  const at = (e, m) => { let v = 0; for (const p of e.curve) { if (p.m <= m) v = p.total; else break; } return v; };
+  const hits = [...Array(steps).keys()].map((k) => { const m = Math.round((k + 1) * maxM / steps); const tip = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h\n${evs.map((e, i) => `${series.length > 1 ? `${series[i].name}: ` : ''}${money(at(e, m))}`).join('\n')}`; return `<rect class="hit" x="${padL + k * sw}" y="0" width="${sw}" height="${H}" data-tip="${esc(tip)}" data-gx="${X(m).toFixed(1)}"/>`; }).join('');
+  const ends = series.length <= 4 ? evs.map((e, i) => e.curve.length ? `<circle cx="${X(e.curve[e.curve.length - 1].m)}" cy="${Y(e.curve[e.curve.length - 1].total)}" r="4" fill="${series[i].color}" stroke="#fff" stroke-width="2"/>` : '').join('') : '';
+  return `<svg class="dchart" viewBox="0 0 ${w} ${H + padB}" role="img" aria-label="${t('dashCurve')}">${dashAxisY(max, H, padL, w)}<line x1="${padL}" x2="${w}" y1="${H}" y2="${H}" class="base"/>${lines}${ends}<line class="guide" x1="0" x2="0" y1="0" y2="${H}" style="display:none"/>${hits}${ticks}</svg>
+    <div class="muted small" style="text-align:right">${t('dashHoursSince')}</div>`;
+}
+function renderDash() {
+  const d = S.dash, isAdmin = S.me.role === 'admin';
+  if (!d.events.length && S.event) d.events = [S.event.id];
+  const f = dashFilter();
+  const want = new URLSearchParams({ events: d.events.join(','), ...f }).toString();
+  if (d.key !== want && !d.loading) setTimeout(loadDash);
+  const evs = d.data && d.key === want ? d.data.events : null;
+  const evList = S.events || [];
+  const picker = isAdmin && evList.length > 1 ? `<div class="dpick"><span class="muted">${t('dashCompare')} <span class="small">(${t('dashCompareHint')})</span>:</span>${evList.map((e) => {
+    const i = d.events.indexOf(e.id), on = i >= 0;
+    return `<button class="${on ? 'on' : ''}" data-act="dashEv" data-id="${e.id}" aria-pressed="${on}">${on ? `<span class="ddot" style="background:${DASH_COLORS[i]}"></span>` : ''}${esc(e.name)}${e.active ? ' ●' : ''}</button>`;
+  }).join('')}</div>` : (!isAdmin ? `<p class="muted small">${t('dashOnlyActive')}</p>` : '');
+  const crumbs = `<div class="dcrumbs"><button class="${d.path.length ? '' : 'cur'}" data-act="dashUp" data-n="0">📊 ${t('dashAll')}</button>${d.path.map((p, i) => `<span>›</span><button class="${i === d.path.length - 1 ? 'cur' : ''}" data-act="dashUp" data-n="${i + 1}">${esc(p.title)}</button>`).join('')}</div>`;
+  if (!evs) return `<div class="page dash">${`<div class="card noprint">${picker}${crumbs}</div>`}<div class="muted" style="padding:2em">…</div></div>`;
+  const series = evs.map((e, i) => ({ name: e.name, color: DASH_COLORS[i] }));
+  const multi = evs.length > 1;
+  const legend = multi ? `<div class="dlegend">${series.map((s) => `<span><span class="ddot" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('')}</div>` : '';
+  const kpi = (label, get, fmt) => {
+    const v0 = get(evs[0]);
+    return `<div class="kpi dkpi"><div class="l">${label}</div><div class="v">${fmt(v0)}</div>${multi ? evs.slice(1).map((e, i) => {
+      const v = get(e), pct = v0 ? Math.round((v - v0) / Math.abs(v0) * 100) : null;
+      return `<div class="dkrow"><span class="ddot" style="background:${series[i + 1].color}"></span><span class="num">${fmt(v)}</span>${pct !== null ? `<span class="dpct ${pct >= 0 ? 'up' : 'down'}">${pct >= 0 ? '▲' : '▼'} ${Math.abs(pct)} %</span>` : ''}</div>`;
+    }).join('') + `<div class="muted small dvs">${t('dashVs')} ${esc(evs[0].name)}</div>` : ''}</div>`;
+  };
+  const card = (title, body, hint) => `<div class="card dcard"><div class="dhead"><h3>${title}</h3>${hint ? `<span class="muted small">${hint}</span>` : ''}</div>${body}</div>`;
+  const catRows = dashRows(evs, (e) => e.byCategory, (c) => c.name, (c) => c.name, (c) => (multi ? {} : { swatch: c.color }));
+  const prodRows = dashRows(evs, (e) => e.byProduct, (p) => p.name, (p) => p.name, (p) => ({ sub: p.category }));
+  const userRows = dashRows(evs, (e) => e.byUser, (u) => u.id, (u) => u.name);
+  const multiDay = evs.some((e) => e.byDay.length > 1);
+  const dayRows = multiDay ? evs.flatMap((e, i) => e.byDay.map((x) => ({ key: '', label: new Date(x.day + 'T12:00').toLocaleDateString(LANG === 'de' ? 'de-AT' : 'en-GB', { weekday: 'short', day: '2-digit', month: '2-digit', year: '2-digit' }), sub: multi ? e.name : '', vals: evs.map((_, j) => (j === i ? x.total : 0)) }))) : [];
+  const empty = evs.every((e) => !e.count);
+  dashLastW = dashW();
+  setTimeout(() => { if (S.view === 'reports' && S.repTab === 'dash' && Math.abs(dashW() - dashLastW) > 30) render(); }, 0);
+  return `<div class="page dash">
+    <div class="card noprint">${picker}${crumbs}${legend}</div>
+    ${empty ? `<div class="card muted">${t('dashNoData')}</div>` : `
+    <div class="kpis dkpis">
+      ${kpi(t('dashRevenue'), (e) => e.total, (v) => money(v))}
+      ${kpi(t('dashSales'), (e) => e.count, (v) => String(v))}
+      ${kpi(t('dashItems'), (e) => e.items, (v) => String(v))}
+      ${kpi(t('dashAvg'), (e) => e.avg, (v) => money(v))}
+    </div>
+    <div class="dgrid">
+      ${!f.category && !f.product ? card(t('dashByCat'), dashBars(catRows, series, 'category'), t('dashClickHint')) : ''}
+      ${!f.product ? card(t('dashTopProd'), dashBars(prodRows, series, 'product', { limit: 10 }), t('dashClickHint')) : ''}
+      ${!f.userId ? card(t('dashByUser'), dashBars(userRows, series, 'userId', { limit: 10 }), t('dashClickHint')) : ''}
+      <div class="dwide">${card(t('dashHours'), dashHours(evs, series))}</div>
+      <div class="dwide">${card(t('dashCurve'), dashCurve(evs, series))}</div>
+      ${multiDay ? card(t('dashByDay'), dashBars(dayRows, series, '')) : ''}
+    </div>`}
+  </div>`;
+}
+
 function renderReports() {
   const r = S.rep, d = r.data;
   if (!d) { setTimeout(loadReport); return `<div class="page muted">…</div>`; }
@@ -2052,6 +2223,20 @@ const ACT = {
       S.modal = null; toast(`${t('imported')}: ${r.counts.new} ${t('impNew')}, ${r.counts.updated} ${t('impUpd')}${r.counts.removed ? `, ${r.counts.removed} ${t('impDel')}` : ''}`); await boot();
     } catch (e) { fail(e); }
   },
+  repTab: (x) => { S.repTab = x.v; try { localStorage.setItem('repTab', x.v); } catch (e) {} render(); },
+  dashEv: (x) => {
+    const d = S.dash; const i = d.events.indexOf(x.id);
+    if (i >= 0) { if (d.events.length > 1) d.events.splice(i, 1); } else if (d.events.length < 4) d.events.push(x.id); else { toast(t('dashCompareHint')); return; }
+    render();
+  },
+  dashDrill: (x) => {
+    const d = S.dash; if (!x.kind) return;
+    const title = `${x.kind === 'category' ? t('dashCat') : x.kind === 'product' ? t('dashProd') : t('dashUser')}: ${x.label}`;
+    d.path = d.path.filter((p) => p.kind !== x.kind).concat([{ kind: x.kind, key: x.key, title }]);
+    d.more = {}; hideTip(); render(); document.querySelector('.main')?.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+  dashUp: (x) => { S.dash.path = S.dash.path.slice(0, Number(x.n) || 0); S.dash.more = {}; render(); },
+  dashMore: (x) => { S.dash.more[x.kind] = !S.dash.more[x.kind]; render(); },
   pmSave: async () => {
     const d = kdDraft();
     try { await api('PUT', 'settings', { desks: d.desks, openDrawer: d.drawer }); S.pmSel = d.sel; S.pm = null; toast(t('saved')); await boot(); } catch (e) { fail(e); }

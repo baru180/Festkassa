@@ -711,6 +711,57 @@ function buildReport({ from, to, userId, event }) {
   rep.byHour = [...H.values()].sort((a, b) => a.hour - b.hour);
   return rep;
 }
+// ---------------------------------------------------------------- dashboard (Berichte → Dashboard)
+// Everything one event needs for the charts. A filter (category / product name / user) turns it into the
+// drill-down view: only matching items count. Products and categories are matched by NAME so different
+// events (each with its own copies) can be compared.
+function dashData(evId, f = {}) {
+  const ev = db.events.find((e) => e.id === (evId || db.activeEventId));
+  if (!ev) throw new HttpError(404, 'Veranstaltung nicht gefunden / event not found');
+  const sales = eventSales(ev.id).filter((s) => !s.voided && !s.unpaid && (!f.userId || s.userId === f.userId));
+  const hourOf = (ts) => Number(new Date(ts).toLocaleString('en-GB', { timeZone: tz(), hour: '2-digit', hour12: false })) % 24;
+  const dayOf = (ts) => new Date(ts).toLocaleDateString('sv-SE', { timeZone: tz() });
+  const out = { id: ev.id, name: eventName(ev.id), active: ev.id === db.activeEventId, total: 0, count: 0, items: 0, first: null, last: null,
+    byCategory: [], byProduct: [], byUser: [], byHourOfDay: Array.from({ length: 24 }, (_, h) => ({ h, total: 0, count: 0 })), byDay: [], curve: [], voidCount: 0, voidTotal: 0 };
+  for (const s of eventSales(ev.id)) if (s.voided && (!f.userId || s.userId === f.userId)) { out.voidCount++; out.voidTotal += s.total; }
+  const C = new Map(), P = new Map(), U = new Map(), D = new Map();
+  const add = (m, k, init) => { if (!m.has(k)) m.set(k, init()); return m.get(k); };
+  const points = []; // [ts, amount] for the cumulative curve
+  for (const s of sales) {
+    const items = s.items.filter((it) => (!f.category || it.category === f.category) && (!f.product || it.name === f.product));
+    if (!items.length) continue;
+    const amt = items.reduce((a, it) => a + it.price * it.qty, 0);
+    out.total += amt; out.count++;
+    out.first = out.first === null ? s.ts : Math.min(out.first, s.ts); out.last = Math.max(out.last || 0, s.ts);
+    points.push([s.ts, amt]);
+    const hd = out.byHourOfDay[hourOf(s.ts)]; hd.total += amt; hd.count++;
+    const d = add(D, dayOf(s.ts), () => ({ day: dayOf(s.ts), total: 0, count: 0 })); d.total += amt; d.count++;
+    const u = add(U, s.userId, () => ({ id: s.userId, name: s.userName, total: 0, count: 0 })); u.total += amt; u.count++;
+    for (const it of items) {
+      const a = it.price * it.qty;
+      if (it.price >= 0) out.items += it.qty;
+      const c = add(C, it.category, () => ({ name: it.category, color: (db.categories.find((x) => x.id === it.categoryId) || {}).color || '', total: 0, qty: 0 })); c.total += a; c.qty += it.qty;
+      const p = add(P, it.name, () => ({ name: it.name, category: it.category, total: 0, qty: 0 })); p.total += a; p.qty += it.qty;
+    }
+  }
+  out.byCategory = [...C.values()].sort((a, b) => b.total - a.total);
+  out.byProduct = [...P.values()].sort((a, b) => b.total - a.total);
+  out.byUser = [...U.values()].sort((a, b) => b.total - a.total);
+  out.byDay = [...D.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
+  // cumulative revenue in 15-minute steps from the first sale, so events of different dates line up
+  if (points.length) {
+    points.sort((a, b) => a[0] - b[0]);
+    const step = 15 * 60000, start = points[0][0], n = Math.floor((points[points.length - 1][0] - start) / step) + 1;
+    let i = 0, sum = 0;
+    for (let k = 0; k < Math.min(n, 2000); k++) { // 2000 steps = 20 days
+      const end = start + (k + 1) * step;
+      while (i < points.length && points[i][0] < end) sum += points[i++][1];
+      out.curve.push({ m: (k + 1) * 15, total: sum });
+    }
+  }
+  out.avg = out.count ? Math.round(out.total / out.count) : 0;
+  return out;
+}
 function csvCell(v) { v = String(v ?? ''); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; }
 function salesCsv(q) {
   const from = Number(q.from) || 0, to = Number(q.to) || Date.now();
@@ -1383,6 +1434,13 @@ async function api(req, res, url) {
       const day = new Date().toLocaleDateString('sv-SE', { timeZone: tz() });
       res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': pdf.length, 'Content-Disposition': `attachment; filename="bericht-${day}.pdf"`, 'Cache-Control': 'no-store' });
       return res.end(pdf);
+    }
+    if (method === 'GET' && parts[1] === 'dash') {
+      const f = { category: str(q.category, 80), product: str(q.product, 120), userId: q.userId ? str(q.userId, 40) : '' };
+      let ids = String(q.events || '').split(',').filter(Boolean).slice(0, 4);
+      if (!isAdmin) ids = [db.activeEventId];
+      if (!ids.length) ids = [db.activeEventId];
+      return send(res, 200, { filter: f, events: ids.map((id) => dashData(id, f)) });
     }
     if (method === 'GET') return send(res, 200, buildReport(q));
     if (method === 'POST' && parts[1] === 'print') {
