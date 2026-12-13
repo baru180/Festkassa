@@ -37,6 +37,7 @@ Under **Verwaltung → Drucker → + Neu**, add each printer. Then use **Testdru
 
 - **Zeichensatz:** keep *CP858* (prints € and umlauts on Epson). If umlauts come out wrong, try CP850 or CP437, or ASCII as a last resort.
 - **Each cash desk picks its own printer:** tap the 🖨️ button above the cart on that device. The choice is saved on that device only.
+- **Berichte → Dashboard:** charts of the event: revenue, sales, items and average receipt; revenue by category, top products, per register/waiter, by time of day and as a cumulative curve. Tap a bar to drill down (category → product, or a register); breadcrumbs lead back. Admins can tick up to 4 events to compare them side by side. Each event gets a fixed color, and products and categories are matched by name. *Tabellen* has the previous tables, PDF and CSV.
 - **Kassen & Druck (who sells and prints what):** under *Verwaltung → Kassen & Druck*. A cashier desk is a login, e.g. *Hauptkassa*, *Schank* or *Kalte Küche*. Waiters with a handheld are listed separately.
   1. **Verkauf:** tick the categories each desk sells. The register then shows only those, and other categories are refused. Main desks: *Alle*.
   2. **Druck:** pick a desk. Tick where the **Kassenbon für den Gast** prints (one or more printers, or none). For each category it sells, choose per printer:

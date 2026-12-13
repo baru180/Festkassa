@@ -558,3 +558,53 @@ tr.kdrrow td { background: #f7f8fb; }
 table.pm.kdov td { vertical-align: top; text-align: left; font-size: .92em; }
 .kdhead { padding-bottom: .4em; }
 table.pm.kdov a { color: var(--brand); text-decoration: none; }
+
+/* ---------------- Berichte: tabs + dashboard */
+.reptabs { display: flex; gap: .4em; padding: .8em 1em 0; }
+.reptabs button { background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: .5em 1.2em; font-weight: 700; color: var(--ink); }
+.reptabs button.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.dash .dpick { display: flex; flex-wrap: wrap; align-items: center; gap: .4em; margin-bottom: .7em; }
+.dash .dpick button { display: flex; align-items: center; gap: .4em; background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: .4em .9em; font-weight: 600; color: var(--ink); }
+.dash .dpick button.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.ddot { width: .7em; height: .7em; border-radius: 50%; display: inline-block; flex: none; }
+.dcrumbs { display: flex; flex-wrap: wrap; align-items: center; gap: .3em; }
+.dcrumbs button { background: transparent; color: var(--brand-2, #1e3a8a); padding: .3em .5em; font-weight: 600; border-radius: 8px; }
+.dcrumbs button.cur { color: var(--ink); font-weight: 800; cursor: default; }
+.dcrumbs > span { color: var(--muted); }
+.dlegend { display: flex; flex-wrap: wrap; gap: 1em; margin-top: .6em; font-size: .92em; color: var(--ink); }
+.dlegend span { display: inline-flex; align-items: center; gap: .4em; }
+.dkpis .dkpi { text-align: left; }
+.dkpi .l { font-weight: 600; }
+.dkrow { display: flex; align-items: center; gap: .45em; font-size: .9em; margin-top: .25em; color: var(--ink); }
+.dpct { font-size: .85em; font-weight: 700; color: var(--muted); }
+.dpct.up { color: #15803d; } .dpct.down { color: #b91c1c; }
+.dvs { margin-top: .3em; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1em; align-items: start; }
+.dgrid .dwide { grid-column: 1 / -1; }
+.dgrid .dwide .card { margin: 0; }
+.dcard { margin: 0; }
+.dhead { display: flex; justify-content: space-between; align-items: baseline; gap: .6em; flex-wrap: wrap; margin-bottom: .5em; }
+.dhead h3 { margin: 0; }
+.dbars { display: grid; gap: 2px; }
+.drow { display: grid; grid-template-columns: minmax(7em, 44%) 1fr; gap: .7em; align-items: center; width: 100%; text-align: left; background: transparent; padding: .35em .3em; border-radius: 8px; color: var(--ink); font-weight: 400; }
+.drow[data-act]:hover, .drow[data-act]:focus-visible { background: #f1f4f9; }
+.drow .dl { display: flex; align-items: center; gap: .4em; min-width: 0; }
+.drow .dln { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.drow .dlt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.drow .dsub { font-size: .78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drow .dtr { display: grid; gap: 2px; min-width: 0; }
+.dbar { display: flex; align-items: center; gap: .5em; min-width: 0; }
+.dfill { display: block; height: 14px; border-radius: 0 4px 4px 0; min-width: 2px; flex: none; max-width: calc(100% - 6.5em); }
+.dbars.multi .dfill { height: 10px; }
+.dv { font-size: .85em; color: var(--ink); white-space: nowrap; }
+.dmore { justify-self: start; margin-top: .3em; }
+svg.dchart { width: 100%; height: auto; display: block; overflow: visible; max-width: 100%; }
+svg.dchart .grid { stroke: #e9edf3; stroke-width: 1; }
+svg.dchart .base { stroke: #b8c0cf; stroke-width: 1; }
+svg.dchart .tick { font-size: 11px; fill: var(--muted); font-family: inherit; }
+svg.dchart .hit { fill: transparent; cursor: crosshair; }
+svg.dchart .hit:hover { fill: rgba(19, 42, 107, .05); }
+svg.dchart .guide { stroke: #64708a; stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+#vtip { position: fixed; z-index: 1000; pointer-events: none; display: none; background: #0f1b3d; color: #fff; font-size: .85em; line-height: 1.45; padding: .5em .7em; border-radius: 8px; white-space: pre; box-shadow: 0 6px 18px rgba(10,20,50,.25); max-width: 80vw; }
+@media (max-width: 560px) { .dgrid { grid-template-columns: 1fr; } .drow { grid-template-columns: minmax(6em, 42%) 1fr; } }
+@media print { .reptabs, .dash .dpick { display: none !important; } }
