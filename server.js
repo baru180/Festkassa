@@ -805,6 +805,43 @@ async function finishCardPayment(attempt, card, manualBy) {
   catch (e) { attempt.print = { browserDocs: [], errors: [String(e.message || e)] }; }
   broadcast('card', { id: attempt.id });
 }
+// Storno of a card sale → full refund at SumUp. The sale is only voided once SumUp confirmed the refund.
+// An unclear refund is never sent again blindly: the next try first asks SumUp whether it already happened.
+function refundError(code, msg, canSkip = true) { const e = new HttpError(code, msg); e.extra = { refund: true, canSkipRefund: canSkip }; return e; }
+async function refundCardSale(sale, me) {
+  const c = sale.card, s = db.sumup;
+  if (c.refund && c.refund.status === 'done') return;
+  if (!c.txId) throw refundError(409, 'Für diese Kartenzahlung ist keine SumUp-Transaktion bekannt (manuell bestätigt). Bitte in der SumUp-App erstatten und dann ohne Rückerstattung stornieren.');
+  if (!sumupPublic().enabled) throw refundError(409, 'SumUp ist nicht mehr eingerichtet – Rückerstattung nicht möglich. Bitte in der SumUp-App erstatten.');
+  const alreadyRefunded = async () => {
+    const tx = await sumup.transactionById(s.apiKey, s.merchantCode, c.txId);
+    const evs = [...(tx.events || []), ...(tx.transaction_events || [])];
+    return String(tx.status).toUpperCase() === 'REFUNDED' || evs.some((ev) => ev.type === 'REFUND' && !/FAILED/i.test(ev.status || ''));
+  };
+  if (c.refund && (c.refund.status === 'uncertain' || c.refund.status === 'pending')) {
+    let done = false;
+    try { done = await alreadyRefunded(); } catch (e) { throw refundError(502, `Konnte bei SumUp nicht prüfen, ob schon erstattet wurde (${e.message}). Bitte später nochmal – oder in der SumUp-App nachsehen.`, false); }
+    if (done) { c.refund = { ...c.refund, status: 'done', ts: Date.now(), by: me.name, checked: true }; save(); return; }
+  }
+  c.refund = { status: 'pending', by: me.name, ts: Date.now(), amount: sale.total }; save(); // recorded BEFORE asking SumUp
+  try {
+    await sumup.refund(s.apiKey, s.merchantCode, c.txId);
+    c.refund = { ...c.refund, status: 'done', ts: Date.now() }; save();
+  } catch (e) {
+    if (e.status === 409 || e.status === 422) { // maybe refunded already (e.g. in the SumUp app)
+      let done = false; try { done = await alreadyRefunded(); } catch (x) { done = false; }
+      if (done) { c.refund = { ...c.refund, status: 'done', ts: Date.now(), checked: true }; save(); return; }
+    }
+    if (e.status && e.status < 500) {
+      c.refund = { ...c.refund, status: 'failed', error: e.message }; save();
+      const why = e.status === 403 ? 'Der API-Schlüssel darf keine Rückerstattungen durchführen.' : e.status === 404 ? 'SumUp kennt diese Transaktion nicht (anderes Konto?).' : e.message;
+      throw refundError(409, `SumUp hat die Rückerstattung abgelehnt: ${why}`);
+    }
+    c.refund = { ...c.refund, status: 'uncertain', error: e.message }; save();
+    throw refundError(502, 'Unklar, ob SumUp erstattet hat (keine Antwort). Nichts storniert. Nochmal „Stornieren“ prüft zuerst bei SumUp und erstattet nicht doppelt.', false);
+  }
+}
+
 // safety net: keep checking open attempts even if the register closed the dialog or the webhook never came
 setInterval(() => {
   if (!db || !db.cardPayments) return;
@@ -1478,6 +1515,15 @@ async function api(req, res, url) {
     if (method === 'POST' && parts[2] === 'void') {
       const own = (sale.userId === me.id && Date.now() - sale.ts < 15 * 60 * 1000) || (sale.unpaid && can('pos', 'service', 'tables'));
       if (!isAdmin && !own) throw new HttpError(403, 'Only admins can cancel older or other people\'s sales');
+      const b = await readBody(req).catch(() => ({}));
+      if (sale.method === 'card') {
+        const rf = (sale.card = sale.card || {}).refund;
+        if (sale.voided && rf && rf.status === 'done') throw new HttpError(400, 'Dieser Betrag wurde bereits auf die Karte zurückerstattet – der Verkauf kann nicht wiederhergestellt werden.');
+        if (!sale.voided) {
+          if (b.noRefund) sale.card.refund = { status: 'skipped', by: me.name, ts: Date.now() }; // e.g. the guest got cash back
+          else await refundCardSale(sale, me);
+        }
+      }
       sale.voided = !sale.voided; sale.voidedBy = me.name; sale.voidTs = Date.now();
       applyStock(sale.items, sale.voided ? +1 : -1); // voiding gives the items back to stock
       save();
@@ -2145,7 +2191,7 @@ const server = http.createServer(async (req, res) => {
     else serveStatic(req, res, url.pathname);
   } catch (e) {
     if (!(e instanceof HttpError)) console.error(e);
-    if (!res.headersSent) send(res, e.code || 500, { error: e.message || 'Server error' });
+    if (!res.headersSent) send(res, e.code || 500, { error: e.message || 'Server error', ...(e.extra || {}) });
   }
 });
 server.on('error', (e) => {
