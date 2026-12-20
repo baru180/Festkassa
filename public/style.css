@@ -621,3 +621,9 @@ svg.dchart .guide { stroke: #64708a; stroke-width: 1; stroke-dasharray: 3 3; poi
 .cardicon.bad { background: #b91c1c; } .cardicon.warn { background: #d97706; }
 .cardmodal .actions { justify-content: center; }
 .hint.warn { background: #fee2e2; color: #7f1d1d; }
+.bridgecard { border: 1px solid var(--line); border-radius: 12px; padding: .7em .9em; margin-top: .7em; background: #fafbfd; }
+.bridgecard .form { margin-top: .4em; }
+.bridgecard .form { display: grid; grid-template-columns: minmax(14em, 1fr) minmax(0, 2fr); gap: .6em; width: 100%; }
+.bridgecard .form > div { min-width: 0; }
+.bridgecard .form input { width: 100%; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
+@media (max-width: 700px) { .bridgecard .form { grid-template-columns: 1fr; } }

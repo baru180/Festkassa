@@ -127,6 +127,9 @@ const I18N = {
     kdOverview: 'Übersicht', kdSells: 'verkauft', kdSellsAll: 'alles', kdNoReceipt: 'kein Kassenbon', kdPrintsFor: 'Pro Bestellung von {n} wird gedruckt', kdUnsaved: 'Nicht gespeicherte Änderungen', kdNotSold: 'wird hier nicht verkauft',
     pmSummary: 'Pro Bestellung wird gedruckt', pmNothing: 'Nichts wird gedruckt.', pmUnsaved: 'Nicht gespeicherte Änderungen', viaDirect: 'Dieser Server direkt (Server steht vor Ort)', viaBridge: 'Druck-Brücke vor Ort (Server im Internet)', bridge: 'Druck-Brücke',
     bridgeHint: 'Läuft Festkassa im Internet, kann der Server die Drucker beim Fest nicht direkt erreichen. Dann druckt ein Computer vor Ort (z. B. der Mac mit „Druck-Brücke“): Er holt die Druckaufträge ab und schickt sie an die Drucker im lokalen Netz bzw. per USB.',
+    bridgesTitle: 'Druck-Brücken', bridgeWhich: 'Druck-Brücke (Standort / WLAN)', bridgesMulti: 'Eine Druck-Brücke pro WLAN bzw. Standort: Jede Brücke druckt nur auf die Drucker, die ihr zugeordnet sind. Der Computer mit der Brücke muss im selben Netz wie diese Drucker sein.',
+    bridgeAdd: 'Weitere Druck-Brücke anlegen', bridgeAddPh: 'Name, z. B. Schank oder Küche', bridgeRename: 'Umbenennen', bridgeDelete: 'Löschen', bridgeDelConfirm: 'Druck-Brücke „{n}“ löschen? Ihre Drucker werden der Standard-Brücke zugeordnet.',
+    bridgePrinters: 'Drucker', bridgeNoPrinters: 'noch keine Drucker zugeordnet', bridgeFrom: 'von',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
     confirmNewKey: 'Neuen Schlüssel erzeugen? Die laufende Druck-Brücke muss dann mit dem neuen Schlüssel neu gestartet werden.', bridgeCmd: 'Oder im Terminal', waiting: 'wartend', copy: 'Kopieren', copied: 'Kopiert',
     defaultPinWarn: 'Sicherheit: Du verwendest noch die Standard-PIN 1234. Bitte jetzt ändern – vor allem, wenn Festkassa im Internet läuft.', changeNow: 'Jetzt ändern', viaBridgeShort: 'über Brücke',
@@ -255,6 +258,9 @@ const I18N = {
     kdOverview: 'Overview', kdSells: 'sells', kdSellsAll: 'everything', kdNoReceipt: 'no receipt', kdPrintsFor: 'Printed for each order from {n}', kdUnsaved: 'Unsaved changes', kdNotSold: 'not sold here',
     pmSummary: 'Printed for each order', pmNothing: 'Nothing is printed.', pmUnsaved: 'Unsaved changes', viaDirect: 'This server directly (server is on site)', viaBridge: 'Print bridge on site (server on the internet)', bridge: 'Print bridge',
     bridgeHint: 'When Festkassa runs on the internet, the server cannot reach the printers at the festival. A computer on site (e.g. the Mac running “Druck-Brücke”) then fetches the print jobs and sends them to the printers on the local network or via USB.',
+    bridgesTitle: 'Print bridges', bridgeWhich: 'Print bridge (location / Wi-Fi)', bridgesMulti: 'One print bridge per Wi-Fi or location: each bridge only prints to the printers assigned to it. The computer running the bridge must be on the same network as those printers.',
+    bridgeAdd: 'Add another print bridge', bridgeAddPh: 'Name, e.g. Bar or Kitchen', bridgeRename: 'Rename', bridgeDelete: 'Delete', bridgeDelConfirm: 'Delete print bridge “{n}”? Its printers are moved to the standard bridge.',
+    bridgePrinters: 'Printers', bridgeNoPrinters: 'no printers assigned yet', bridgeFrom: 'from',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
     confirmNewKey: 'Generate a new key? The running print bridge must then be restarted with the new key.', bridgeCmd: 'Or in a terminal', waiting: 'waiting', copy: 'Copy', copied: 'Copied',
     defaultPinWarn: 'Security: you are still using the default PIN 1234. Please change it now – especially if Festkassa runs on the internet.', changeNow: 'Change now', viaBridgeShort: 'via bridge',
@@ -1260,17 +1266,19 @@ const SCHEMAS = {
       if (it.type === 'network') f.push({ k: 'host', l: t('host'), type: 'text', ph: '192.168.1.87' }, { k: 'port', l: t('port'), type: 'number' });
       if (it.type === 'device') f.push({ k: 'path', l: t('devPath'), type: 'text', full: true, ph: '/dev/usb/lp0   ·   \\\\localhost\\POS80' });
       if (it.type === 'cups') f.push({ k: 'queue', l: t('queue'), type: 'text', ph: 'EPSON_TM_T20' });
-      if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'via', l: t('via'), type: 'select', full: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
+      if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'via', l: t('via'), type: 'select', full: true, rerender: true, opts: [['direct', t('viaDirect')], ['bridge', t('viaBridge')]] });
+      if (it.via === 'bridge' && it.type !== 'browser' && it.type !== 'handheld' && S.bridge && S.bridge.bridges && S.bridge.bridges.length > 1)
+        f.push({ k: 'bridgeId', l: t('bridgeWhich'), type: 'select', full: true, opts: S.bridge.bridges.map((b) => [b.id, b.name]) });
       f.push({ k: 'width', l: t('width'), type: 'select', opts: [['48', '80 mm (48)'], ['42', '80 mm (42)'], ['32', '58 mm (32)']] });
       if (it.type !== 'browser') f.push({ k: 'codepage', l: t('codepage'), type: 'select', opts: [['cp858', 'A · CP858 (€, Umlaute) – Epson'], ['cp1252', 'B · Windows-1252 (€, Umlaute) – viele Handgeräte/China-Drucker'], ['cp850', 'C · CP850 (Umlaute, € als EUR)'], ['cp437', 'D · CP437 (Umlaute, € als EUR)'], ['ascii', 'ASCII (ae, oe, ue, EUR)']] });
       if (it.type !== 'browser' && it.type !== 'handheld') f.push({ k: 'cut', l: t('cut'), type: 'check' }, { k: 'drawer', l: t('drawer'), type: 'check' });
       return f;
     },
-    cols: [[t('name'), (p) => esc(p.name)], [t('type'), (p) => esc({ network: `LAN/WLAN ${p.host}:${p.port}`, device: `USB ${p.path}`, cups: `CUPS ${p.queue}`, browser: 'Browser', handheld: t('handheldShort') }[p.type]) + (p.via === 'bridge' ? ` <span class="pill admin">${t('viaBridgeShort')}</span>` : '')],
+    cols: [[t('name'), (p) => esc(p.name)], [t('type'), (p) => esc({ network: `LAN/WLAN ${p.host}:${p.port}`, device: `USB ${p.path}`, cups: `CUPS ${p.queue}`, browser: 'Browser', handheld: t('handheldShort') }[p.type]) + (p.via === 'bridge' ? ` <span class="pill admin">🌉 ${esc(S.bridge && S.bridge.bridges && S.bridge.bridges.length > 1 ? (S.bridge.bridges.find((b) => b.id === p.bridgeId) || S.bridge.bridges[0]).name : t('viaBridgeShort'))}</span>` : '')],
       [t('width'), (p) => (p.width >= 42 ? '80 mm' : '58 mm')]],
     extraActions: (p) => `<button class="small" data-act="testPrinter" data-id="${p.id}">${t('test')}</button>`,
     sort: (a, b) => a.name.localeCompare(b.name),
-    blank: () => ({ name: '', type: 'network', via: S.printers.some((p) => p.via === 'bridge') ? 'bridge' : 'direct', host: '', port: 9100, path: '', queue: '', width: 48, codepage: 'cp858', cut: true, drawer: false }),
+    blank: () => ({ name: '', type: 'network', via: S.printers.some((p) => p.via === 'bridge') ? 'bridge' : 'direct', bridgeId: 'default', host: '', port: 9100, path: '', queue: '', width: 48, codepage: 'cp858', cut: true, drawer: false }),
     hint: () => t('printerHint'),
   },
   currencies: {
@@ -1830,21 +1838,36 @@ function renderDesks() {
 // ------------------------------------------------------------------ print bridge panel (admin → printers)
 async function loadBridge() { try { S.bridge = await api('GET', 'bridge-info'); if (S.view === 'admin' && S.adminTab === 'printers' && !S.modal) render(); } catch (e) { fail(e); } }
 function renderBridgePanel() {
-  const b = S.bridge;
-  if (!b) { setTimeout(loadBridge); return ''; }
+  const info = S.bridge;
+  if (!info) { setTimeout(loadBridge); return ''; }
   const base = (S.settings.publicUrl || location.origin).replace(/\/+$/, '');
-  const ago = b.lastSeen ? Math.round((b.now - b.lastSeen) / 1000) : null;
-  return `<details class="bridge" ${S.printers.some((p) => p.via === 'bridge') ? 'open' : ''}><summary><b>🌉 ${t('bridge')}</b>
-      <span class="pill ${b.connected ? 'ok' : 'off'}">${b.connected ? t('bridgeOn') : t('bridgeOff')}</span>
-      ${ago !== null ? `<span class="muted">${t('bridgeLast')}: ${ago < 120 ? `${ago} s` : new Date(b.lastSeen).toLocaleString()}</span>` : ''}
-      ${b.pending ? `<span class="pill">${b.pending} ${t('waiting')}</span>` : ''}</summary>
+  const list = info.bridges || [{ id: 'default', name: 'Standard', key: info.key, connected: info.connected, lastSeen: info.lastSeen, pending: info.pending, host: info.host, printers: [] }];
+  const anyOn = list.some((b) => b.connected);
+  const card = (b) => {
+    const ago = b.lastSeen ? Math.round((info.now - b.lastSeen) / 1000) : null;
+    return `<div class="bridgecard">
+      <div class="row" style="justify-content:space-between"><b>🌉 ${esc(b.name)}</b>
+        <span class="row"><span class="pill ${b.connected ? 'ok' : 'off'}">${b.connected ? t('bridgeOn') : t('bridgeOff')}</span>
+        ${ago !== null ? `<span class="muted small">${t('bridgeLast')}: ${ago < 120 ? `${ago} s` : new Date(b.lastSeen).toLocaleString()}${b.host ? ` · ${t('bridgeFrom')} ${esc(b.host)}` : ''}</span>` : ''}
+        ${b.pending ? `<span class="pill">${b.pending} ${t('waiting')}</span>` : ''}</span></div>
+      <div class="muted small">${t('bridgePrinters')}: ${b.printers && b.printers.length ? esc(b.printers.join(', ')) : t('bridgeNoPrinters')}</div>
+      <div class="form">
+        <div><label>${t('bridgeKey')}</label><div class="row" style="flex-wrap:nowrap"><input readonly value="${esc(b.key)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(b.key)}">${t('copy')}</button></div></div>
+        <div><label>${t('bridgeCmd')}</label><input readonly value="${esc(`node server.js --bridge ${base} ${b.key}`)}" onclick="this.select()"></div>
+      </div>
+      <div class="row" style="margin-top:.4em"><button class="small" data-act="renameBridge" data-id="${b.id}" data-name="${esc(b.name)}">✏️ ${t('bridgeRename')}</button>
+        <button class="small danger" data-act="newBridgeKey" data-id="${b.id}">${t('newKey')}</button>
+        ${b.id !== 'default' ? `<button class="small danger" data-act="deleteBridge" data-id="${b.id}" data-name="${esc(b.name)}">${t('bridgeDelete')}</button>` : ''}</div>
+    </div>`;
+  };
+  return `<details class="bridge" ${S.printers.some((p) => p.via === 'bridge') ? 'open' : ''}><summary><b>🌉 ${list.length > 1 ? t('bridgesTitle') : t('bridge')}</b>
+      <span class="pill ${anyOn ? 'ok' : 'off'}">${list.length > 1 ? `${list.filter((b) => b.connected).length}/${list.length} ` : ''}${anyOn ? t('bridgeOn') : t('bridgeOff')}</span></summary>
     <p class="muted">${t('bridgeHint')}</p>
-    <div class="form">
-      <div><label>${t('bridgeAddr')}</label><input readonly value="${esc(base)}" onclick="this.select()"></div>
-      <div><label>${t('bridgeKey')}</label><div class="row" style="flex-wrap:nowrap"><input readonly value="${esc(b.key)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(b.key)}">${t('copy')}</button></div></div>
-      <div class="full"><label>${t('bridgeCmd')}</label><input readonly value="${esc(`node server.js --bridge ${base} ${b.key}`)}" onclick="this.select()"></div>
-    </div>
-    <div class="row" style="margin-top:.6em"><button class="small" data-act="loadBridge">↻ ${t('refresh')}</button><button class="small danger" data-act="newBridgeKey">${t('newKey')}</button></div>
+    <p class="muted">ℹ️ ${t('bridgesMulti')}</p>
+    <div><label>${t('bridgeAddr')}</label><input readonly value="${esc(base)}" onclick="this.select()" style="max-width:28em"></div>
+    ${list.map(card).join('')}
+    <div class="row" style="margin-top:.8em"><input id="newBridgeName" placeholder="${t('bridgeAddPh')}" maxlength="40" style="width:16em"><button class="small primary" data-act="addBridge">＋ ${t('bridgeAdd')}</button>
+      <button class="small" data-act="loadBridge">↻ ${t('refresh')}</button></div>
   </details>`;
 }
 
@@ -2469,7 +2492,10 @@ const ACT = {
   },
   svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
-  newBridgeKey: async () => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key'); await loadBridge(); } catch (e) { fail(e); } },
+  newBridgeKey: async (x) => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key', { id: x.id || 'default' }); await loadBridge(); } catch (e) { fail(e); } },
+  addBridge: async () => { const name = document.getElementById('newBridgeName')?.value.trim(); if (!name) return; try { await api('POST', 'bridges', { name }); await loadBridge(); toast('✓'); } catch (e) { fail(e); } },
+  renameBridge: async (x) => { const name = prompt(t('bridgeRename'), x.name || ''); if (!name || name === x.name) return; try { await api('PUT', `bridges/${x.id}`, { name }); await loadBridge(); } catch (e) { fail(e); } },
+  deleteBridge: async (x) => { if (!confirm(t('bridgeDelConfirm').replace('{n}', x.name || ''))) return; try { const r = await api('DELETE', `bridges/${x.id}`); await boot(); await loadBridge(); if (r.moved && r.moved.length) toast(`→ Standard: ${r.moved.join(', ')}`); } catch (e) { fail(e); } },
   copyText: async (d) => { try { await navigator.clipboard.writeText(d.v); toast(t('copied')); } catch { prompt('', d.v); } },
   guestInbox: () => { S.modal = { kind: 'guests' }; render(); loadGuests(); },
   takeGuest: (d) => {

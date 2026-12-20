@@ -126,6 +126,10 @@ function migrate() {
   if (!Array.isArray(db.guestOrders)) db.guestOrders = [];
   if (!db.sessions || typeof db.sessions !== 'object') db.sessions = {};
   if (!db.settings.bridgeKey) db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url');
+  // several print bridges (one per Wi-Fi / location). The first one keeps the previous key, so running bridges stay connected.
+  if (!Array.isArray(db.bridges) || !db.bridges.length) db.bridges = [{ id: 'default', name: 'Standard', key: db.settings.bridgeKey }];
+  const std = db.bridges.find((b) => b.id === 'default'); if (std) db.settings.bridgeKey = std.key;
+  for (const p of db.printers || []) if (p.via === 'bridge' && !db.bridges.some((b) => b.id === p.bridgeId)) p.bridgeId = 'default';
   for (const p of db.printers) if (!p.via) p.via = 'direct';
   if (!db.settings.timeZone) db.settings.timeZone = 'Europe/Vienna';
   // SumUp card terminal: secret API key + paired Solo readers (kept out of db.settings so it never reaches a register)
@@ -522,25 +526,39 @@ async function printDocs(printerId, docs, opts = {}) {
   catch (e) { return { browserDocs: [], errors: [`${printer.name}: ${e.message}`] }; }
 }
 // ---------------------------------------------------------------- print bridge (server on the internet → printers at the festival)
-const bridge = { jobs: [], waiters: [], lastSeen: 0, host: '' };
+// Several bridges, one per location/Wi-Fi: each printer belongs to one bridge (printer.bridgeId) and only that
+// bridge receives its jobs – a bridge never gets a job for a printer it cannot reach.
+const bridges = new Map(); // bridge id → { jobs, waiters, lastSeen, host }
+function bridgeState(id) {
+  if (!bridges.has(id)) bridges.set(id, { jobs: [], waiters: [], lastSeen: 0, host: '' });
+  return bridges.get(id);
+}
+const printerBridge = (printer) => (db.bridges.some((b) => b.id === printer.bridgeId) ? printer.bridgeId : 'default');
 function enqueueBridge(printer, buf) {
   const { id, name, type, host, port, path: p, queue, cut } = printer;
-  bridge.jobs.push({ id: uid(), ts: Date.now(), sentTs: 0, printer: { id, name, type, host, port, path: p, queue, cut }, data: buf.toString('base64') });
-  flushBridge();
+  const bs = bridgeState(printerBridge(printer));
+  bs.jobs.push({ id: uid(), ts: Date.now(), sentTs: 0, printer: { id, name, type, host, port, path: p, queue, cut }, data: buf.toString('base64') });
+  flushBridge(bs);
 }
-function takeBridgeJobs() {
+function takeBridgeJobs(bs) {
   const now = Date.now();
-  bridge.jobs = bridge.jobs.filter((j) => now - j.ts < 15 * 60 * 1000); // drop very old jobs
-  const out = bridge.jobs.filter((j) => !j.sentTs || now - j.sentTs > 60 * 1000); // resend if not confirmed within 60 s
+  bs.jobs = bs.jobs.filter((j) => now - j.ts < 15 * 60 * 1000); // drop very old jobs
+  const out = bs.jobs.filter((j) => !j.sentTs || now - j.sentTs > 60 * 1000); // resend if not confirmed within 60 s
   for (const j of out) j.sentTs = now;
   return out;
 }
-function flushBridge() {
-  if (!bridge.waiters.length) return;
-  const jobs = takeBridgeJobs();
+function flushBridge(bs) {
+  if (!bs.waiters.length) return;
+  const jobs = takeBridgeJobs(bs);
   if (!jobs.length) return;
-  const w = bridge.waiters.shift(); clearTimeout(w.timer); w.res.end(JSON.stringify({ jobs }));
-  for (const other of bridge.waiters.splice(0)) { clearTimeout(other.timer); other.res.end('{"jobs":[]}'); } // only one bridge gets each job
+  const w = bs.waiters.shift(); clearTimeout(w.timer); w.res.end(JSON.stringify({ jobs }));
+  for (const other of bs.waiters.splice(0)) { clearTimeout(other.timer); other.res.end('{"jobs":[]}'); } // the same bridge running twice: only one copy gets each job
+}
+function bridgeByKey(key) {
+  const a = Buffer.from(String(key || ''));
+  if (!a.length) return null;
+  for (const b of db.bridges) { const k = Buffer.from(b.key || ''); if (k.length === a.length && crypto.timingSafeEqual(a, k)) return b; }
+  return null;
 }
 function mergeResults(results) {
   const out = { browserDocs: [], deviceData: [], errors: [], width: 48 };
@@ -1326,7 +1344,8 @@ const COLLECTIONS = {
     const type = ['network', 'device', 'cups', 'browser', 'handheld'].includes(b.type) ? b.type : 'network';
     return { name: req1(str(b.name)), type, via: b.via === 'bridge' && type !== 'browser' && type !== 'handheld' ? 'bridge' : 'direct', host: str(b.host), port: int(b.port || 9100), path: str(b.path, 500), queue: str(b.queue),
       width: [32, 42, 48].includes(Number(b.width)) ? Number(b.width) : 48, codepage: CODEPAGES[b.codepage] !== undefined ? b.codepage : 'cp858',
-      cut: b.cut !== false, drawer: !!b.drawer };
+      cut: b.cut !== false, drawer: !!b.drawer,
+      bridgeId: b.via === 'bridge' && db.bridges.some((x) => x.id === b.bridgeId) ? b.bridgeId : 'default' };
   },
   currencies: (b) => ({ code: req1(str(b.code, 5).toUpperCase()), symbol: str(b.symbol, 5) || str(b.code, 5).toUpperCase(),
     rate: (() => { const r = Number(b.rate); if (!(r > 0)) throw new HttpError(400, 'Rate must be > 0'); return r; })(),
@@ -1362,12 +1381,12 @@ async function api(req, res, url) {
     return;
   }
   if (parts[0] === 'bridge') {
-    const key = String(q.key || req.headers['x-bridge-key'] || '');
-    const a = Buffer.from(key), b2 = Buffer.from(db.settings.bridgeKey || '');
-    if (!key || a.length !== b2.length || !crypto.timingSafeEqual(a, b2)) { await new Promise((r) => setTimeout(r, 500)); throw new HttpError(403, 'Wrong bridge key'); }
+    const br = bridgeByKey(q.key || req.headers['x-bridge-key']);
+    if (!br) { await new Promise((r) => setTimeout(r, 500)); throw new HttpError(403, 'Wrong bridge key'); }
+    const bridge = bridgeState(br.id);
     bridge.lastSeen = Date.now(); bridge.host = clientIp(req);
     if (method === 'GET' && parts[1] === 'jobs') {
-      const jobs = takeBridgeJobs();
+      const jobs = takeBridgeJobs(bridge);
       if (jobs.length) return send(res, 200, { jobs });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' }); // headers now → bridge sees "connected" immediately
       res.flushHeaders();
@@ -1590,12 +1609,46 @@ async function api(req, res, url) {
   if (method === 'GET' && parts[0] === 'server-info') { needAdmin(); return send(res, 200, { urls: lanUrls(), port: PORT }); }
   if (method === 'GET' && parts[0] === 'bridge-info') {
     needAdmin();
-    return send(res, 200, { key: db.settings.bridgeKey, lastSeen: bridge.lastSeen, connected: Date.now() - bridge.lastSeen < 45000 || bridge.waiters.length > 0, pending: bridge.jobs.length, host: bridge.host, now: Date.now() });
+    const now = Date.now();
+    const list = db.bridges.map((b) => { const st = bridgeState(b.id); return { id: b.id, name: b.name, key: b.key, lastSeen: st.lastSeen, host: st.host, pending: st.jobs.length,
+      connected: now - st.lastSeen < 45000 || st.waiters.length > 0, printers: db.printers.filter((p) => p.via === 'bridge' && printerBridge(p) === b.id).map((p) => p.name) }; });
+    const d = list.find((b) => b.id === 'default') || list[0];
+    return send(res, 200, { bridges: list, now, key: d.key, connected: d.connected, lastSeen: d.lastSeen, pending: d.pending, host: d.host });
   }
-  if (method === 'POST' && parts[0] === 'bridge-key') {
+  if (method === 'POST' && parts[0] === 'bridge-key') { // new key for one bridge (default: Standard)
     needAdmin();
-    db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url'); save();
-    return send(res, 200, { key: db.settings.bridgeKey });
+    const b = await readBody(req).catch(() => ({}));
+    const br = db.bridges.find((x) => x.id === (b.id || 'default'));
+    if (!br) throw new HttpError(404, 'Druck-Brücke nicht gefunden');
+    br.key = crypto.randomBytes(18).toString('base64url');
+    if (br.id === 'default') db.settings.bridgeKey = br.key;
+    save();
+    return send(res, 200, { key: br.key });
+  }
+  if (parts[0] === 'bridges') { // named bridges, one per location / Wi-Fi
+    needAdmin();
+    const b = await readBody(req).catch(() => ({}));
+    if (method === 'POST' && !parts[1]) {
+      const name = str(b.name, 40);
+      if (!name) throw new HttpError(400, 'Bitte einen Namen eingeben (z. B. „Schank“).');
+      if (db.bridges.some((x) => x.name.toLowerCase() === name.toLowerCase())) throw new HttpError(400, 'Diesen Namen gibt es schon.');
+      const br = { id: uid(), name, key: crypto.randomBytes(18).toString('base64url') };
+      db.bridges.push(br); save();
+      return send(res, 200, { bridge: br });
+    }
+    const br = db.bridges.find((x) => x.id === parts[1]);
+    if (!br) throw new HttpError(404, 'Druck-Brücke nicht gefunden');
+    if (method === 'PUT') { const name = str(b.name, 40); if (!name) throw new HttpError(400, 'Name fehlt'); br.name = name; save(); return send(res, 200, { bridge: br }); }
+    if (method === 'DELETE') {
+      if (br.id === 'default') throw new HttpError(400, 'Die Standard-Brücke kann nicht gelöscht werden.');
+      const moved = db.printers.filter((p) => p.bridgeId === br.id);
+      for (const p of moved) p.bridgeId = 'default';
+      const st = bridges.get(br.id);
+      if (st) { for (const w of st.waiters.splice(0)) { clearTimeout(w.timer); w.res.end('{"jobs":[]}'); } bridges.delete(br.id); }
+      db.bridges = db.bridges.filter((x) => x.id !== br.id); save(); broadcast('config');
+      return send(res, 200, { ok: true, moved: moved.map((p) => p.name) });
+    }
+    throw new HttpError(404, 'Not found');
   }
 
   // ---- kitchen monitor: orders of the last 18 hours
@@ -1972,7 +2025,8 @@ async function api(req, res, url) {
       if (ev.id !== db.activeEventId) {
         if (db.guestOrders.some((g) => g.status === 'pending') && !(await readBody(req)).force) throw new HttpError(409, 'Es gibt noch offene Gastbestellungen. Trotzdem wechseln? / open guest orders');
         backupDaily(); stashActive(); loadEventData(ev); ev.activatedAt = Date.now();
-        bridge.jobs = []; saveNow(); broadcast('config', { eventChanged: true });
+        for (const st of bridges.values()) st.jobs = [];
+        saveNow(); broadcast('config', { eventChanged: true });
       }
       return send(res, 200, { event: eventSummary(ev) });
     }
