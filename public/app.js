@@ -101,7 +101,8 @@ const I18N = {
     cardPaid: 'Karte bezahlt', cardFailed: 'Kartenzahlung nicht erfolgt', cardCancelled: 'Kartenzahlung abgebrochen', cardUncertain: 'Ergebnis unklar',
     cardUncertainHint: 'Bitte am Terminal nachsehen: Zeigt es „Zahlung erfolgreich“, dann „Ist bezahlt“ antippen. Sonst „Nicht bezahlt“ – und erst dann nochmal versuchen.',
     cardRetry: 'Nochmal versuchen', cardToCash: 'Bar bezahlen', cardAbort: 'Zahlung am Terminal abbrechen', cardIsPaid: 'Ist bezahlt', cardNotPaid: 'Nicht bezahlt',
-    cardConfirmManual: 'Wirklich als bezahlt buchen? Nur wenn das Terminal „Zahlung erfolgreich“ zeigt.', cardVoidWarn: 'Achtung: Kartenzahlung! Das Geld wird NICHT automatisch zurückgebucht – bitte in der SumUp-App erstatten.',
+    cardConfirmManual: 'Wirklich als bezahlt buchen? Nur wenn das Terminal „Zahlung erfolgreich“ zeigt.', cardVoidRefund: 'Kartenzahlung stornieren?\n\n{n} werden über SumUp auf die Karte des Gastes zurückerstattet. (Die SumUp-Gebühr wird nicht erstattet.)',
+    cardVoidNoRefund: 'Trotzdem stornieren OHNE Rückerstattung über SumUp? (Nur wenn der Gast das Geld anders zurückbekommen hat.)', cardRefunded: 'Auf die Karte erstattet:', refundedTag: 'erstattet', refundSkipped: 'ohne Rückerstattung',
     byMethod: 'Nach Zahlungsart', methodCash: 'Bar', methodCard: 'Karte',
     suTitle: 'SumUp Kartenterminal (Solo)', suIntro: 'Die Kassa schickt den Betrag an ein SumUp Solo; der Gast zahlt dort mit Karte, Handy oder Uhr. Erst wenn SumUp die Zahlung bestätigt, wird der Verkauf gebucht und gedruckt.',
     suKey: 'Geheimer API-Schlüssel', suKeyHint: 'SumUp-Konto → Entwickler → API-Schlüssel („sup_sk_…“). Bleibt nur auf dem Server, wird nie an Kassen geschickt.', suKeySaved: 'gespeichert',
@@ -228,7 +229,8 @@ const I18N = {
     cardPaid: 'Card paid', cardFailed: 'Card payment not completed', cardCancelled: 'Card payment cancelled', cardUncertain: 'Result unclear',
     cardUncertainHint: 'Please check the terminal: if it shows “payment successful”, tap “Is paid”. Otherwise “Not paid” – and only then try again.',
     cardRetry: 'Try again', cardToCash: 'Pay cash', cardAbort: 'Cancel payment on terminal', cardIsPaid: 'Is paid', cardNotPaid: 'Not paid',
-    cardConfirmManual: 'Really book as paid? Only if the terminal shows “payment successful”.', cardVoidWarn: 'Attention: card payment! The money is NOT refunded automatically – please refund in the SumUp app.',
+    cardConfirmManual: 'Really book as paid? Only if the terminal shows “payment successful”.', cardVoidRefund: 'Void card payment?\n\n{n} will be refunded to the guest’s card via SumUp. (The SumUp fee is not refunded.)',
+    cardVoidNoRefund: 'Void anyway WITHOUT a SumUp refund? (Only if the guest got the money back another way.)', cardRefunded: 'Refunded to the card:', refundedTag: 'refunded', refundSkipped: 'no refund',
     byMethod: 'By payment method', methodCash: 'Cash', methodCard: 'Card',
     suTitle: 'SumUp card terminal (Solo)', suIntro: 'The register sends the amount to a SumUp Solo; the guest pays there by card, phone or watch. The sale is booked and printed only once SumUp confirms the payment.',
     suKey: 'Secret API key', suKeyHint: 'SumUp account → Developers → API keys (“sup_sk_…”). Stays on the server only, never sent to registers.', suKeySaved: 'saved',
@@ -355,7 +357,7 @@ async function api(method, url, body) {
   if (r.status === 401 && url !== 'login') { S.me = null; S.token = ''; localStorage.removeItem('token'); toast(t('sessionExpired'), true); showLogin(); throw new Error('401'); }
   const ct = r.headers.get('content-type') || '';
   const data = ct.includes('json') ? await r.json() : await r.blob();
-  if (!r.ok) throw new Error(data.error || r.statusText);
+  if (!r.ok) { const err = new Error(data.error || r.statusText); err.data = data; err.status = r.status; throw err; }
   return data;
 }
 // download a file from the API as it is (no JSON parsing – the backup is JSON but must stay a file)
@@ -726,7 +728,7 @@ function renderPos() {
         <button class="primary paybtn" data-act="openPay" ${S.cart.length ? '' : 'disabled'}>${t('pay')}</button>
         ${ls ? `<div class="lastsale ${ls.voided ? 'void' : ''}"><span class="grow">${t('lastSale')} #${ls.no} · <b>${money(ls.total)}</b>${ls.change > 0 ? ` · ${t('change')} ${money(ls.change)}` : ''}</span>
           <button class="small" data-act="reprint" data-id="${ls.id}">${t('reprint')}</button>
-          <button class="small danger" data-act="void" data-id="${ls.id}">${ls.voided ? t('unvoid') : t('voidSale')}</button></div>` : ''}
+          ${ls.voided && ls.card && ls.card.refund && ls.card.refund.status === 'done' ? `<span class="muted small">↩ ${t('refundedTag')}</span>` : `<button class="small danger" data-act="void" data-id="${ls.id}">${ls.voided ? t('unvoid') : t('voidSale')}</button>`}</div>` : ''}
       </div>
     </div></div>`;
 }
@@ -1175,8 +1177,8 @@ function renderReports() {
     <div class="card"><h3>${t('salesList')}</h3>${tbl([t('no'), t('time'), t('cashier'), t('items'), t('amount'), ''], r.sales.slice(0, 300).map((s) => `<tr class="${s.voided ? 'void' : ''}">
       <td>#${s.no}</td><td class="num">${new Date(s.ts).toLocaleString(LANG === 'de' ? 'de-AT' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' })}</td><td class="num">${esc(s.userName)}</td>
       <td class="num muted" style="white-space:normal;text-align:left">${s.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ')}</td>
-      <td class="num"><b>${money(s.total)}</b>${s.unpaid ? ` <span class="pill" style="color:#b91c1c">${t('unpaidLbl')}</span>` : ''}${s.table ? `<div class="muted">${t('tableShort')} ${esc(s.table)}</div>` : ''}${s.currency !== baseCur().code ? `<div class="muted">${esc(s.currency)}</div>` : ''}</td>
-      <td class="num noprint">${pastEvent() ? '' : `<button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> <button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button>`}</td></tr>`))}</div>
+      <td class="num"><b>${money(s.total)}</b>${s.unpaid ? ` <span class="pill" style="color:#b91c1c">${t('unpaidLbl')}</span>` : ''}${s.table ? `<div class="muted">${t('tableShort')} ${esc(s.table)}</div>` : ''}${s.currency !== baseCur().code ? `<div class="muted">${esc(s.currency)}</div>` : ''}${s.method === 'card' ? `<div class="muted">💳 ${t('methodCard')}${s.card && s.card.refund && s.card.refund.status === 'done' ? ` · ↩ ${t('refundedTag')}` : s.card && s.card.refund && s.card.refund.status === 'skipped' && s.voided ? ` · ${t('refundSkipped')}` : ''}</div>` : ''}</td>
+      <td class="num noprint">${pastEvent() ? '' : `<button class="small" data-act="reprint" data-id="${s.id}">${t('reprint')}</button> ${s.voided && s.card && s.card.refund && s.card.refund.status === 'done' ? '' : `<button class="small danger" data-act="void" data-id="${s.id}">${s.voided ? t('unvoid') : t('voidSale')}</button>`}`}</td></tr>`))}</div>
   </div>`;
 }
 async function downloadPdf() {
@@ -2288,9 +2290,16 @@ const ACT = {
   },
   void: async (d) => {
     const s = S.lastSale?.id === d.id ? S.lastSale : S.rep.sales.find((x) => x.id === d.id);
-    if (s && !s.voided && !confirm(s.method === 'card' ? `${t('cardVoidWarn')}\n\n${t('confirmVoid')}` : t('confirmVoid'))) return;
+    const isCard = s && s.method === 'card';
+    if (s && !s.voided && !confirm(isCard ? t('cardVoidRefund').replace('{n}', money(s.total)) : t('confirmVoid'))) return;
     try {
-      const r = await api('POST', `sales/${d.id}/void`);
+      let r;
+      try { r = await api('POST', `sales/${d.id}/void`); }
+      catch (e) { // refund refused: offer to void without refund (e.g. guest got cash back)
+        if (!(e.data && e.data.refund && e.data.canSkipRefund) || !confirm(`${e.message}\n\n${t('cardVoidNoRefund')}`)) throw e;
+        r = await api('POST', `sales/${d.id}/void`, { noRefund: true });
+      }
+      if (isCard && r.sale.voided && r.sale.card && r.sale.card.refund && r.sale.card.refund.status === 'done') toast(`↩ ${t('cardRefunded')} ${money(r.sale.total)}`);
       if (S.lastSale?.id === d.id) S.lastSale = r.sale;
       if (S.view === 'reports') await loadReport(); else { await loadGuests(); if (S.modal?.kind !== 'guests') render(); }
     } catch (e) { fail(e); }
