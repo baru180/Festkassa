@@ -130,6 +130,15 @@ const I18N = {
     bridgesTitle: 'Druck-Brücken', bridgeWhich: 'Druck-Brücke (Standort / WLAN)', bridgesMulti: 'Eine Druck-Brücke pro WLAN bzw. Standort: Jede Brücke druckt nur auf die Drucker, die ihr zugeordnet sind. Der Computer mit der Brücke muss im selben Netz wie diese Drucker sein.',
     bridgeAdd: 'Weitere Druck-Brücke anlegen', bridgeAddPh: 'Name, z. B. Schank oder Küche', bridgeRename: 'Umbenennen', bridgeDelete: 'Löschen', bridgeDelConfirm: 'Druck-Brücke „{n}“ löschen? Ihre Drucker werden der Standard-Brücke zugeordnet.',
     bridgePrinters: 'Drucker', bridgeNoPrinters: 'noch keine Drucker zugeordnet', bridgeFrom: 'von',
+    bhRun: 'läuft', bhRunOn: 'läuft auf', bhHostOff: 'Computer ist offline', bhNotConn: 'nicht verbunden', bhStarting: 'startet …', bhBadKey: 'Schlüssel ungültig', bhNoServer: 'keine Verbindung zum Server',
+    bhConnect: 'Verbinden', bhDisconnect: 'Trennen', bhOn: 'auf', bhMove: 'Auf anderen Computer', bhOffline: 'offline', bhOnline: 'online',
+    bhHosts: 'Computer mit Druck-Brücken-Programm', bhNoHosts: 'Noch kein Computer gefunden. Installiere zuerst einmal das Druck-Brücken-Programm auf dem Computer vor Ort (siehe unten) – er erscheint dann hier von selbst.',
+    bhForget: 'Entfernen', bhForgetConfirm: 'Computer „{n}“ aus der Liste entfernen? Seine Druck-Brücken stoppen dort.', bhPrinted: 'gedruckt', bhNoBridges: 'keine Druck-Brücke',
+    bhInstallT: 'Einmalig auf jedem Computer vor Ort installieren', bhInstall: 'Das Programm läuft unsichtbar im Hintergrund und startet automatisch mit dem Computer. Danach hier nur noch auf „Verbinden“ tippen.',
+    bhMac: 'Mac: im Ordner Festkassa-Mac „Druck-Brücke einrichten.command“ doppelklicken (blockiert macOS das: Rechtsklick → Öffnen) und die Server-Adresse mit Enter bestätigen.',
+    bhWin: 'Windows-PC: „2 - Druck-Bruecke einrichten.bat“ · Mini-PC-Kasse: „1 - Einrichten.bat“ – doppelklicken und die Server-Adresse mit Enter bestätigen.',
+    bhPi: 'Raspberry Pi / Linux (im Festkassa-Ordner): node deploy/bridge/bridge-setup.js install {u}',
+    bhManual: 'Manuell mit Schlüssel (Terminal)', bhPickHost: 'Computer',
     bridgeOn: 'verbunden', bridgeOff: 'nicht verbunden', bridgeLast: 'zuletzt gesehen', bridgeKey: 'Brücken-Schlüssel', bridgeAddr: 'Server-Adresse', newKey: 'Neuen Schlüssel erzeugen',
     confirmNewKey: 'Neuen Schlüssel erzeugen? Die laufende Druck-Brücke muss dann mit dem neuen Schlüssel neu gestartet werden.', bridgeCmd: 'Oder im Terminal', waiting: 'wartend', copy: 'Kopieren', copied: 'Kopiert',
     defaultPinWarn: 'Sicherheit: Du verwendest noch die Standard-PIN 1234. Bitte jetzt ändern – vor allem, wenn Festkassa im Internet läuft.', changeNow: 'Jetzt ändern', viaBridgeShort: 'über Brücke',
@@ -261,6 +270,15 @@ const I18N = {
     bridgesTitle: 'Print bridges', bridgeWhich: 'Print bridge (location / Wi-Fi)', bridgesMulti: 'One print bridge per Wi-Fi or location: each bridge only prints to the printers assigned to it. The computer running the bridge must be on the same network as those printers.',
     bridgeAdd: 'Add another print bridge', bridgeAddPh: 'Name, e.g. Bar or Kitchen', bridgeRename: 'Rename', bridgeDelete: 'Delete', bridgeDelConfirm: 'Delete print bridge “{n}”? Its printers are moved to the standard bridge.',
     bridgePrinters: 'Printers', bridgeNoPrinters: 'no printers assigned yet', bridgeFrom: 'from',
+    bhRun: 'running', bhRunOn: 'running on', bhHostOff: 'computer is offline', bhNotConn: 'not connected', bhStarting: 'starting …', bhBadKey: 'key invalid', bhNoServer: 'no connection to the server',
+    bhConnect: 'Connect', bhDisconnect: 'Disconnect', bhOn: 'on', bhMove: 'Move to another computer', bhOffline: 'offline', bhOnline: 'online',
+    bhHosts: 'Computers with the print bridge program', bhNoHosts: 'No computer found yet. First install the print bridge program once on the computer on site (see below) – it then appears here by itself.',
+    bhForget: 'Remove', bhForgetConfirm: 'Remove computer “{n}” from the list? Its print bridges stop there.', bhPrinted: 'printed', bhNoBridges: 'no print bridge',
+    bhInstallT: 'Install once on every computer on site', bhInstall: 'The program runs invisibly in the background and starts automatically with the computer. After that, just tap “Connect” here.',
+    bhMac: 'Mac: in the Festkassa-Mac folder, double-click “Druck-Brücke einrichten.command” (if macOS blocks it: right-click → Open) and confirm the server address with Enter.',
+    bhWin: 'Windows PC: “2 - Druck-Bruecke einrichten.bat” · mini-PC register: “1 - Einrichten.bat” – double-click and confirm the server address with Enter.',
+    bhPi: 'Raspberry Pi / Linux (in the Festkassa folder): node deploy/bridge/bridge-setup.js install {u}',
+    bhManual: 'Manually with a key (terminal)', bhPickHost: 'Computer',
     bridgeOn: 'connected', bridgeOff: 'not connected', bridgeLast: 'last seen', bridgeKey: 'Bridge key', bridgeAddr: 'Server address', newKey: 'Generate new key',
     confirmNewKey: 'Generate a new key? The running print bridge must then be restarted with the new key.', bridgeCmd: 'Or in a terminal', waiting: 'waiting', copy: 'Copy', copied: 'Copied',
     defaultPinWarn: 'Security: you are still using the default PIN 1234. Please change it now – especially if Festkassa runs on the internet.', changeNow: 'Change now', viaBridgeShort: 'via bridge',
@@ -1837,37 +1855,76 @@ function renderDesks() {
 
 // ------------------------------------------------------------------ print bridge panel (admin → printers)
 async function loadBridge() { try { S.bridge = await api('GET', 'bridge-info'); if (S.view === 'admin' && S.adminTab === 'printers' && !S.modal) render(); } catch (e) { fail(e); } }
+let bridgeTimer = null;
+function bridgeStatus(b) { // what the card shows: [css class, text]
+  if (b.hostId && !b.hostOnline) return ['bad', `${t('bhHostOff')} (${b.hostName})`];
+  if (b.run && b.run.state === 'badkey') return ['bad', t('bhBadKey')];
+  if (b.connected) return ['ok', b.hostId ? `${t('bhRunOn')} ${b.hostName}` : t('bhRun')];
+  if (b.hostId) return ['warn', b.run && b.run.state === 'offline' ? t('bhNoServer') : t('bhStarting')];
+  return ['off', t('bhNotConn')];
+}
 function renderBridgePanel() {
   const info = S.bridge;
   if (!info) { setTimeout(loadBridge); return ''; }
+  if (!bridgeTimer) bridgeTimer = setTimeout(() => { // live status while this page is open
+    bridgeTimer = null;
+    if (S.view === 'admin' && S.adminTab === 'printers' && !document.hidden && !S.modal) loadBridge();
+  }, 4000);
   const base = (S.settings.publicUrl || location.origin).replace(/\/+$/, '');
   const list = info.bridges || [{ id: 'default', name: 'Standard', key: info.key, connected: info.connected, lastSeen: info.lastSeen, pending: info.pending, host: info.host, printers: [] }];
+  const hosts = (info.hosts || []).slice().sort((x, y) => (y.online - x.online) || x.name.localeCompare(y.name));
   const anyOn = list.some((b) => b.connected);
+  const hostPick = (b) => {
+    const opts = hosts.filter((h) => h.id !== b.hostId);
+    if (!opts.length) return '';
+    return `<select id="bhost-${b.id}" aria-label="${t('bhPickHost')}">${opts.map((h) => `<option value="${h.id}">💻 ${esc(h.name)}${h.online ? '' : ` (${t('bhOffline')})`}</option>`).join('')}</select>
+      <button class="small ${b.hostId ? '' : 'primary'}" data-act="bridgeConnect" data-id="${b.id}">${b.hostId ? `⇄ ${t('bhMove')}` : `▶ ${t('bhConnect')}`}</button>`;
+  };
   const card = (b) => {
     const ago = b.lastSeen ? Math.round((info.now - b.lastSeen) / 1000) : null;
+    const [cls, txt] = bridgeStatus(b);
     return `<div class="bridgecard">
       <div class="row" style="justify-content:space-between"><b>🌉 ${esc(b.name)}</b>
-        <span class="row"><span class="pill ${b.connected ? 'ok' : 'off'}">${b.connected ? t('bridgeOn') : t('bridgeOff')}</span>
-        ${ago !== null ? `<span class="muted small">${t('bridgeLast')}: ${ago < 120 ? `${ago} s` : new Date(b.lastSeen).toLocaleString()}${b.host ? ` · ${t('bridgeFrom')} ${esc(b.host)}` : ''}</span>` : ''}
+        <span class="row"><span class="bhstat ${cls}"><i></i>${esc(txt)}</span>
         ${b.pending ? `<span class="pill">${b.pending} ${t('waiting')}</span>` : ''}</span></div>
-      <div class="muted small">${t('bridgePrinters')}: ${b.printers && b.printers.length ? esc(b.printers.join(', ')) : t('bridgeNoPrinters')}</div>
-      <div class="form">
-        <div><label>${t('bridgeKey')}</label><div class="row" style="flex-wrap:nowrap"><input readonly value="${esc(b.key)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(b.key)}">${t('copy')}</button></div></div>
-        <div><label>${t('bridgeCmd')}</label><input readonly value="${esc(`node server.js --bridge ${base} ${b.key}`)}" onclick="this.select()"></div>
-      </div>
-      <div class="row" style="margin-top:.4em"><button class="small" data-act="renameBridge" data-id="${b.id}" data-name="${esc(b.name)}">✏️ ${t('bridgeRename')}</button>
-        <button class="small danger" data-act="newBridgeKey" data-id="${b.id}">${t('newKey')}</button>
+      <div class="muted small">${t('bridgePrinters')}: ${b.printers && b.printers.length ? esc(b.printers.join(', ')) : t('bridgeNoPrinters')}${b.run && b.run.printed ? ` · ${b.run.printed} ${t('bhPrinted')}` : ''}</div>
+      ${b.run && b.run.error ? `<div class="small" style="color:var(--danger,#c0392b)">⚠️ ${esc(b.run.error)}</div>` : ''}
+      ${hosts.length ? '' : `<div class="muted small" style="margin-top:.3em">ℹ️ ${t('bhNoHosts')}</div>`}
+      <div class="row" style="margin-top:.5em">
+        ${b.hostId ? `<button class="small" data-act="bridgeDisconnect" data-id="${b.id}">⏹ ${t('bhDisconnect')}</button>` : ''}
+        ${hostPick(b)}
+        <button class="small" data-act="renameBridge" data-id="${b.id}" data-name="${esc(b.name)}">✏️ ${t('bridgeRename')}</button>
         ${b.id !== 'default' ? `<button class="small danger" data-act="deleteBridge" data-id="${b.id}" data-name="${esc(b.name)}">${t('bridgeDelete')}</button>` : ''}</div>
+      <details class="bhmanual"><summary class="muted small">${t('bhManual')}</summary>
+        ${ago !== null ? `<div class="muted small">${t('bridgeLast')}: ${ago < 120 ? `${ago} s` : new Date(b.lastSeen).toLocaleString()}${b.host ? ` · ${t('bridgeFrom')} ${esc(b.host)}` : ''}</div>` : ''}
+        <div class="form">
+          <div><label>${t('bridgeKey')}</label><div class="row" style="flex-wrap:nowrap"><input readonly value="${esc(b.key)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(b.key)}">${t('copy')}</button></div></div>
+          <div><label>${t('bridgeCmd')}</label><input readonly value="${esc(`node server.js --bridge ${base} ${b.key}`)}" onclick="this.select()"></div>
+        </div>
+        <button class="small danger" data-act="newBridgeKey" data-id="${b.id}" style="margin-top:.4em">${t('newKey')}</button>
+      </details>
     </div>`;
+  };
+  const hostRow = (h) => {
+    const names = h.bridgeIds.map((id) => (list.find((b) => b.id === id) || {}).name).filter(Boolean);
+    return `<div class="bhhost"><span class="bhstat ${h.online ? 'ok' : 'bad'}"><i></i>💻 ${esc(h.name)}</span>
+      <span class="muted small">${h.online ? t('bhOnline') : t('bhOffline')}${h.ip ? ` · ${esc(h.ip)}` : ''} · 🌉 ${names.length ? esc(names.join(', ')) : t('bhNoBridges')}</span>
+      <button class="small" data-act="bridgeForgetHost" data-id="${h.id}" data-name="${esc(h.name)}">${t('bhForget')}</button></div>`;
   };
   return `<details class="bridge" ${S.printers.some((p) => p.via === 'bridge') ? 'open' : ''}><summary><b>🌉 ${list.length > 1 ? t('bridgesTitle') : t('bridge')}</b>
       <span class="pill ${anyOn ? 'ok' : 'off'}">${list.length > 1 ? `${list.filter((b) => b.connected).length}/${list.length} ` : ''}${anyOn ? t('bridgeOn') : t('bridgeOff')}</span></summary>
     <p class="muted">${t('bridgeHint')}</p>
     <p class="muted">ℹ️ ${t('bridgesMulti')}</p>
-    <div><label>${t('bridgeAddr')}</label><input readonly value="${esc(base)}" onclick="this.select()" style="max-width:28em"></div>
     ${list.map(card).join('')}
     <div class="row" style="margin-top:.8em"><input id="newBridgeName" placeholder="${t('bridgeAddPh')}" maxlength="40" style="width:16em"><button class="small primary" data-act="addBridge">＋ ${t('bridgeAdd')}</button>
       <button class="small" data-act="loadBridge">↻ ${t('refresh')}</button></div>
+    <h3 style="margin:1.2em 0 .4em">💻 ${t('bhHosts')}</h3>
+    ${hosts.length ? hosts.map(hostRow).join('') : `<p class="muted small">${t('bhNoHosts')}</p>`}
+    <div class="bridgecard bhinstall"><b>⬇️ ${t('bhInstallT')}</b>
+      <p class="muted small">${t('bhInstall')}</p>
+      <ul class="small"><li>${esc(t('bhMac'))}</li><li>${esc(t('bhWin'))}</li><li><code>${esc(t('bhPi').replace('{u}', base))}</code></li></ul>
+      <div><label>${t('bridgeAddr')}</label><div class="row" style="flex-wrap:nowrap;max-width:32em"><input readonly value="${esc(base)}" onclick="this.select()"><button class="small" data-act="copyText" data-v="${esc(base)}">${t('copy')}</button></div></div>
+    </div>
   </details>`;
 }
 
@@ -2216,6 +2273,7 @@ function connectLive() {
   es.addEventListener('change', onOrders);
   es.addEventListener('guest', () => loadGuests(true));
   es.addEventListener('card', (ev) => { let d = {}; try { d = JSON.parse(ev.data); } catch {} if (S.modal?.kind === 'card' && S.modal.id === d.id) { clearTimeout(cardTimer); cardPoll(); } });
+  es.addEventListener('bridges', () => { if (S.view === 'admin' && S.adminTab === 'printers' && S.bridge) loadBridge(); });
   es.addEventListener('settings', async () => { try { const d = await api('GET', 'bootstrap'); S.sumup = d.sumup || S.sumup; if (S.modal?.kind === 'pay' || S.view === 'pos') render(); } catch (e) {} });
   es.addEventListener('stock', (ev) => {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
@@ -2492,6 +2550,12 @@ const ACT = {
   },
   svReprint: async (d) => { try { const r = await api('POST', `sales/${d.id}/reprint`, { what: 'service' }); if (!r.print.errors.length) toast(`🖨️ ${t('reprint')} ✓`); } catch (e) { fail(e); } },
   loadBridge,
+  bridgeConnect: async (x) => {
+    const hostId = document.getElementById(`bhost-${x.id}`)?.value; if (!hostId) return;
+    try { await api('POST', `bridges/${x.id}/connect`, { hostId }); await loadBridge(); toast('✓'); } catch (e) { fail(e); }
+  },
+  bridgeDisconnect: async (x) => { try { await api('POST', `bridges/${x.id}/disconnect`); await loadBridge(); } catch (e) { fail(e); } },
+  bridgeForgetHost: async (x) => { if (!confirm(t('bhForgetConfirm').replace('{n}', x.name || ''))) return; try { await api('DELETE', `bridge-hosts/${x.id}`); await loadBridge(); } catch (e) { fail(e); } },
   newBridgeKey: async (x) => { if (!confirm(t('confirmNewKey'))) return; try { await api('POST', 'bridge-key', { id: x.id || 'default' }); await loadBridge(); } catch (e) { fail(e); } },
   addBridge: async () => { const name = document.getElementById('newBridgeName')?.value.trim(); if (!name) return; try { await api('POST', 'bridges', { name }); await loadBridge(); toast('✓'); } catch (e) { fail(e); } },
   renameBridge: async (x) => { const name = prompt(t('bridgeRename'), x.name || ''); if (!name || name === x.name) return; try { await api('PUT', `bridges/${x.id}`, { name }); await loadBridge(); } catch (e) { fail(e); } },

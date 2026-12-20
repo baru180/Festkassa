@@ -17,6 +17,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const TRUST_PROXY = /^(1|true|yes)$/i.test(process.env.TRUST_PROXY || ''); // set when running behind Caddy/nginx/a hosting platform
 const BRIDGE_MODE = process.argv.includes('--bridge');
+const BRIDGE_SERVICE = process.argv.includes('--bridge-service'); // background program on the computers at the festival
 
 // ---------------------------------------------------------------- storage
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -130,6 +131,9 @@ function migrate() {
   if (!Array.isArray(db.bridges) || !db.bridges.length) db.bridges = [{ id: 'default', name: 'Standard', key: db.settings.bridgeKey }];
   const std = db.bridges.find((b) => b.id === 'default'); if (std) db.settings.bridgeKey = std.key;
   for (const p of db.printers || []) if (p.via === 'bridge' && !db.bridges.some((b) => b.id === p.bridgeId)) p.bridgeId = 'default';
+  // computers running the bridge program in the background (they register themselves; the admin connects bridges to them)
+  if (!Array.isArray(db.bridgeHosts)) db.bridgeHosts = [];
+  for (const h of db.bridgeHosts) h.bridgeIds = (h.bridgeIds || []).filter((id) => db.bridges.some((b) => b.id === id));
   for (const p of db.printers) if (!p.via) p.via = 'direct';
   if (!db.settings.timeZone) db.settings.timeZone = 'Europe/Vienna';
   // SumUp card terminal: secret API key + paired Solo readers (kept out of db.settings so it never reaches a register)
@@ -554,6 +558,11 @@ function flushBridge(bs) {
   const w = bs.waiters.shift(); clearTimeout(w.timer); w.res.end(JSON.stringify({ jobs }));
   for (const other of bs.waiters.splice(0)) { clearTimeout(other.timer); other.res.end('{"jobs":[]}'); } // the same bridge running twice: only one copy gets each job
 }
+// computers with the bridge program: live state (not saved) → id → { lastSeen, ip, version, running: { bridgeId: { state, error, printed } } }
+const hostLive = new Map();
+const HOST_ONLINE_MS = 15000;
+const hostOnline = (h) => { const l = hostLive.get(h.id); return !!l && Date.now() - l.lastSeen < HOST_ONLINE_MS; };
+const hostOf = (bridgeId) => db.bridgeHosts.find((h) => h.bridgeIds.includes(bridgeId));
 function bridgeByKey(key) {
   const a = Buffer.from(String(key || ''));
   if (!a.length) return null;
@@ -1406,6 +1415,30 @@ async function api(req, res, url) {
     }
     throw new HttpError(404, 'Unknown endpoint');
   }
+  if (method === 'POST' && parts[0] === 'bridge-host') { // the bridge program on a computer at the festival checks in every few seconds
+    const b = await readBody(req).catch(() => ({}));
+    const token = typeof b.token === 'string' ? b.token : '';
+    if (token.length < 32 || token.length > 200) throw new HttpError(400, 'Bad token');
+    const th = tokHash(token);
+    let h = db.bridgeHosts.find((x) => x.tokenHash === th);
+    const name = str(b.name, 60) || 'Computer';
+    const platform = str(b.platform, 20);
+    if (!h) {
+      // forget computers that have no bridge and were not seen for an hour, so the list stays short
+      db.bridgeHosts = db.bridgeHosts.filter((x) => x.bridgeIds.length || (hostLive.get(x.id) && Date.now() - hostLive.get(x.id).lastSeen < 3600e3));
+      if (db.bridgeHosts.length >= 30) { await new Promise((r) => setTimeout(r, 1000)); throw new HttpError(429, 'Too many computers'); }
+      h = { id: uid(), tokenHash: th, name, platform, created: Date.now(), bridgeIds: [] };
+      db.bridgeHosts.push(h); save(); broadcast('bridges');
+    } else if (h.name !== name || h.platform !== platform) { h.name = name; h.platform = platform; save(); }
+    const wasOnline = hostOnline(h);
+    const running = {};
+    for (const r of Array.isArray(b.running) ? b.running.slice(0, 20) : []) if (r && typeof r.id === 'string')
+      running[r.id] = { state: str(r.state, 20), error: str(r.error, 200), printed: int(r.printed) || 0 };
+    hostLive.set(h.id, { lastSeen: Date.now(), ip: clientIp(req), version: str(b.version, 20), running });
+    if (!wasOnline) broadcast('bridges');
+    const list = h.bridgeIds.map((id) => db.bridges.find((x) => x.id === id)).filter(Boolean).map((x) => ({ id: x.id, name: x.name, key: x.key }));
+    return send(res, 200, { id: h.id, name: h.name, bridges: list });
+  }
   if (method === 'GET' && parts[0] === 'login-users') {
     return send(res, 200, { users: db.users.filter((u) => u.active !== false).map((u) => ({ id: u.id, name: u.name })), festivalName: db.settings.festivalName, language: db.settings.language });
   }
@@ -1610,10 +1643,14 @@ async function api(req, res, url) {
   if (method === 'GET' && parts[0] === 'bridge-info') {
     needAdmin();
     const now = Date.now();
-    const list = db.bridges.map((b) => { const st = bridgeState(b.id); return { id: b.id, name: b.name, key: b.key, lastSeen: st.lastSeen, host: st.host, pending: st.jobs.length,
-      connected: now - st.lastSeen < 45000 || st.waiters.length > 0, printers: db.printers.filter((p) => p.via === 'bridge' && printerBridge(p) === b.id).map((p) => p.name) }; });
+    const list = db.bridges.map((b) => { const st = bridgeState(b.id); const h = hostOf(b.id); const run = h && hostLive.get(h.id) && hostLive.get(h.id).running[b.id];
+      return { id: b.id, name: b.name, key: b.key, lastSeen: st.lastSeen, host: st.host, pending: st.jobs.length,
+        connected: st.waiters.length > 0 || now - st.lastSeen < 10000, printers: db.printers.filter((p) => p.via === 'bridge' && printerBridge(p) === b.id).map((p) => p.name),
+        hostId: h ? h.id : null, hostName: h ? h.name : '', hostOnline: h ? hostOnline(h) : false, run: run || null }; });
+    const hosts = db.bridgeHosts.map((h) => { const l = hostLive.get(h.id); return { id: h.id, name: h.name, platform: h.platform, online: hostOnline(h),
+      lastSeen: l ? l.lastSeen : 0, ip: l ? l.ip : '', version: l ? l.version : '', bridgeIds: h.bridgeIds }; });
     const d = list.find((b) => b.id === 'default') || list[0];
-    return send(res, 200, { bridges: list, now, key: d.key, connected: d.connected, lastSeen: d.lastSeen, pending: d.pending, host: d.host });
+    return send(res, 200, { bridges: list, hosts, now, key: d.key, connected: d.connected, lastSeen: d.lastSeen, pending: d.pending, host: d.host });
   }
   if (method === 'POST' && parts[0] === 'bridge-key') { // new key for one bridge (default: Standard)
     needAdmin();
@@ -1624,6 +1661,13 @@ async function api(req, res, url) {
     if (br.id === 'default') db.settings.bridgeKey = br.key;
     save();
     return send(res, 200, { key: br.key });
+  }
+  if (parts[0] === 'bridge-hosts' && parts[1] && method === 'DELETE') { // forget a computer (its bridges stop there)
+    needAdmin();
+    const h = db.bridgeHosts.find((x) => x.id === parts[1]);
+    if (!h) throw new HttpError(404, 'Computer nicht gefunden');
+    db.bridgeHosts = db.bridgeHosts.filter((x) => x !== h); hostLive.delete(h.id); save(); broadcast('bridges');
+    return send(res, 200, { ok: true });
   }
   if (parts[0] === 'bridges') { // named bridges, one per location / Wi-Fi
     needAdmin();
@@ -1639,12 +1683,25 @@ async function api(req, res, url) {
     const br = db.bridges.find((x) => x.id === parts[1]);
     if (!br) throw new HttpError(404, 'Druck-Brücke nicht gefunden');
     if (method === 'PUT') { const name = str(b.name, 40); if (!name) throw new HttpError(400, 'Name fehlt'); br.name = name; save(); return send(res, 200, { bridge: br }); }
+    if (method === 'POST' && parts[2] === 'connect') { // run this bridge on a computer – only one computer per bridge (two would split the jobs)
+      const h = db.bridgeHosts.find((x) => x.id === b.hostId);
+      if (!h) throw new HttpError(400, 'Bitte einen Computer auswählen.');
+      for (const x of db.bridgeHosts) x.bridgeIds = x.bridgeIds.filter((id) => id !== br.id);
+      h.bridgeIds.push(br.id); save(); broadcast('bridges');
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'POST' && parts[2] === 'disconnect') {
+      for (const x of db.bridgeHosts) x.bridgeIds = x.bridgeIds.filter((id) => id !== br.id);
+      save(); broadcast('bridges');
+      return send(res, 200, { ok: true });
+    }
     if (method === 'DELETE') {
       if (br.id === 'default') throw new HttpError(400, 'Die Standard-Brücke kann nicht gelöscht werden.');
       const moved = db.printers.filter((p) => p.bridgeId === br.id);
       for (const p of moved) p.bridgeId = 'default';
       const st = bridges.get(br.id);
       if (st) { for (const w of st.waiters.splice(0)) { clearTimeout(w.timer); w.res.end('{"jobs":[]}'); } bridges.delete(br.id); }
+      for (const x of db.bridgeHosts) x.bridgeIds = x.bridgeIds.filter((id) => id !== br.id);
       db.bridges = db.bridges.filter((x) => x.id !== br.id); save(); broadcast('config');
       return send(res, 200, { ok: true, moved: moved.map((p) => p.name) });
     }
@@ -2061,8 +2118,9 @@ async function api(req, res, url) {
     if (!b || !Array.isArray(b.users) || !Array.isArray(b.products) || !b.settings) throw new HttpError(400, 'Not a Festkassa backup file');
     for (const [n, d] of Object.entries(b.images || {})) { try { if (IMG_NAME.test(n)) { const saved = saveImage(d); if (saved !== n) console.warn('Image renamed on restore', n, saved); } } catch {} }
     delete b.images;
-    const keepSumup = db.sumup;
+    const keepSumup = db.sumup, keepHosts = db.bridgeHosts;
     backupDaily(); db = b;
+    if (!Array.isArray(db.bridgeHosts) && keepHosts) db.bridgeHosts = keepHosts; // the computers keep their connections
     if (keepSumup && keepSumup.apiKey && !(db.sumup && db.sumup.apiKey)) db.sumup = { ...keepSumup, readers: (db.sumup && db.sumup.readers && db.sumup.readers.length ? db.sumup.readers : keepSumup.readers) };
     migrate(); sessions.clear(); saveNow(); broadcast('config');
     return send(res, 200, { ok: true });
@@ -2151,8 +2209,39 @@ async function api(req, res, url) {
 }
 
 // ---------------------------------------------------------------- bridge client
-// Runs at the festival:  node server.js --bridge https://kassa.example.com <bridge-key>
+// Manually:  node server.js --bridge https://kassa.example.com <bridge-key>
 // (or BRIDGE_URL / BRIDGE_KEY env vars, or data/bridge.json {"url": "...", "key": "..."})
+const sleepFor = (ms, signal) => new Promise((r) => { const t = setTimeout(r, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(t); r(); }, { once: true }); });
+// One bridge: fetch the jobs of this bridge and print them. Runs until `signal` is aborted.
+async function bridgeLoop(url, key, label, { signal, status = {} } = {}) {
+  const tag = label ? `[${label}] ` : '';
+  const sig = (ms) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
+  let online = null;
+  status.state = 'starting'; status.printed = status.printed || 0;
+  while (!(signal && signal.aborted)) {
+    try {
+      const r = await fetch(`${url}/api/bridge/jobs`, { headers: { 'X-Bridge-Key': key }, signal: sig(40000) });
+      if (r.status === 403) { status.state = 'badkey'; console.error(`  ✗ ${tag}Bridge key is wrong – copy it again from Verwaltung → Drucker.`); online = null; await sleepFor(10000, signal); continue; }
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (online !== true) { console.log(`  ✓ ${tag}Connected ${new Date().toLocaleTimeString('de-AT')}`); online = true; }
+      status.state = 'online';
+      const { jobs } = await r.json();
+      if (!jobs.length) continue;
+      const results = [];
+      for (const j of jobs) {
+        try { await sendRaw(j.printer, Buffer.from(j.data, 'base64')); results.push({ id: j.id }); status.printed++; status.error = ''; console.log(`  🖨  ${tag}${new Date().toLocaleTimeString('de-AT')}  ${j.printer.name}`); }
+        catch (e) { results.push({ id: j.id, error: e.message }); status.error = `${j.printer.name}: ${e.message}`; console.error(`  ✗ ${tag}${j.printer.name}: ${e.message}`); }
+      }
+      await fetch(`${url}/api/bridge/done`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bridge-Key': key }, body: JSON.stringify({ results }), signal: sig(15000) });
+    } catch (e) {
+      if (signal && signal.aborted) break;
+      status.state = 'offline';
+      if (online !== false) { console.error(`  … ${tag}no connection to the server (${e.message}) – retrying`); online = false; }
+      await sleepFor(3000, signal);
+    }
+  }
+  status.state = 'stopped';
+}
 async function runBridge() {
   const i = process.argv.indexOf('--bridge');
   let url = process.argv[i + 1] && !process.argv[i + 1].startsWith('-') ? process.argv[i + 1] : process.env.BRIDGE_URL;
@@ -2162,31 +2251,89 @@ async function runBridge() {
   if (!url || !key) { console.error('Usage: node server.js --bridge https://your-festkassa-address BRIDGE-KEY'); process.exit(1); }
   url = url.replace(/\/+$/, '');
   console.log(`\n  Festkassa Druck-Brücke / print bridge\n  Server: ${url}\n  Leave this window open while the festival is running.\n`);
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  let online = null;
+  await bridgeLoop(url, key, '');
+}
+
+// Background program (installed once per computer, starts with the computer):
+//   node server.js --bridge-service https://kassa.example.com
+// The computer registers itself with the server; in Festkassa (Verwaltung → Drucker → Druck-Brücken) the admin
+// presses "Verbinden" and picks this computer – it then runs that bridge, no key or terminal needed.
+// Settings in DATA_DIR/bridge-service.json { url, token, name }.
+const fixServerUrl = (u) => {
+  let url = String(u || '').trim().replace(/\/+$/, '');
+  if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  return url.replace(/^(https?:\/\/)(\d+)\.(\d+)\.(\d+)\.(\d+)\.sslip\.io/i, '$1$2-$3-$4-$5.sslip.io');
+};
+async function runBridgeService() {
+  // running invisibly in the background: write what it does to a log file (kept small)
+  if (process.env.BRIDGE_LOG) {
+    const lf = process.env.BRIDGE_LOG;
+    try { if (fs.statSync(lf).size > 1e6) fs.renameSync(lf, lf + '.old'); } catch {}
+    const w = (...a) => { try { fs.appendFileSync(lf, `${new Date().toLocaleString('de-AT')}  ${a.join(' ').trim()}\n`); } catch {} };
+    console.log = w; console.error = w;
+  }
+  const i = process.argv.indexOf('--bridge-service');
+  const cfgFile = path.join(DATA_DIR, 'bridge-service.json');
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(cfgFile, 'utf8')); } catch {}
+  const arg = process.argv[i + 1] && !process.argv[i + 1].startsWith('-') ? process.argv[i + 1] : process.env.BRIDGE_URL;
+  if (arg) cfg.url = arg;
+  cfg.url = fixServerUrl(cfg.url);
+  if (!cfg.url) { console.error('Usage: node server.js --bridge-service https://your-festkassa-address'); process.exit(1); }
+  if (!cfg.token) cfg.token = crypto.randomBytes(32).toString('base64url');
+  try { fs.writeFileSync(cfgFile, JSON.stringify(cfg, null, 1), { mode: 0o600 }); } catch (e) { console.error('  ✗ Cannot save settings:', e.message); }
+  // only one copy per computer: the local port works as a lock
+  const lock = net.createServer(() => {});
+  const locked = await new Promise((r) => { lock.once('error', () => r(false)); lock.listen(Number(process.env.BRIDGE_LOCK_PORT) || 41415, '127.0.0.1', () => r(true)); });
+  if (!locked) { console.log('  The Festkassa print bridge is already running on this computer.'); process.exit(0); }
+  const name = String(cfg.name || os.hostname()).replace(/\.(local|lan|home|fritz\.box)$/i, '').slice(0, 60);
+  let version = '';
+  try { version = require('./package.json').version || ''; } catch {}
+  console.log(`\n  Festkassa Druck-Brücke (Hintergrund) · ${new Date().toLocaleString('de-AT')}\n  Server: ${cfg.url}\n  Computer: ${name}\n`);
+  const running = new Map(); // bridge id → { key, name, ctrl, status }
+  let online = null, lastList = null;
+  // Mac: keep the computer awake while it prints for at least one bridge (and only then)
+  let awake = null;
+  const keepAwake = (on) => {
+    if (process.platform !== 'darwin') return;
+    if (on && !awake) { try { awake = require('child_process').spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }); awake.on('exit', () => { awake = null; }); } catch { awake = null; } }
+    if (!on && awake) { awake.kill(); awake = null; }
+  };
   for (;;) {
+    let changed = false;
     try {
-      const r = await fetch(`${url}/api/bridge/jobs`, { headers: { 'X-Bridge-Key': key }, signal: AbortSignal.timeout(40000) });
-      if (r.status === 403) { console.error('  ✗ Bridge key is wrong – copy it again from Verwaltung → Drucker.'); await sleep(10000); continue; }
+      const r = await fetch(`${cfg.url}/api/bridge-host`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+        body: JSON.stringify({ token: cfg.token, name, platform: process.platform, version, running: [...running].map(([id, x]) => ({ id, ...x.status })) }),
+      });
+      if (r.status === 404) throw new Error('server too old – please update Festkassa');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      if (online !== true) { console.log(`  ✓ Connected ${new Date().toLocaleTimeString('de-AT')}`); online = true; }
-      const { jobs } = await r.json();
-      if (!jobs.length) continue;
-      const results = [];
-      for (const j of jobs) {
-        try { await sendRaw(j.printer, Buffer.from(j.data, 'base64')); results.push({ id: j.id }); console.log(`  🖨  ${new Date().toLocaleTimeString('de-AT')}  ${j.printer.name}`); }
-        catch (e) { results.push({ id: j.id, error: e.message }); console.error(`  ✗ ${j.printer.name}: ${e.message}`); }
+      const d = await r.json();
+      if (online !== true) { console.log(`  ✓ Verbunden mit dem Server ${new Date().toLocaleTimeString('de-AT')}`); online = true; }
+      const want = new Map((d.bridges || []).map((b) => [b.id, b]));
+      for (const [id, x] of running) {
+        const w = want.get(id);
+        if (!w || w.key !== x.key) { x.ctrl.abort(); running.delete(id); changed = true; if (!w) console.log(`  – Druck-Brücke „${x.name}“ getrennt`); }
       }
-      await fetch(`${url}/api/bridge/done`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Bridge-Key': key }, body: JSON.stringify({ results }), signal: AbortSignal.timeout(15000) });
+      for (const [id, b] of want) {
+        if (running.has(id)) { running.get(id).name = b.name; continue; }
+        const x = { key: b.key, name: b.name, ctrl: new AbortController(), status: {} };
+        running.set(id, x); changed = true;
+        console.log(`  + Druck-Brücke „${b.name}“ läuft`);
+        bridgeLoop(cfg.url, b.key, b.name, { signal: x.ctrl.signal, status: x.status }).catch((e) => console.error(e));
+      }
+      keepAwake(running.size > 0);
+      const list = [...want.values()].map((b) => b.name).join(', ');
+      if (list !== lastList) { if (!list) console.log('  Noch keine Druck-Brücke verbunden – in Festkassa: Verwaltung → Drucker → Druck-Brücken → „Verbinden“.'); lastList = list; }
     } catch (e) {
-      if (online !== false) { console.error(`  … no connection to the server (${e.message}) – retrying`); online = false; }
-      await sleep(3000);
+      if (online !== false) { console.error(`  … keine Verbindung zum Server (${e.message}) – neuer Versuch`); online = false; }
     }
+    await sleepFor(changed ? 800 : 3000); // after a change, report the new state right away
   }
 }
 
 // ---------------------------------------------------------------- start
-if (BRIDGE_MODE) { runBridge(); } else {
+if (BRIDGE_SERVICE) { runBridgeService(); } else if (BRIDGE_MODE) { runBridge(); } else {
 load();
 backupDaily();
 cleanImages();
