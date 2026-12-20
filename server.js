@@ -9,6 +9,7 @@ const net = require('net');
 const os = require('os');
 const { spawn } = require('child_process');
 const { reportPdf } = require('./lib/pdf');
+const sumup = require('./lib/sumup');
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -127,6 +128,10 @@ function migrate() {
   if (!db.settings.bridgeKey) db.settings.bridgeKey = crypto.randomBytes(18).toString('base64url');
   for (const p of db.printers) if (!p.via) p.via = 'direct';
   if (!db.settings.timeZone) db.settings.timeZone = 'Europe/Vienna';
+  // SumUp card terminal: secret API key + paired Solo readers (kept out of db.settings so it never reaches a register)
+  if (!db.sumup || typeof db.sumup !== 'object') db.sumup = { apiKey: '', merchantCode: '', merchantName: '', readers: [], publicUrl: '' };
+  if (!Array.isArray(db.sumup.readers)) db.sumup.readers = [];
+  if (!Array.isArray(db.cardPayments)) db.cardPayments = [];
   if (!db.settings.printMatrix || typeof db.settings.printMatrix !== 'object') {
     // convert the old setting ("what gets printed" + printer per category) into the print matrix
     const tm = db.settings.ticketMode || 'receipt';
@@ -333,7 +338,10 @@ function receiptDoc(sale) {
   d.push({ t: 'line' });
   d.push({ t: 'lr', l: 'SUMME', r: fmt(sale.total), bold: true, big: true });
   if (sale.currency !== base().code) d.push({ t: 'lr', l: `in ${sale.currency}`, r: fmt(sale.total, sale.currency) });
-  if (sale.paid != null) {
+  if (sale.method === 'card') {
+    d.push({ t: 'lr', l: 'Bezahlt mit Karte', r: sale.card && sale.card.last4 ? `**** ${sale.card.last4}` : 'SumUp' });
+    if (sale.card && sale.card.txCode) d.push({ t: 'lr', l: 'Transaktion', r: sale.card.txCode });
+  } else if (sale.paid != null) {
     d.push({ t: 'lr', l: 'Gegeben', r: `${cur(sale.currency)?.symbol || sale.currency} ${(sale.paid).toFixed(cur(sale.currency)?.decimals ?? 2).replace('.', ',')}` });
     d.push({ t: 'lr', l: 'Retour', r: fmt(sale.change), bold: true });
   }
@@ -683,10 +691,137 @@ async function printSale(sale, stationPrinterId, what = 'auto') {
 }
 
 // ---------------------------------------------------------------- reports
+// Books a paid sale (cash or card) – the one place a new sale is created.
+function bookSale(user, items, { currency = base().code, rate = 1, paid = null, note = '', table = '', go = null, method = 'cash', card = null } = {}) {
+  const total = items.reduce((a, it) => a + it.price * it.qty, 0);
+  const change = paid === null ? null : Math.round((paid / rate) * Math.pow(10, base().decimals ?? 2)) - total;
+  const sale = { id: uid(), no: ++db.seq, ts: Date.now(), userId: user.id, userName: user.name, items, total, currency, rate, paid, change, voided: false, note: str(note, 200), done: {} };
+  if (method === 'card') { sale.method = 'card'; sale.card = card || {}; }
+  if (go) { go.status = 'paid'; go.saleId = sale.id; Object.assign(sale, { table: go.table, guestName: go.name, source: 'guest' }); broadcast('guest'); }
+  else if (table) sale.table = str(table, 20);
+  db.sales.push(sale); applyStock(items, -1); save();
+  broadcast('order', { id: sale.id });
+  return sale;
+}
+
+// ---------------------------------------------------------------- SumUp Solo card payments (Cloud API)
+// 1. The register asks for a card payment → an attempt is stored FIRST, then the Solo gets the amount.
+// 2. The result comes as a webhook (notification only) and by polling the reader checkout.
+// 3. A payment counts only after the SumUp transaction itself is looked up: status SUCCESSFUL,
+//    same amount and currency. Only then is the sale booked and printed – exactly once per attempt.
+// 4. If SumUp gives no answer, the attempt becomes "uncertain": nothing is booked automatically and
+//    the cashier checks the terminal before trying again.
+const sumupPublic = () => ({ enabled: !!(db.sumup && db.sumup.apiKey && db.sumup.merchantCode), readers: (db.sumup?.readers || []).map((r) => ({ id: r.id, name: r.name })) });
+const cardPublic = (a) => a && ({ id: a.id, status: a.status, total: a.total, readerId: a.readerId, readerName: a.readerName, error: a.error || '', saleId: a.saleId || null,
+  sale: a.saleId ? db.sales.find((s) => s.id === a.saleId) || null : null, print: a.print || null, cancelRequested: !!a.cancelRequested, created: a.created });
+const CARD_FINAL = new Set(['paid', 'failed', 'cancelled']);
+const reconciling = new Map(); // attempt id → promise (one check at a time per attempt)
+
+function sumupWebhookUrl() {
+  const u = (db.sumup.publicUrl || '').replace(/\/+$/, '');
+  return /^https:\/\//.test(u) ? `${u}/api/sumup/webhook` : undefined; // SumUp only calls HTTPS addresses
+}
+async function startCardPayment(attempt) {
+  const s = db.sumup, dec = base().decimals ?? 2;
+  const body = {
+    total_amount: { currency: base().code, minor_unit: dec, value: attempt.total },
+    description: `${(db.settings.festivalName || 'Festkassa').slice(0, 60)} · ${attempt.userName}`,
+  };
+  const hook = sumupWebhookUrl(); if (hook) body.return_url = hook;
+  try {
+    const r = await sumup.readerCheckout(s.apiKey, s.merchantCode, attempt.readerId, body);
+    attempt.checkoutId = r?.data?.checkout_id || null;
+    attempt.clientTxId = r?.data?.client_transaction_id || null;
+    attempt.status = attempt.clientTxId ? 'pending' : 'uncertain';
+    if (!attempt.clientTxId) attempt.error = 'SumUp hat keine Transaktions-ID geliefert – bitte am Terminal prüfen';
+  } catch (e) {
+    if (e.status && e.status < 500) { attempt.status = 'failed'; attempt.error = readerError(e); } // SumUp refused – nothing started
+    else { attempt.status = 'uncertain'; attempt.error = 'Keine eindeutige Antwort von SumUp – bitte am Terminal prüfen, ob bezahlt wurde.'; }
+  }
+  attempt.updated = Date.now(); save();
+}
+function readerError(e) {
+  const m = String(e.message || '');
+  if (e.status === 422 || /offline|not online|unavailable/i.test(m)) return `Terminal nicht bereit (ausgeschaltet, offline oder beschäftigt). ${m}`.trim();
+  if (e.status === 401 || e.status === 403) return 'SumUp lehnt den API-Schlüssel ab – bitte unter Verwaltung → SumUp prüfen.';
+  if (e.status === 404) return 'Terminal bei SumUp nicht gefunden – bitte neu koppeln.';
+  return m;
+}
+function reconcileCard(attempt) {
+  if (!attempt || CARD_FINAL.has(attempt.status) || !attempt.clientTxId) return Promise.resolve();
+  if (reconciling.has(attempt.id)) return reconciling.get(attempt.id);
+  const p = (async () => {
+    const s = db.sumup;
+    let co = null;
+    try { co = (await sumup.getReaderCheckout(s.apiKey, s.merchantCode, attempt.readerId, attempt.checkoutId || attempt.clientTxId))?.data; } catch (e) { co = null; }
+    const st = co && co.status;
+    if (st === 'failed' || st === 'cancelled') {
+      attempt.status = st === 'cancelled' || attempt.cancelRequested ? 'cancelled' : 'failed';
+      attempt.error = st === 'cancelled' || attempt.cancelRequested ? 'Zahlung abgebrochen' : 'Zahlung abgelehnt oder fehlgeschlagen';
+      attempt.updated = Date.now(); save(); broadcast('card', { id: attempt.id });
+      return;
+    }
+    // successful (or checkout lookup unavailable): the transaction record decides
+    if (st === 'successful' || attempt.hinted || !co) {
+      let tx = null;
+      try { tx = await sumup.transactionByClientId(s.apiKey, s.merchantCode, attempt.clientTxId); } catch (e) { if (e.status !== 404) return; }
+      if (!tx) return; // not visible yet – next round
+      const txStatus = String(tx.status || '').toUpperCase();
+      if (txStatus === 'SUCCESSFUL') {
+        const dec = base().decimals ?? 2;
+        const cents = Math.round(Number(tx.amount) * Math.pow(10, dec));
+        if (cents !== attempt.total || String(tx.currency).toUpperCase() !== base().code) {
+          attempt.status = 'uncertain'; attempt.error = `SumUp meldet ${tx.amount} ${tx.currency}, erwartet ${fmt(attempt.total)} – bitte prüfen.`;
+          attempt.updated = Date.now(); save(); broadcast('card', { id: attempt.id });
+          return;
+        }
+        await finishCardPayment(attempt, { txCode: tx.transaction_code || '', txId: tx.id || '', last4: tx.card?.last_4_digits || '', cardType: tx.card?.type || '' });
+      } else if (txStatus === 'FAILED' || txStatus === 'CANCELLED') {
+        attempt.status = txStatus === 'CANCELLED' ? 'cancelled' : 'failed';
+        attempt.error = txStatus === 'CANCELLED' ? 'Zahlung abgebrochen' : 'Zahlung abgelehnt oder fehlgeschlagen';
+        attempt.updated = Date.now(); save(); broadcast('card', { id: attempt.id });
+      }
+    }
+  })().finally(() => reconciling.delete(attempt.id));
+  reconciling.set(attempt.id, p);
+  return p;
+}
+async function finishCardPayment(attempt, card, manualBy) {
+  if (attempt.saleId) return; // booked already – never twice
+  const user = db.users.find((u) => u.id === attempt.userId) || { id: attempt.userId, name: attempt.userName };
+  const cardInfo = { provider: 'sumup', ...card, readerName: attempt.readerName, ...(manualBy ? { manual: true, confirmedBy: manualBy } : {}) };
+  let sale;
+  if (attempt.payForSaleId) { // waiter collects a guest order that went to the kitchen unpaid
+    sale = db.sales.find((x) => x.id === attempt.payForSaleId);
+    if (!sale) { attempt.status = 'uncertain'; attempt.error = 'Bestellung nicht mehr gefunden – Zahlung bitte prüfen'; save(); return; }
+    Object.assign(sale, { unpaid: false, userId: user.id, userName: user.name, currency: base().code, rate: 1, paid: null, change: null, paidTs: Date.now(), method: 'card', card: cardInfo });
+    save(); broadcast('change', { id: sale.id }); broadcast('guest');
+  } else {
+    const go = attempt.guestOrderId ? db.guestOrders.find((g) => g.id === attempt.guestOrderId && g.status === 'pending') : null;
+    sale = bookSale(user, attempt.items, { note: attempt.note, table: attempt.table, go, method: 'card', card: cardInfo });
+  }
+  attempt.saleId = sale.id; attempt.status = 'paid'; attempt.error = ''; attempt.updated = Date.now(); save();
+  try { attempt.print = attempt.doPrint === false ? { browserDocs: [], errors: [] } : await printSale(sale, attempt.printerId, attempt.payForSaleId ? 'receipt' : undefined); }
+  catch (e) { attempt.print = { browserDocs: [], errors: [String(e.message || e)] }; }
+  broadcast('card', { id: attempt.id });
+}
+// safety net: keep checking open attempts even if the register closed the dialog or the webhook never came
+setInterval(() => {
+  if (!db || !db.cardPayments) return;
+  const now = Date.now();
+  for (const a of db.cardPayments) {
+    if (a.status !== 'pending') continue;
+    if (now - a.created > 15 * 60000) { a.status = 'uncertain'; a.error = 'Kein Ergebnis vom Terminal nach 15 Minuten – bitte in der SumUp-App prüfen.'; save(); continue; }
+    reconcileCard(a).catch(() => {});
+  }
+  if (db.cardPayments.length > 500) db.cardPayments = db.cardPayments.filter((a) => !CARD_FINAL.has(a.status) || now - a.created < 7 * 864e5);
+}, 3000).unref?.();
+
 function buildReport({ from, to, userId, event }) {
   from = Number(from) || 0; to = Number(to) || Date.now();
   const sales = eventSales(event).filter((s) => s.ts >= from && s.ts <= to && (!userId || s.userId === userId));
-  const rep = { from: from || (sales[0]?.ts ?? Date.now()), to, total: 0, count: 0, items: 0, voidCount: 0, voidTotal: 0, unpaidCount: 0, unpaidTotal: 0, byProduct: [], byCategory: [], byUser: [], byCurrency: [], byHour: [] };
+  const rep = { from: from || (sales[0]?.ts ?? Date.now()), to, total: 0, count: 0, items: 0, voidCount: 0, voidTotal: 0, unpaidCount: 0, unpaidTotal: 0, byProduct: [], byCategory: [], byUser: [], byCurrency: [], byHour: [], byMethod: [] };
+  const M = new Map();
   const P = new Map(), C = new Map(), U = new Map(), K = new Map(), H = new Map();
   const add = (m, k, init) => { if (!m.has(k)) m.set(k, init()); return m.get(k); };
   for (const s of sales) {
@@ -695,6 +830,7 @@ function buildReport({ from, to, userId, event }) {
     rep.total += s.total; rep.count++;
     const u = add(U, s.userId, () => ({ userId: s.userId, name: s.userName, count: 0, total: 0 })); u.count++; u.total += s.total;
     const k = add(K, s.currency, () => ({ code: s.currency, count: 0, total: 0 })); k.count++; k.total += s.total;
+    const pm = s.method === 'card' ? 'card' : 'cash'; const mm = add(M, pm, () => ({ method: pm, count: 0, total: 0 })); mm.count++; mm.total += s.total;
     const hr = new Date(s.ts); hr.setMinutes(0, 0, 0);
     const h = add(H, hr.getTime(), () => ({ hour: hr.getTime(), count: 0, total: 0 })); h.count++; h.total += s.total;
     for (const it of s.items) {
@@ -708,6 +844,7 @@ function buildReport({ from, to, userId, event }) {
   rep.byCategory = [...C.values()].sort((a, b) => b.total - a.total);
   rep.byUser = [...U.values()].sort((a, b) => b.total - a.total);
   rep.byCurrency = [...K.values()];
+  rep.byMethod = [...M.values()].sort((a, b) => (a.method < b.method ? 1 : -1));
   rep.byHour = [...H.values()].sort((a, b) => a.hour - b.hour);
   return rep;
 }
@@ -1224,6 +1361,18 @@ async function api(req, res, url) {
     }
     return send(res, 200, { ok: true });
   }
+  // SumUp payment notification (no login). Only a hint: the payment is confirmed by asking SumUp directly.
+  if (method === 'POST' && parts[0] === 'sumup' && parts[1] === 'webhook') {
+    let b = {};
+    try { b = await readBody(req); } catch (e) { b = {}; }
+    const pl = (b && b.payload) || {};
+    const a = pl.client_transaction_id && db.cardPayments.find((x) => x.clientTxId === pl.client_transaction_id);
+    if (a && (!pl.merchant_code || pl.merchant_code === db.sumup.merchantCode) && !CARD_FINAL.has(a.status)) {
+      if (pl.status === 'successful') a.hinted = true;
+      reconcileCard(a).catch(() => {});
+    }
+    return send(res, 200, { ok: true });
+  }
   if (method === 'POST' && parts[0] === 'login') {
     const b = await readBody(req);
     const u = db.users.find((x) => x.id === b.userId && x.active !== false);
@@ -1276,6 +1425,7 @@ async function api(req, res, url) {
       event: { id: db.activeEventId, name: db.settings.festivalName }, events: isAdmin ? db.events.map((e) => ({ id: e.id, name: e.id === db.activeEventId ? db.settings.festivalName : e.name, active: e.id === db.activeEventId })) : [],
       me: { ...publicUser(me), defaultPin: me.role === 'admin' && hashPin('1234', me.salt) === me.pinHash },
       settings: isAdmin ? db.settings : { ...db.settings, bridgeKey: undefined }, currencies: db.currencies, categories: db.categories, products: db.products,
+      sumup: sumupPublic(),
       printers: db.printers.map((p) => ({ ...p })), users: isAdmin ? db.users.map(publicUser) : [],
       lastSale: [...db.sales].reverse().find((s) => s.userId === me.id) || null,
     });
@@ -1303,21 +1453,14 @@ async function api(req, res, url) {
         if (bad) throw new HttpError(400, `„${bad.category || bad.name}“ wird an dieser Kassa nicht verkauft / not sold at this register`);
       }
       checkStock(items);
-      const total = items.reduce((a, it) => a + it.price * it.qty, 0);
       const currency = cur(b.currency) ? b.currency : base().code;
       const c = cur(currency);
-      let paid = null, change = null;
+      let paid = null;
       if (b.paid !== undefined && b.paid !== null && b.paid !== '') {
         paid = Number(b.paid);
         if (!Number.isFinite(paid)) throw new HttpError(400, 'Invalid amount');
-        const dec = base().decimals ?? 2;
-        change = Math.round((paid / c.rate) * Math.pow(10, dec)) - total;
       }
-      const sale = { id: uid(), no: ++db.seq, ts: Date.now(), userId: me.id, userName: me.name, items, total, currency, rate: c.rate, paid, change, voided: false, note: str(b.note, 200), done: {} };
-      if (go) { go.status = 'paid'; go.saleId = sale.id; Object.assign(sale, { table: go.table, guestName: go.name, source: 'guest' }); broadcast('guest'); }
-      else if (b.table) sale.table = str(b.table, 20);
-      db.sales.push(sale); applyStock(items, -1); save();
-      broadcast('order', { id: sale.id });
+      const sale = bookSale(me, items, { currency, rate: c.rate, paid, note: b.note, table: b.table, go });
       const print = b.print === false ? { browserDocs: [], errors: [] } : await printSale(sale, b.printerId);
       return send(res, 200, { sale, print });
     }
@@ -1414,6 +1557,131 @@ async function api(req, res, url) {
     needView('kitchen', 'service');
     const since = Date.now() - 18 * 3600 * 1000;
     return send(res, 200, { sales: db.sales.filter((s) => s.ts >= since && !s.voided).map(kitchenSale), now: Date.now() });
+  }
+
+  // ---- SumUp card terminal
+  if (parts[0] === 'sumup') {
+    const S_ = db.sumup;
+    if (method === 'GET' && parts[1] === 'config') {
+      needAdmin();
+      return send(res, 200, { configured: !!S_.apiKey, keyHint: S_.apiKey ? `…${S_.apiKey.slice(-4)}` : '', merchantCode: S_.merchantCode, merchantName: S_.merchantName,
+        readers: S_.readers, webhook: sumupWebhookUrl() || '', apiBase: sumup.BASE });
+    }
+    if (method === 'PUT' && parts[1] === 'config') {
+      needAdmin();
+      const b = await readBody(req);
+      if (b.apiKey !== undefined) {
+        const key = str(b.apiKey, 200);
+        if (key && !/^sup_sk_[A-Za-z0-9_-]+$/.test(key)) throw new HttpError(400, 'Das ist kein geheimer SumUp-API-Schlüssel (er beginnt mit sup_sk_).');
+        S_.apiKey = key;
+        if (!key) { S_.merchantCode = ''; S_.merchantName = ''; S_.readers = []; }
+      }
+      if (b.merchantCode !== undefined) S_.merchantCode = str(b.merchantCode, 20).toUpperCase();
+      const host = req.headers['x-forwarded-host'] || req.headers.host || '';
+      const proto = req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http');
+      if (host && !/^(localhost|127\.|\[::1\])/.test(host)) S_.publicUrl = `${proto}://${host}`;
+      if (S_.apiKey && !S_.merchantCode) { // find the merchant the key belongs to
+        try {
+          const m = await sumup.memberships(S_.apiKey);
+          const it = (m.items || []).find((x) => x.type === 'merchant') || (m.items || [])[0];
+          if (it) { S_.merchantCode = it.resource?.attributes?.merchant_code || it.resource_id || ''; S_.merchantName = it.resource?.name || ''; }
+        } catch (e) { if (e.status === 401) throw new HttpError(400, 'SumUp lehnt den API-Schlüssel ab.'); }
+      }
+      save(); broadcast('settings');
+      return send(res, 200, { ok: true });
+    }
+    if (method === 'POST' && parts[1] === 'readers' && parts[2] === 'sync') { // test connection + load the paired terminals
+      needAdmin();
+      if (!S_.apiKey || !S_.merchantCode) throw new HttpError(400, 'Bitte zuerst API-Schlüssel und Händler-Code speichern.');
+      let list;
+      try { list = await sumup.listReaders(S_.apiKey, S_.merchantCode); } catch (e) { throw new HttpError(e.status && e.status < 500 ? 400 : 502, readerError(e)); }
+      S_.readers = (list.items || []).map((r) => ({ id: r.id, name: r.name, status: r.status, model: r.device?.model || '', serial: r.device?.identifier || '' }));
+      const out = [];
+      for (const r of S_.readers) {
+        let st = null;
+        if (r.status === 'paired') { try { st = (await sumup.readerStatus(S_.apiKey, S_.merchantCode, r.id))?.data || null; } catch (e) { st = null; } }
+        out.push({ ...r, online: st ? st.status === 'ONLINE' : null, battery: st?.battery_level ?? null, connection: st?.connection_type || '', state: st?.state || '' });
+      }
+      save(); broadcast('settings');
+      return send(res, 200, { readers: out });
+    }
+    if (method === 'POST' && parts[1] === 'readers' && !parts[2]) { // pair a Solo with the code shown on its screen
+      needAdmin();
+      const b = await readBody(req);
+      const code = str(b.pairingCode, 12).toUpperCase().replace(/\s+/g, ''), name = str(b.name, 60) || 'Solo';
+      if (!/^[A-Z0-9]{8,9}$/.test(code)) throw new HttpError(400, 'Der Kopplungscode hat 8 oder 9 Zeichen (Buchstaben/Ziffern).');
+      try {
+        const r = await sumup.pairReader(S_.apiKey, S_.merchantCode, code, name);
+        S_.readers = S_.readers.filter((x) => x.id !== r.id).concat([{ id: r.id, name: r.name, status: r.status, model: r.device?.model || '', serial: r.device?.identifier || '' }]);
+      } catch (e) { throw new HttpError(e.status && e.status < 500 ? 400 : 502, readerError(e)); }
+      save(); broadcast('settings');
+      return send(res, 200, { readers: S_.readers });
+    }
+    if (method === 'DELETE' && parts[1] === 'readers' && parts[2]) {
+      needAdmin();
+      try { await sumup.deleteReader(S_.apiKey, S_.merchantCode, parts[2]); } catch (e) { if (e.status !== 404) throw new HttpError(e.status && e.status < 500 ? 400 : 502, readerError(e)); }
+      S_.readers = S_.readers.filter((x) => x.id !== parts[2]); save(); broadcast('settings');
+      return send(res, 200, { readers: S_.readers });
+    }
+    // --- register: start a card payment on a Solo
+    if (method === 'POST' && parts[1] === 'pay' && !parts[2]) {
+      needView('pos', 'service', 'tables');
+      if (!sumupPublic().enabled) throw new HttpError(400, 'SumUp ist nicht eingerichtet.');
+      const b = await readBody(req);
+      const reader = S_.readers.find((r) => r.id === b.readerId);
+      if (!reader) throw new HttpError(400, 'Bitte ein Kartenterminal auswählen.');
+      if (db.cardPayments.some((a) => a.readerId === reader.id && a.status === 'pending' && Date.now() - a.created < 3 * 60000))
+        throw new HttpError(409, `Am Terminal „${reader.name}“ läuft gerade eine andere Zahlung.`);
+      const attempt = { id: uid(), status: 'starting', created: Date.now(), updated: Date.now(), userId: me.id, userName: me.name, readerId: reader.id, readerName: reader.name,
+        printerId: b.printerId || '', doPrint: b.print !== false, error: '' };
+      if (b.saleId) { // collect an unpaid guest order
+        const sale = db.sales.find((x) => x.id === b.saleId);
+        if (!sale || !sale.unpaid || sale.voided) throw new HttpError(400, 'This order is already paid');
+        Object.assign(attempt, { payForSaleId: sale.id, total: sale.total });
+      } else {
+        if (!Array.isArray(b.items) || !b.items.length) throw new HttpError(400, 'Cart is empty');
+        const items = buildItems(b.items, false);
+        if (!items.length) throw new HttpError(400, 'Cart is empty');
+        const go = b.guestOrderId ? db.guestOrders.find((g) => g.id === b.guestOrderId && g.status === 'pending') : null;
+        if (!go && !isAdmin) {
+          const desk = deskFor(me.id);
+          const bad = items.find((it) => !deskSells(desk, it.categoryId));
+          if (bad) throw new HttpError(400, `„${bad.category || bad.name}“ wird an dieser Kassa nicht verkauft / not sold at this register`);
+        }
+        checkStock(items);
+        Object.assign(attempt, { items, total: items.reduce((a, it) => a + it.price * it.qty, 0), note: str(b.note, 200), table: str(b.table, 20), guestOrderId: go ? go.id : '' });
+      }
+      if (attempt.total <= 0) throw new HttpError(400, 'Kartenzahlung nur für Beträge über 0.');
+      db.cardPayments.push(attempt); save(); // stored BEFORE talking to SumUp
+      await startCardPayment(attempt);
+      return send(res, 200, { attempt: cardPublic(attempt) });
+    }
+    const attempt = parts[1] === 'pay' && db.cardPayments.find((a) => a.id === parts[2]);
+    if (parts[1] === 'pay' && !attempt) throw new HttpError(404, 'Zahlung nicht gefunden');
+    if (attempt && attempt.userId !== me.id && !isAdmin) throw new HttpError(403, 'Not your payment');
+    if (attempt && method === 'GET' && !parts[3]) {
+      if (attempt.status === 'pending') await reconcileCard(attempt).catch(() => {});
+      return send(res, 200, { attempt: cardPublic(attempt) });
+    }
+    if (attempt && method === 'POST' && parts[3] === 'cancel') {
+      if (attempt.status === 'pending') {
+        attempt.cancelRequested = true; save();
+        try { await sumup.terminate(S_.apiKey, S_.merchantCode, attempt.readerId); } catch (e) { /* too late or offline: the result check decides */ }
+        await reconcileCard(attempt).catch(() => {});
+      } else if (attempt.status === 'uncertain' || attempt.status === 'starting') { attempt.status = 'cancelled'; attempt.error = 'Als nicht bezahlt markiert'; attempt.updated = Date.now(); save(); }
+      return send(res, 200, { attempt: cardPublic(attempt) });
+    }
+    if (attempt && method === 'POST' && parts[3] === 'confirm') { // unclear result: the cashier saw "successful" on the terminal
+      if (attempt.status !== 'uncertain') throw new HttpError(400, 'Nur bei unklarem Ergebnis möglich');
+      if (attempt.clientTxId) { // ask SumUp first – it knows better than a manual confirmation
+        attempt.hinted = true; attempt.status = 'pending'; await reconcileCard(attempt).catch(() => {});
+        if (attempt.status === 'paid') return send(res, 200, { attempt: cardPublic(attempt) });
+        if (attempt.status === 'failed' || attempt.status === 'cancelled') throw new HttpError(400, 'SumUp meldet diese Zahlung als NICHT bezahlt – nichts gebucht.');
+      }
+      await finishCardPayment(attempt, { txCode: '' }, me.name);
+      return send(res, 200, { attempt: cardPublic(attempt) });
+    }
+    throw new HttpError(404, 'Not found');
   }
 
   // ---- reports
@@ -1684,7 +1952,8 @@ async function api(req, res, url) {
     needAdmin();
     res.writeHead(200, { 'Content-Type': 'application/json', 'Content-Disposition': `attachment; filename="festkassa-backup-${new Date().toISOString().slice(0, 10)}.json"` });
     const images = {}; for (const n of usedImages()) { const d = imageDataUrl(n); if (d) images[n] = d; }
-    return res.end(JSON.stringify({ ...db, images }, null, 1));
+    // the SumUp API key never leaves the server in a backup file (it stays on the server across a restore)
+    return res.end(JSON.stringify({ ...db, sumup: db.sumup ? { ...db.sumup, apiKey: '' } : undefined, images }, null, 1));
   }
   if (parts[0] === 'restore' && method === 'POST') {
     needAdmin();
@@ -1692,7 +1961,10 @@ async function api(req, res, url) {
     if (!b || !Array.isArray(b.users) || !Array.isArray(b.products) || !b.settings) throw new HttpError(400, 'Not a Festkassa backup file');
     for (const [n, d] of Object.entries(b.images || {})) { try { if (IMG_NAME.test(n)) { const saved = saveImage(d); if (saved !== n) console.warn('Image renamed on restore', n, saved); } } catch {} }
     delete b.images;
-    backupDaily(); db = b; migrate(); sessions.clear(); saveNow(); broadcast('config');
+    const keepSumup = db.sumup;
+    backupDaily(); db = b;
+    if (keepSumup && keepSumup.apiKey && !(db.sumup && db.sumup.apiKey)) db.sumup = { ...keepSumup, readers: (db.sumup && db.sumup.readers && db.sumup.readers.length ? db.sumup.readers : keepSumup.readers) };
+    migrate(); sessions.clear(); saveNow(); broadcast('config');
     return send(res, 200, { ok: true });
   }
   if (parts[0] === 'clear-sales' && method === 'POST') {
