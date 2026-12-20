@@ -608,3 +608,16 @@ svg.dchart .guide { stroke: #64708a; stroke-width: 1; stroke-dasharray: 3 3; poi
 #vtip { position: fixed; z-index: 1000; pointer-events: none; display: none; background: #0f1b3d; color: #fff; font-size: .85em; line-height: 1.45; padding: .5em .7em; border-radius: 8px; white-space: pre; box-shadow: 0 6px 18px rgba(10,20,50,.25); max-width: 80vw; }
 @media (max-width: 560px) { .dgrid { grid-template-columns: 1fr; } .drow { grid-template-columns: minmax(6em, 42%) 1fr; } }
 @media print { .reptabs, .dash .dpick { display: none !important; } }
+
+/* SumUp card payment */
+.cardpay { display: flex; align-items: center; gap: .6em; margin-top: .9em; flex-wrap: wrap; }
+.cardpay .cardbtn { flex: 1; min-width: 12em; background: #0f1b3d; color: #fff; font-weight: 800; font-size: 1.1em; padding: .75em 1em; border-radius: 14px; }
+.cardpay select { width: auto; max-width: 12em; }
+.cardmodal { text-align: center; }
+.cardmodal h2 { margin: .4em 0 .3em; }
+.cardspin { width: 64px; height: 64px; margin: .8em auto .2em; border-radius: 50%; border: 6px solid #e3e7ef; border-top-color: var(--brand); animation: cardspin 1s linear infinite; }
+@keyframes cardspin { to { transform: rotate(360deg); } }
+.cardicon { width: 64px; height: 64px; margin: .8em auto .2em; border-radius: 50%; display: grid; place-items: center; font-size: 2em; font-weight: 800; color: #fff; }
+.cardicon.bad { background: #b91c1c; } .cardicon.warn { background: #d97706; }
+.cardmodal .actions { justify-content: center; }
+.hint.warn { background: #fee2e2; color: #7f1d1d; }

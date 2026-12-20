@@ -96,6 +96,20 @@ const I18N = {
     pmMakeOwn: 'Eigene Druck-Matrix für {n} anlegen', pmMakeOwnHint: 'Startet als Kopie der Standard-Matrix. Gilt für alle Verkäufe, die {n} macht – an jedem Gerät.',
     pmDropOwn: 'Eigene Matrix löschen (wieder Standard)', pmEditing: 'Eigene Druck-Matrix von {n}', pmReceiptTo: 'Kassenbon für den Gast (alle Artikel mit Preisen, Gegeben/Retour)',
     pmReceiptNone: 'nicht drucken', pmTitleUser: 'Druck-Matrix: {n}',
+    sumup: 'SumUp', payCard: 'Karte', cardTerminal: 'Kartenterminal', cardChoose: 'Terminal wählen', cardWait: 'Bitte Karte am Terminal vorhalten',
+    cardWaitSub: 'Betrag wurde an „{n}“ gesendet. Das Fenster schließt sich, sobald SumUp die Zahlung bestätigt.', cardStarting: 'Verbinde mit dem Terminal …',
+    cardPaid: 'Karte bezahlt', cardFailed: 'Kartenzahlung nicht erfolgt', cardCancelled: 'Kartenzahlung abgebrochen', cardUncertain: 'Ergebnis unklar',
+    cardUncertainHint: 'Bitte am Terminal nachsehen: Zeigt es „Zahlung erfolgreich“, dann „Ist bezahlt“ antippen. Sonst „Nicht bezahlt“ – und erst dann nochmal versuchen.',
+    cardRetry: 'Nochmal versuchen', cardToCash: 'Bar bezahlen', cardAbort: 'Zahlung am Terminal abbrechen', cardIsPaid: 'Ist bezahlt', cardNotPaid: 'Nicht bezahlt',
+    cardConfirmManual: 'Wirklich als bezahlt buchen? Nur wenn das Terminal „Zahlung erfolgreich“ zeigt.', cardVoidWarn: 'Achtung: Kartenzahlung! Das Geld wird NICHT automatisch zurückgebucht – bitte in der SumUp-App erstatten.',
+    byMethod: 'Nach Zahlungsart', methodCash: 'Bar', methodCard: 'Karte',
+    suTitle: 'SumUp Kartenterminal (Solo)', suIntro: 'Die Kassa schickt den Betrag an ein SumUp Solo; der Gast zahlt dort mit Karte, Handy oder Uhr. Erst wenn SumUp die Zahlung bestätigt, wird der Verkauf gebucht und gedruckt.',
+    suKey: 'Geheimer API-Schlüssel', suKeyHint: 'SumUp-Konto → Entwickler → API-Schlüssel („sup_sk_…“). Bleibt nur auf dem Server, wird nie an Kassen geschickt.', suKeySaved: 'gespeichert',
+    suMerchant: 'Händler-Code', suMerchantHint: 'wird automatisch erkannt', suSave: 'Speichern', suRemoveKey: 'Schlüssel entfernen', suTest: 'Verbindung testen / Terminals laden',
+    suReaders: 'Gekoppelte Terminals', suNoReaders: 'Noch kein Terminal gekoppelt.', suPair: 'Terminal koppeln', suPairCode: 'Kopplungscode', suPairName: 'Name (z. B. Hauptkassa)',
+    suPairSteps: 'Am Solo abmelden (Logout) → Verbindungen → API → Verbinden. Der Solo zeigt einen Code mit 8–9 Zeichen – hier eintragen.', suRemove: 'Entkoppeln', suRemoveConfirm: 'Terminal „{n}“ entkoppeln?',
+    suOnline: 'online', suOffline: 'offline', suWebhook: 'Zahlungs-Benachrichtigung', suWebhookNone: 'keine (nur Abfrage) – wird beim Speichern über die HTTPS-Adresse gesetzt', suDevice: 'Terminal für dieses Gerät',
+    suDeviceHint: 'Jede Kassa merkt sich ihr Terminal. Am Bezahl-Fenster änderbar.', suTestHint: 'Test ohne Gast: 10,00 € = erfolgreich, 11,00 € = abgelehnt (nur mit SumUp-Testkonto / Virtual Solo).',
     dashTab: 'Dashboard', tablesTab: 'Tabellen', dashCompare: 'Vergleichen', dashCompareHint: 'bis zu 4 Veranstaltungen', dashRevenue: 'Umsatz', dashSales: 'Verkäufe', dashItems: 'Artikel',
     dashAvg: 'Ø pro Verkauf', dashByCat: 'Umsatz nach Kategorie', dashTopProd: 'Top-Produkte', dashByUser: 'Umsatz nach Kassa / Kellner', dashCurve: 'Umsatzverlauf (kumuliert, ab dem ersten Verkauf)',
     dashHours: 'Umsatz nach Uhrzeit', dashByDay: 'Umsatz pro Tag', dashAll: 'Dashboard', dashCat: 'Kategorie', dashProd: 'Produkt', dashUser: 'Kassa', dashClickHint: 'Balken antippen für Details',
@@ -209,6 +223,20 @@ const I18N = {
     pmMakeOwn: 'Create own print matrix for {n}', pmMakeOwnHint: 'Starts as a copy of the standard matrix. Applies to every sale {n} makes – on any device.',
     pmDropOwn: 'Delete own matrix (back to standard)', pmEditing: 'Own print matrix of {n}', pmReceiptTo: 'Customer receipt (all items with prices, given/change)',
     pmReceiptNone: 'do not print', pmTitleUser: 'Print matrix: {n}',
+    sumup: 'SumUp', payCard: 'Card', cardTerminal: 'Card terminal', cardChoose: 'Choose terminal', cardWait: 'Please present the card at the terminal',
+    cardWaitSub: 'The amount was sent to “{n}”. This window closes as soon as SumUp confirms the payment.', cardStarting: 'Connecting to the terminal …',
+    cardPaid: 'Card paid', cardFailed: 'Card payment not completed', cardCancelled: 'Card payment cancelled', cardUncertain: 'Result unclear',
+    cardUncertainHint: 'Please check the terminal: if it shows “payment successful”, tap “Is paid”. Otherwise “Not paid” – and only then try again.',
+    cardRetry: 'Try again', cardToCash: 'Pay cash', cardAbort: 'Cancel payment on terminal', cardIsPaid: 'Is paid', cardNotPaid: 'Not paid',
+    cardConfirmManual: 'Really book as paid? Only if the terminal shows “payment successful”.', cardVoidWarn: 'Attention: card payment! The money is NOT refunded automatically – please refund in the SumUp app.',
+    byMethod: 'By payment method', methodCash: 'Cash', methodCard: 'Card',
+    suTitle: 'SumUp card terminal (Solo)', suIntro: 'The register sends the amount to a SumUp Solo; the guest pays there by card, phone or watch. The sale is booked and printed only once SumUp confirms the payment.',
+    suKey: 'Secret API key', suKeyHint: 'SumUp account → Developers → API keys (“sup_sk_…”). Stays on the server only, never sent to registers.', suKeySaved: 'saved',
+    suMerchant: 'Merchant code', suMerchantHint: 'detected automatically', suSave: 'Save', suRemoveKey: 'Remove key', suTest: 'Test connection / load terminals',
+    suReaders: 'Paired terminals', suNoReaders: 'No terminal paired yet.', suPair: 'Pair terminal', suPairCode: 'Pairing code', suPairName: 'Name (e.g. Main register)',
+    suPairSteps: 'Log out on the Solo → Connections → API → Connect. The Solo shows an 8–9 character code – enter it here.', suRemove: 'Unpair', suRemoveConfirm: 'Unpair terminal “{n}”?',
+    suOnline: 'online', suOffline: 'offline', suWebhook: 'Payment notification', suWebhookNone: 'none (polling only) – set from the HTTPS address when saving', suDevice: 'Terminal for this device',
+    suDeviceHint: 'Each register remembers its terminal. Can be changed in the payment window.', suTestHint: 'Test without a guest: €10.00 = success, €11.00 = declined (SumUp test account / Virtual Solo only).',
     dashTab: 'Dashboard', tablesTab: 'Tables', dashCompare: 'Compare', dashCompareHint: 'up to 4 events', dashRevenue: 'Revenue', dashSales: 'Sales', dashItems: 'Items',
     dashAvg: 'Avg. per sale', dashByCat: 'Revenue by category', dashTopProd: 'Top products', dashByUser: 'Revenue by register / waiter', dashCurve: 'Revenue over time (cumulative, from the first sale)',
     dashHours: 'Revenue by time of day', dashByDay: 'Revenue per day', dashAll: 'Dashboard', dashCat: 'Category', dashProd: 'Product', dashUser: 'Register', dashClickHint: 'Tap a bar for details',
@@ -538,7 +566,7 @@ const firstView = () => VIEW_ORDER.find(canView) || 'none';
 async function boot() {
   try {
     const d = await api('GET', 'bootstrap');
-    Object.assign(S, { event: d.event, events: d.events, me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale });
+    Object.assign(S, { event: d.event, events: d.events, me: d.me, settings: d.settings, currencies: d.currencies, categories: d.categories, products: d.products, printers: d.printers, users: d.users, lastSale: d.lastSale, sumup: d.sumup || { enabled: false, readers: [] } });
     if (!localStorage.getItem('lang') && d.settings.language) LANG = d.settings.language;
     if (!canView(S.view)) S.view = firstView();
     connectLive();
@@ -753,12 +781,74 @@ function renderPay(m) {
     ${!m.saleId && S.categories.some((x) => x.kitchen !== false) ? (isPhone() && !m.noteOpen && !m.note
       ? `<button class="linkbtn" data-act="noteOpen">✎ ${t('note')}</button>`
       : `<label style="margin-top:.7em">${t('note')}</label><input data-bind="note" maxlength="200" value="${esc(m.note)}" placeholder="${t('notePh')}" ${m.noteOpen ? 'autofocus' : ''}>`) : ''}
+    ${cardOn() ? `<div class="cardpay"><button class="cardbtn" data-act="payCard">💳 ${t('payCard')} · ${money(total)}</button>
+      ${S.sumup.readers.length > 1 ? `<select data-bind="cardReader" title="${t('cardChoose')}">${S.sumup.readers.map((r) => `<option value="${esc(r.id)}" ${myReader() === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>` : `<span class="muted small">${esc(S.sumup.readers[0].name)}</span>`}</div>` : ''}
     <div class="actions ${isPhone() ? 'stick' : ''}">
       <button data-act="closeModal">${t('cancel')}</button>
       <button data-act="completeSale" data-print="0">${t('completeNoPrint')}</button>
       <button class="ok" data-act="completeSale" data-print="1">${t('complete')}</button>
     </div></div>`;
 }
+// ------------------------------------------------------------------ card payment on a SumUp Solo
+const cardOn = () => !!(S.sumup && S.sumup.enabled && S.sumup.readers.length);
+function myReader() {
+  const saved = localStorage.getItem('sumupReader');
+  const rs = (S.sumup && S.sumup.readers) || [];
+  return rs.some((r) => r.id === saved) ? saved : rs[0] ? rs[0].id : '';
+}
+let cardTimer = null;
+async function payCard() {
+  const m = S.modal; if (!m || m.kind !== 'pay' || m.busy) return;
+  m.busy = true;
+  const back = { ...m, busy: false };
+  S.modal = { kind: 'card', status: 'starting', total: payTotal(m), back, readerName: (S.sumup.readers.find((r) => r.id === myReader()) || {}).name || '' };
+  render();
+  try {
+    const body = { readerId: myReader(), printerId: stationPrinter() || undefined, print: true };
+    const d = await api('POST', 'sumup/pay', m.saleId ? { ...body, saleId: m.saleId } : { ...body, items: S.cart, note: m.note || '', guestOrderId: S.guestOrder?.id });
+    cardUpdate(d.attempt);
+  } catch (e) { S.modal = { kind: 'card', status: 'failed', error: e.message, total: payTotal(m), back }; render(); }
+}
+function cardUpdate(a) {
+  const m = S.modal; if (!m || m.kind !== 'card') return;
+  Object.assign(m, { id: a.id, status: a.status, error: a.error, readerName: a.readerName || m.readerName, cancelRequested: a.cancelRequested });
+  clearTimeout(cardTimer);
+  if (a.status === 'paid') return cardDone(a);
+  if (a.status === 'pending' || a.status === 'starting') cardTimer = setTimeout(cardPoll, 1500);
+  render();
+}
+async function cardPoll() {
+  const m = S.modal; if (!m || m.kind !== 'card' || !m.id) return;
+  try { const d = await api('GET', `sumup/pay/${m.id}`); cardUpdate(d.attempt); }
+  catch (e) { cardTimer = setTimeout(cardPoll, 3000); }
+}
+function cardDone(a) {
+  const m = S.modal, back = m.back || {};
+  S.dispDone = { ts: Date.now(), total: money(a.total), given: '', change: '' }; setTimeout(() => syncDisplay(), 4500);
+  S.lastSale = a.sale || S.lastSale;
+  if (!back.saleId) { S.cart = []; S.guestOrder = null; S.cartOpen = false; }
+  S.modal = null; render(); loadGuests();
+  toast(`💳 ${t('cardPaid')}${a.sale ? ` #${a.sale.no}` : ''} · ${money(a.total)}`);
+  if (a.print) handlePrint(a.print);
+}
+function renderCard(m) {
+  const busy = m.status === 'starting' || m.status === 'pending';
+  const title = m.status === 'starting' ? t('cardStarting') : m.status === 'pending' ? t('cardWait') : m.status === 'uncertain' ? t('cardUncertain') : m.status === 'cancelled' ? t('cardCancelled') : t('cardFailed');
+  const icon = busy ? '<div class="cardspin"></div>' : m.status === 'uncertain' ? '<div class="cardicon warn">?</div>' : '<div class="cardicon bad">✕</div>';
+  return `<div class="modal cardmodal">
+    <div class="pay-total">${money(m.total)}</div>
+    ${icon}
+    <h2>${title}</h2>
+    ${m.status === 'pending' ? `<p class="muted">${t('cardWaitSub').replace('{n}', esc(m.readerName || ''))}</p>` : ''}
+    ${m.error && !busy ? `<div class="hint ${m.status === 'uncertain' ? '' : 'warn'}">${esc(m.error)}</div>` : ''}
+    ${m.status === 'uncertain' ? `<p>${t('cardUncertainHint')}</p>` : ''}
+    <div class="actions">
+      ${busy ? `<button data-act="cardCancel" ${m.status === 'starting' || m.cancelRequested ? 'disabled' : ''}>${m.cancelRequested ? '…' : t('cardAbort')}</button>`
+        : m.status === 'uncertain' ? `<button data-act="cardNotPaid">${t('cardNotPaid')}</button><button class="ok" data-act="cardIsPaid">${t('cardIsPaid')}</button>`
+        : `<button data-act="cardBack">${t('cardToCash')}</button><button class="ok" data-act="cardRetry">${t('cardRetry')}</button>`}
+    </div></div>`;
+}
+
 // cash counter: coins and notes add up to the amount given; change is broken down into notes and coins
 const COINS = [50, 100, 200];                  // in cents: 50 c, 1, 2
 const NOTES = [500, 1000, 2000, 5000, 10000];  // 5, 10, 20, 50, 100
@@ -867,6 +957,39 @@ async function loadReport() {
     S.rep.data = rep; S.rep.sales = sales.sales; render();
   } catch (e) { fail(e); }
 }
+// ------------------------------------------------------------------ admin: SumUp
+async function suLoad(withReaders) {
+  try {
+    const cfg = await api('GET', 'sumup/config');
+    S.su = { ...(S.su || {}), cfg };
+    if (withReaders && cfg.configured && cfg.merchantCode) { S.su.loading = true; render(); const r = await api('POST', 'sumup/readers/sync'); S.su.readers = r.readers; S.su.err = ''; await boot(); }
+  } catch (e) { S.su = { ...(S.su || {}), err: e.message }; }
+  if (S.su) S.su.loading = false;
+  render();
+}
+function renderSumup() {
+  if (!S.su) { S.su = {}; setTimeout(() => suLoad(true)); return `<div class="card muted">…</div>`; }
+  const c = S.su.cfg || {}, rs = S.su.readers || (c.readers || []);
+  return `<div class="card"><h2>💳 ${t('suTitle')}</h2><p class="muted">${t('suIntro')}</p>
+    <div class="grid2">
+      <div><label>${t('suKey')}</label><input id="suKey" type="password" autocomplete="off" placeholder="${c.configured ? `${t('suKeySaved')} ${esc(c.keyHint)}` : 'sup_sk_…'}"><div class="muted small">${t('suKeyHint')}</div></div>
+      <div><label>${t('suMerchant')}</label><input id="suMc" value="${esc(c.merchantCode || '')}" placeholder="${t('suMerchantHint')}">${c.merchantName ? `<div class="muted small">${esc(c.merchantName)}</div>` : ''}</div>
+    </div>
+    <p class="row"><button class="primary" data-act="suSave">${t('suSave')}</button>${c.configured ? `<button data-act="suTest" ${S.su.loading ? 'disabled' : ''}>↻ ${t('suTest')}</button><button class="danger" data-act="suRemoveKey">${t('suRemoveKey')}</button>` : ''}</p>
+    ${S.su.err ? `<div class="hint warn">${esc(S.su.err)}</div>` : ''}
+    <p class="muted small">${t('suWebhook')}: ${c.webhook ? `<code>${esc(c.webhook)}</code>` : t('suWebhookNone')}</p>
+  </div>
+  ${c.configured ? `<div class="card"><h2>${t('suReaders')}</h2>
+    ${rs.length ? `<table><tr><th>${t('name')}</th><th>Status</th><th></th></tr>${rs.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted small">${esc(r.model || '')} ${esc(r.serial || '')}</div></td>
+      <td>${r.status !== 'paired' ? esc(r.status || '') : r.online === null || r.online === undefined ? '–' : r.online ? `🟢 ${t('suOnline')}${r.battery != null ? ` · 🔋 ${Math.round(r.battery)} %` : ''}${r.connection ? ` · ${esc(r.connection)}` : ''}` : `⚪ ${t('suOffline')}`}</td>
+      <td class="num"><button class="small danger" data-act="suRemove" data-id="${esc(r.id)}" data-name="${esc(r.name)}">${t('suRemove')}</button></td></tr>`).join('')}</table>` : `<p class="muted">${t('suNoReaders')}</p>`}
+    <h3>${t('suPair')}</h3><p class="muted small">${t('suPairSteps')}</p>
+    <div class="row"><input id="suCode" placeholder="${t('suPairCode')}" maxlength="9" style="width:12em;text-transform:uppercase"><input id="suName" placeholder="${t('suPairName')}" maxlength="60" style="width:16em"><button class="primary" data-act="suPair">${t('suPair')}</button></div>
+    ${S.sumup.readers.length ? `<h3>${t('suDevice')}</h3><select data-bind="suDevice" style="width:auto">${S.sumup.readers.map((r) => `<option value="${esc(r.id)}" ${myReader() === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select><div class="muted small">${t('suDeviceHint')}</div>` : ''}
+    <p class="muted small">🧪 ${t('suTestHint')}</p>
+  </div>` : ''}`;
+}
+
 // ------------------------------------------------------------------ dashboard (Berichte → Dashboard)
 // Validated categorical order (blue, orange, aqua, yellow): one fixed color per compared event.
 const DASH_COLORS = ['#257de0', '#f47230', '#00b894', '#f2a600'];
@@ -1044,6 +1167,7 @@ function renderReports() {
     <div class="cols">
       <div class="card"><h3>${t('byUser')}</h3>${tbl([t('name'), t('salesCount'), t('amount')], d.byUser.map((u) => `<tr><td>${esc(u.name)}</td><td class="num">${u.count}</td><td class="num"><b>${money(u.total)}</b></td></tr>`))}</div>
       <div class="card"><h3>${t('byCategory')}</h3>${tbl([t('category'), t('qty'), t('amount')], d.byCategory.map((c) => `<tr><td>${esc(c.name)}</td><td class="num">${c.qty}</td><td class="num">${money(c.total)}</td></tr>`))}
+        ${(d.byMethod || []).some((x) => x.method === 'card') ? `<h3>${t('byMethod')}</h3>${tbl([t('byMethod'), t('salesCount'), t('amount')], d.byMethod.map((x) => `<tr><td>${x.method === 'card' ? `💳 ${t('methodCard')}` : `💶 ${t('methodCash')}`}</td><td class="num">${x.count}</td><td class="num">${money(x.total)}</td></tr>`))}` : ''}
         <h3>${t('byCurrency')}</h3>${tbl([t('paidIn'), t('salesCount'), t('amount')], d.byCurrency.map((c) => `<tr><td>${esc(c.code)}</td><td class="num">${c.count}</td><td class="num">${money(c.total, c.code)}${c.code !== baseCur().code ? `<div class="muted">${money(c.total)}</div>` : ''}</td></tr>`))}</div>
     </div>
     <div class="card"><h3>${t('byProduct')}</h3>${tbl([t('products'), t('qty'), t('amount'), ''], d.byProduct.map((p) => `<tr><td>${esc(p.name)} <span class="muted">· ${esc(p.category)}</span></td><td class="num"><b>${p.qty}</b></td><td class="num">${money(p.total)}</td><td style="width:25%"><div class="bar" style="width:${Math.abs(p.total) / maxP * 100}%"></div></td></tr>`))}</div>
@@ -1162,7 +1286,7 @@ const SCHEMAS = {
 };
 
 function renderAdmin() {
-  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'devices', 'currencies', 'settings', 'guestqr', 'tableplan', 'data'];
+  const tabs = ['events', 'products', 'categories', 'users', 'access', 'printers', 'printmatrix', 'devices', 'sumup', 'currencies', 'settings', 'guestqr', 'tableplan', 'data'];
   const tab = S.adminTab;
   let body;
   if (tab === 'settings') body = renderSettings();
@@ -1173,6 +1297,7 @@ function renderAdmin() {
   else if (tab === 'devices') body = renderDevices();
   else if (tab === 'tableplan') body = renderTablePlan();
   else if (tab === 'events') body = renderEvents();
+  else if (tab === 'sumup') body = renderSumup();
   else {
     const sc = SCHEMAS[tab];
     const list = [...S[tab]].sort(sc.sort);
@@ -1294,6 +1419,7 @@ function renderModal() {
   const m = S.modal;
   let inner = '';
   if (m.kind === 'pay') inner = renderPay(m);
+  else if (m.kind === 'card') inner = renderCard(m);
   else if (m.kind === 'guests') inner = renderGuestInbox();
   else if (m.kind === 'evNew') inner = renderEvNew(m);
   else if (m.kind === 'edit') inner = renderEdit(m);
@@ -2064,6 +2190,8 @@ function connectLive() {
   es.addEventListener('order', onOrders);
   es.addEventListener('change', onOrders);
   es.addEventListener('guest', () => loadGuests(true));
+  es.addEventListener('card', (ev) => { let d = {}; try { d = JSON.parse(ev.data); } catch {} if (S.modal?.kind === 'card' && S.modal.id === d.id) { clearTimeout(cardTimer); cardPoll(); } });
+  es.addEventListener('settings', async () => { try { const d = await api('GET', 'bootstrap'); S.sumup = d.sumup || S.sumup; if (S.modal?.kind === 'pay' || S.view === 'pos') render(); } catch (e) {} });
   es.addEventListener('stock', (ev) => {
     let d; try { d = JSON.parse(ev.data); } catch { return; }
     for (const c of d.changes) {
@@ -2160,7 +2288,7 @@ const ACT = {
   },
   void: async (d) => {
     const s = S.lastSale?.id === d.id ? S.lastSale : S.rep.sales.find((x) => x.id === d.id);
-    if (s && !s.voided && !confirm(t('confirmVoid'))) return;
+    if (s && !s.voided && !confirm(s.method === 'card' ? `${t('cardVoidWarn')}\n\n${t('confirmVoid')}` : t('confirmVoid'))) return;
     try {
       const r = await api('POST', `sales/${d.id}/void`);
       if (S.lastSale?.id === d.id) S.lastSale = r.sale;
@@ -2223,6 +2351,23 @@ const ACT = {
       S.modal = null; toast(`${t('imported')}: ${r.counts.new} ${t('impNew')}, ${r.counts.updated} ${t('impUpd')}${r.counts.removed ? `, ${r.counts.removed} ${t('impDel')}` : ''}`); await boot();
     } catch (e) { fail(e); }
   },
+  payCard,
+  cardCancel: async () => { const m = S.modal; if (!m || !m.id) return; m.cancelRequested = true; render(); try { const d = await api('POST', `sumup/pay/${m.id}/cancel`); cardUpdate(d.attempt); } catch (e) { fail(e); } },
+  cardBack: () => { const m = S.modal; clearTimeout(cardTimer); S.modal = m && m.back ? m.back : null; render(); },
+  cardRetry: () => { const m = S.modal; clearTimeout(cardTimer); S.modal = m && m.back ? m.back : null; render(); payCard(); },
+  cardNotPaid: async () => { const m = S.modal; if (!m) return; try { if (m.id) await api('POST', `sumup/pay/${m.id}/cancel`); } catch (e) {} clearTimeout(cardTimer); S.modal = m.back || null; render(); },
+  cardIsPaid: async () => { const m = S.modal; if (!m || !m.id || !confirm(t('cardConfirmManual'))) return; try { const d = await api('POST', `sumup/pay/${m.id}/confirm`); cardUpdate(d.attempt); } catch (e) { fail(e); } },
+  suSave: async () => {
+    const key = document.getElementById('suKey')?.value.trim(), mc = document.getElementById('suMc')?.value.trim();
+    try { await api('PUT', 'sumup/config', { ...(key ? { apiKey: key } : {}), merchantCode: mc ?? undefined }); S.su = null; toast(t('saved')); await boot(); suLoad(true); } catch (e) { fail(e); }
+  },
+  suRemoveKey: async () => { if (!confirm(t('suRemoveKey') + '?')) return; try { await api('PUT', 'sumup/config', { apiKey: '' }); S.su = null; await boot(); } catch (e) { fail(e); } },
+  suTest: () => suLoad(true),
+  suPair: async () => {
+    const code = document.getElementById('suCode')?.value.trim(), name = document.getElementById('suName')?.value.trim();
+    try { await api('POST', 'sumup/readers', { pairingCode: code, name }); toast('✓'); await boot(); suLoad(true); } catch (e) { fail(e); }
+  },
+  suRemove: async (x) => { if (!confirm(t('suRemoveConfirm').replace('{n}', x.name || ''))) return; try { await api('DELETE', `sumup/readers/${x.id}`); await boot(); suLoad(true); } catch (e) { fail(e); } },
   repTab: (x) => { S.repTab = x.v; try { localStorage.setItem('repTab', x.v); } catch (e) {} render(); },
   dashEv: (x) => {
     const d = S.dash; const i = d.events.indexOf(x.id);
@@ -2417,6 +2562,7 @@ document.addEventListener('change', async (e) => {
     if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(buf); // Excel on Windows saves CSV as ANSI
     S.modal.content = text; importPreview();
   }
+  else if (b === 'cardReader' || b === 'suDevice') { try { localStorage.setItem('sumupReader', el.value); } catch (e) {} render(); }
   else if (b === 'kdCell') { const d = kdDraft(); const dk = kdOwn(d, d.sel); dk.matrix = dk.matrix || {}; const row = (dk.matrix[el.dataset.c] = dk.matrix[el.dataset.c] || {}); if (el.value) row[el.dataset.col] = el.value; else delete row[el.dataset.col]; render(); }
   else if (b === 'pmDrawer') { const d = kdDraft(); d.drawer = el.checked; d.dirty = true; render(); }
   else if (b === 'qrFrom') { S.qr.from = el.value; render(); }
