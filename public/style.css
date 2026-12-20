@@ -627,3 +627,13 @@ svg.dchart .guide { stroke: #64708a; stroke-width: 1; stroke-dasharray: 3 3; poi
 .bridgecard .form > div { min-width: 0; }
 .bridgecard .form input { width: 100%; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
 @media (max-width: 700px) { .bridgecard .form { grid-template-columns: 1fr; } }
+.bhstat { display: inline-flex; align-items: center; gap: .4em; font-weight: 600; font-size: .9em; padding: .2em .6em; border-radius: 999px; background: #eef1f5; color: #4a5568; }
+.bhstat i { width: .6em; height: .6em; border-radius: 50%; background: #a0aec0; flex: none; }
+.bhstat.ok { background: #e3f6ec; color: #1d6b43; } .bhstat.ok i { background: #22a35a; box-shadow: 0 0 0 3px rgba(34,163,90,.18); }
+.bhstat.bad { background: #fdeaea; color: #a12a2a; } .bhstat.bad i { background: #d63a3a; }
+.bhstat.warn { background: #fff4d6; color: #8a5a00; } .bhstat.warn i { background: #e0a100; }
+.bhmanual { margin-top: .5em; } .bhmanual summary { cursor: pointer; }
+.bhhost { display: flex; flex-wrap: wrap; align-items: center; gap: .6em; padding: .45em 0; border-bottom: 1px solid var(--line); }
+.bhhost > span.small { flex: 1; min-width: 12em; }
+.bhinstall ul { margin: .3em 0 .6em 1.1em; padding: 0; } .bhinstall li { margin: .25em 0; }
+.bridgecard select { max-width: 16em; }
