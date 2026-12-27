@@ -1,0 +1,4 @@
+#!/bin/bash
+# Festkassa.app: opens a Terminal window that runs the register server (Resources/start.command).
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+open -a Terminal "$RES/start.command"

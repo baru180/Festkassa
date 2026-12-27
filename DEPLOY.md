@@ -69,14 +69,20 @@ If you already installed it from the zip, this keeps your address and all data.
 
 ## Step 3 – Printers via the Druck-Brücke
 
-1. In the online Festkassa, add your printers under *Verwaltung → Drucker* as usual. Set **Wer druckt?** to **Druck-Brücke vor Ort**. Enter the printer details as seen *from the bridge computer*: the IP address in the local network, or the CUPS printer name for USB printers on a Mac.
-2. On the Mac at the festival, double-click **Druck-Brücke.command** (it's in the Mac package next to Festkassa.app). The first time, approve it under *Datenschutz & Sicherheit → Dennoch öffnen*.
-3. Enter the **server address** and the **Brücken-Schlüssel** (bridge key). Both are shown under *Verwaltung → Drucker → Druck-Brücke*. They're saved, so next time you only press Enter.
-4. The admin page should now show **Druck-Brücke: verbunden**. Press **Testdruck** on each printer.
+The full guide with screenshots is the installation manual (PDF, German and English) in the download package. In short:
 
-Keep the bridge window open during the festival. If the connection drops, it reconnects by itself. Print jobs wait up to 15 minutes, and any printer errors appear as red messages at the cash desks.
+1. Under *Verwaltung → Drucker → Druck-Brücken*, create one bridge per location / Wi-Fi (e.g. *Schank*, *Küche*). With a single location, use *Standard*.
+2. On each computer on site, install the bridge program once. It then runs invisibly and starts with the computer:
+   - Mac: *Druck-Brücke einrichten.command*
+   - Windows: *2 - Druck-Bruecke einrichten.bat*
+   - mini-PC register: *1 - Einrichten.bat*
+   - Raspberry Pi / Linux: `node deploy/bridge/bridge-setup.js install https://your-address`
+3. The computer appears under *Computer mit Druck-Brücken-Programm*. On the bridge's card, choose it and press **▶ Verbinden**.
+4. For each printer, set **Wer druckt?** to *Druck-Brücke vor Ort* and choose its bridge. Enter the printer details as seen *from the bridge computer*. Then press **Testdruck**.
 
-On Windows or Linux, run `node server.js --bridge https://your-address BRIDGE-KEY` instead. The admin page shows this command ready to copy.
+If the connection drops, the bridge reconnects by itself. Print jobs wait up to 15 minutes, and printer errors appear on the bridge card and as red messages at the cash desks. The manual alternative (a window with a key) is still available on each card under *Manuell mit Schlüssel*.
+
+The download packages are built with `deploy/packages/build.sh` (see the comment at its top).
 
 ## Step 4 – QR codes for guests
 

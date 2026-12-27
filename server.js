@@ -2215,7 +2215,13 @@ const sleepFor = (ms, signal) => new Promise((r) => { const t = setTimeout(r, ms
 // One bridge: fetch the jobs of this bridge and print them. Runs until `signal` is aborted.
 async function bridgeLoop(url, key, label, { signal, status = {} } = {}) {
   const tag = label ? `[${label}] ` : '';
-  const sig = (ms) => (signal ? AbortSignal.any([signal, AbortSignal.timeout(ms)]) : AbortSignal.timeout(ms));
+  const both = (a, b) => { // AbortSignal.any needs Node 20 – Raspberry Pi OS ships Node 18
+    if (AbortSignal.any) return AbortSignal.any([a, b]);
+    const c = new AbortController();
+    for (const s of [a, b]) { if (s.aborted) c.abort(); else s.addEventListener('abort', () => c.abort(), { once: true }); }
+    return c.signal;
+  };
+  const sig = (ms) => (signal ? both(signal, AbortSignal.timeout(ms)) : AbortSignal.timeout(ms));
   let online = null;
   status.state = 'starting'; status.printed = status.printed || 0;
   while (!(signal && signal.aborted)) {
