@@ -1,0 +1,18 @@
+FESTKASSA FÜR WINDOWS (10/11, 64 Bit)
+=====================================
+Ausführliche Anleitung: Festkassa-Installationsanleitung-DE.pdf  (Kapitel 3 und 5)
+English manual: Festkassa-Installation-Manual-EN.pdf  (chapters 3 and 5)
+
+Ordner zuerst aus der ZIP-Datei herauskopieren, z. B. nach C:\Festkassa (nicht in der ZIP starten!).
+Copy the folder out of the ZIP first, e.g. to C:\Festkassa (don't run it inside the ZIP!).
+
+1 - Festkassa starten.bat ........................ Kassa-Server an diesem PC (eigenes WLAN)
+                                                   register server on this PC (your own Wi-Fi)
+2 - Druck-Bruecke einrichten.bat ................. Druck-Brücke EINMAL installieren (Hintergrund, Autostart),
+                                                   dann in Festkassa „Verbinden“ / install the print bridge ONCE
+3 - Windows-Drucker anzeigen.bat ................. Namen der USB-Drucker anzeigen / show printer names
+4 - Druck-Bruecke entfernen.bat .................. Druck-Brücke entfernen / remove the print bridge
+5 - Druck-Bruecke im Fenster (mit Schluessel).bat  Alternative: Brücke im Fenster mit Schlüssel
+
+Meldet Windows „Der Computer wurde durch Windows geschützt“: „Weitere Informationen“ → „Trotzdem ausführen“.
+If Windows says "Windows protected your PC": "More info" → "Run anyway".

@@ -1,0 +1,13 @@
+FESTKASSA FÜR LINUX / RASPBERRY PI / EIGENEN SERVER
+===================================================
+Ausführliche Anleitung: Festkassa-Installationsanleitung-DE.pdf  (Kapitel 2 und 7)
+English manual: Festkassa-Installation-Manual-EN.pdf  (chapters 2 and 7)
+
+Druck-Brücke auf dem Raspberry Pi / print bridge on a Raspberry Pi:
+  sudo apt update && sudo apt install -y nodejs git
+  git clone https://github.com/baru180/Festkassa.git ~/festkassa
+  node ~/festkassa/deploy/bridge/bridge-setup.js install https://IHRE-ADRESSE
+  sudo loginctl enable-linger $USER
+
+Kassa-Server im eigenen WLAN / register server on your own Wi-Fi:   node server.js
+Server im Internet (Docker, HTTPS) / server on the internet:        siehe / see DEPLOY.md

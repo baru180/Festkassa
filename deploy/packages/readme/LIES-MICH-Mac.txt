@@ -1,0 +1,17 @@
+FESTKASSA FÜR DEN MAC
+=====================
+Ausführliche Anleitung: Festkassa-Installationsanleitung-DE.pdf  (Kapitel 3 und 4)
+English manual: Festkassa-Installation-Manual-EN.pdf  (chapters 3 and 4)
+
+Festkassa.app ............................ Kassa-Server am Mac starten (Festkassa im eigenen WLAN)
+                                           Runs the register server on this Mac (your own Wi-Fi)
+Druck-Brücke einrichten.command .......... Druck-Brücke EINMAL installieren – läuft dann im Hintergrund,
+                                           verbunden wird in Festkassa mit dem Knopf „Verbinden“
+                                           Install the print bridge ONCE – runs in the background,
+                                           connect it in Festkassa with the "Verbinden" button
+Druck-Brücke entfernen.command ........... Druck-Brücke wieder entfernen / remove the print bridge
+Druck-Brücke.command ..................... Alternative: Brücke im Terminal-Fenster mit Schlüssel
+                                           Alternative: bridge in a Terminal window with a key
+
+Blockiert macOS eine Datei: Rechtsklick → Öffnen → Öffnen.
+If macOS blocks a file: right-click → Open → Open.

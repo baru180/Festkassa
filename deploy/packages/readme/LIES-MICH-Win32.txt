@@ -1,0 +1,16 @@
+FESTKASSA KASSE FÜR MINI-PC (Windows 10, 32 Bit, 800 × 600)
+==========================================================
+Ausführliche Anleitung: Festkassa-Installationsanleitung-DE.pdf  (Kapitel 6)
+English manual: Festkassa-Installation-Manual-EN.pdf  (chapter 6)
+
+Ordner zuerst aus der ZIP-Datei herauskopieren, z. B. nach C:\Festkassa.
+Copy the folder out of the ZIP first, e.g. to C:\Festkassa.
+
+1 - Einrichten.bat ......................... EINMAL: Server-Adresse + Druck-Brücke im Hintergrund
+                                             ONCE: server address + print bridge in the background
+2 - Kasse starten.bat ...................... Kassa im Vollbild (Edge) / register in full screen
+3 - Windows-Drucker anzeigen.bat ........... Namen der USB-Drucker / printer names
+4 - Kasse bei Windows-Start (ein-aus).bat .. Kassa startet mit Windows / start with Windows
+5 - Druck-Bruecke entfernen.bat ............ Druck-Brücke entfernen / remove the print bridge
+
+Vollbild verlassen / leave full screen: F11 · Kasse schließen / close: Alt + F4
