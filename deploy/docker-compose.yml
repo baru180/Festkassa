@@ -19,7 +19,6 @@ services:
       - DOMAIN=${DOMAIN:?Please set DOMAIN in deploy/.env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - ../games:/srv/games:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
