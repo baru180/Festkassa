@@ -1,6 +1,26 @@
 {$DOMAIN} {
 	encode gzip
-	reverse_proxy festkassa:8080 {
-		flush_interval -1
+
+	# Human meets Tech: static games from games/, independent of the cash desk.
+	# connect-src 'none' keeps the game pages from ever calling the Festkassa API.
+	redir /games /games/ permanent
+	handle_path /games/* {
+		root * /srv/games
+		header {
+			Cache-Control "public, max-age=300"
+			X-Content-Type-Options nosniff
+			Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'"
+		}
+		# fills in the web address for link previews: <<<.Host>>>
+		templates {
+			between "<<<" ">>>"
+		}
+		file_server
+	}
+
+	handle {
+		reverse_proxy festkassa:8080 {
+			flush_interval -1
+		}
 	}
 }

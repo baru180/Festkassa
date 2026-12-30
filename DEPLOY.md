@@ -97,3 +97,4 @@ Under *Verwaltung → Gäste-QR*, the address is now your internet address. Leav
 - **Updates:** with the GitHub install they happen automatically after you merge on GitHub. With the zip install, upload the new files over the old ones, then run `bash festkassa/deploy/update.sh`. Your data stays either way.
 - **Logs:** `cd festkassa/deploy && docker compose logs -f`
 - **Internet problems at the festival:** cash desks and kitchen iPads need a connection to the server. Where mobile reception is poor, a 5G/LTE router with a good antenna at the cash desk helps. Alternatively, keep running Festkassa on the Mac with your own Wi-Fi as before; both setups use the same app.
+- **Human meets Tech games:** the folder `games/` is served at `https://YOUR-ADDRESS/games/`, separately from the cash desk (see `games/README.md`). To remove them, delete the `games` block in `deploy/Caddyfile` and the `../games` line in `deploy/docker-compose.yml`.
